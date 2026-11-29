@@ -38,7 +38,30 @@ token, the Instruct model's prior is **padding**, all `<|endoftext|>`. With end 
 banned it collapses to newlines. The strongest "attractor" there is the fine-tuning's
 end-of-answer convention. The `α = 0` baseline caught that in one run, which is why it exists.
 
-Grid 1 (Instruct, `chat` frame, 64 tokens, 10 seeds × α ∈ {0, 0.5, 2} × {feature, random}): *in progress.*
+### Grid 1 results (2026-11-29)
+
+LLaDA-8B-Instruct, `chat` frame (empty user turn), 64 tokens, 64 steps, layer 16, 10 seeds per arm. Readout: `dream_readout`; perplexity under Qwen2.5-1.5B-Instruct (4-bit, MLX).
+
+| arm | filler share | words/sample | distinct-word ratio | position–commit ρ | median ppl |
+|---|---|---|---|---|---|
+| baseline α=0 | 0.32 | 66 | 0.25 | −0.42 | 10.7 |
+| feature α=0.5 | 0.13 | 103 | 0.14 | +0.21 | 6.9 |
+| random α=0.5 | 0.20 | 81 | 0.24 | −0.03 | 8.6 |
+| feature α=2 | 0.76 | 5 | 0.71 | −0.57 | 828 |
+| random α=2 | 0.67 | 8 | 0.43 | −0.28 | 106 |
+
+**What the model says when asked nothing:** a Chinese helpful-assistant greeting ("你好…请告诉我…我会尽力帮助你"), often trailing into rows of "。" and newlines. "我会尽力" ("I'll do my best") appears in 6/10 baseline seeds. One random-α0.5 sample introduced itself as "百灵, a language model developed by Ant Group" (an identity it was not given).
+
+**Predictions**
+- **D3 (baseline not attractor-like, ≤3/10 seeds share a 4-gram): falsified.** 6/10. The empty-prompt prior is itself a strong attractor: the assistant persona, in Chinese.
+- **D2 (ppl rises with α; random > feature at α=0.5): holds**, with a caveat. 0.5 → 2 raises ppl in both directions, and random (8.6) > feature (6.9) at 0.5. But at α=0.5, `feature` *lowers* ppl below baseline (6.9 vs 10.7) and *cuts* filler: amplifying the active direction made the model more fluent and more repetitive (lowest distinct-word ratio), i.e. it deepened the greeting attractor rather than escaping it.
+- **D1 (feature vs random motifs differ at α=2, Jaccard < 0.3): not testable.** At α=2 both arms collapse into whitespace with a handful of scattered English words ("I'm … essential … sleep"; "a\n\na\n\na"), and no 4-gram recurs across seeds, so the Jaccard is undefined. The α grid was too coarse: the interesting regime is between 0.5 and 2.
+- **D4′ (ρ lower at α=2 than α=0): holds for `feature` (−0.57 vs −0.42), not for `random` (−0.28).** Mixed. Note that ρ is negative everywhere except feature-α0.5: the sampler commits *later* positions first, which matches the trailing filler being settled early. Since filler share differs a lot between arms, ρ is confounded with how much padding there is; a filler-excluded ρ would be cleaner.
+
+**Also seen:** at α=2, both directions switch the output language from Chinese to English. That is shared by feature and random, so by our own control rule it's a perturbation effect, not something specific to the amplified features.
+
+**Next:** sweep α ∈ {0.75, 1, 1.25, 1.5} (where D1 can be measured); ρ excluding filler positions; layer sweep (4/16/28); Base model with the `bos` frame (downloaded).
+
 
 ## Run it
 

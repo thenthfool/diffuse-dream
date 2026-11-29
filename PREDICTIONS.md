@@ -16,3 +16,9 @@ Replaced by:
 
 Note: these were first written for the `bos` frame. Smoke run 1 showed that frame is
 degenerate (padding), so grid 1 uses the `chat` frame. The predictions carry over unchanged.
+
+## 2026-11-29: grid 1 outcomes (recorded after the readout)
+- D1: not testable (no recurring 4-grams at α=2 in either arm).
+- D2: holds (and feature-α0.5 is *more* fluent than baseline).
+- D3: falsified (6/10 baseline seeds share "我会尽力").
+- D4′: holds for feature, not for random.
