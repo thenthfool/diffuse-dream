@@ -1,4 +1,4 @@
-# diffusion-dream
+# diffuse-dream
 
 **DeepDream for diffusion language models.** Amplify a masked-diffusion LLM's own
 internal activations while it denoises, and watch what it drifts toward. Carefully:
@@ -66,4 +66,4 @@ append-only, and completed cells are skipped on resume.
 - 10 seeds per cell is a pilot, not a population estimate.
 
 ## License
-To be decided.
+MIT (see LICENSE).

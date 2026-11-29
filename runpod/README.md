@@ -6,7 +6,7 @@ for comparing Base and Instruct side by side.
 1. Create a pod with a ≥ 24 GB GPU (fp16 LLaDA-8B is about 16 GB) and a ≥ 60 GB volume at `/workspace`.
 2. On the pod:
    ```bash
-   cd /workspace && git clone https://github.com/thenthfool/diffusion-dream && cd diffusion-dream
+   cd /workspace && git clone https://github.com/thenthfool/diffuse-dream && cd diffuse-dream
    bash runpod/setup.sh
    bash runpod/grid.sh grid1-cuda        # same grid as local grid 1
    ```
