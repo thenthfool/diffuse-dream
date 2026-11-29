@@ -29,3 +29,13 @@ LLaDA-8B-**Base**, `bos` frame, EOS banned, 64 tokens, layer 16, 10 seeds, α �
 - **B2** The baseline has no assistant persona: "I'm a language model" / "helpful" / Chinese greetings appear in ≤1/10 seeds.
 - **B3** D3 holds for Base: no word 4-gram appears in more than 3 of 10 baseline seeds.
 - **B4** At α=1 (newly added), D1 is measurable and holds: Jaccard of feature vs random top-20 recurring 4-grams < 0.3.
+
+## 2026-11-29: grid 3, "make it dream" (written before the run)
+Grid 1 showed the Instruct model *performing* (the assistant script), not dreaming, and feature α=+0.5 only made the script louder. Grid 3 tries three ways out, on LLaDA-8B-Instruct, `chat` frame, 64 tokens, 3 seeds:
+- **Negative feature push** (α = −0.5, −1): push *against* what is currently active.
+- **Dream loop** (DeepDream's iteration): after each pass, re-mask a random 50% of positions and denoise again with the same push, 8 passes in total.
+- **Temperature** 1.5 and 2 (grid 1 used 1.0).
+Predictions:
+- **G1** With the loop, the share of "assistant script" words (帮助/尽力/问题/告诉我/help/assist) falls from pass 1 to pass 8 in the negative-feature arms, and falls less (or not at all) in feature α=+0.5.
+- **G2** Negative feature at α=−1 leaves the assistant script in ≤1/3 seeds at pass 8, versus ≥2/3 for baseline at the same temperature.
+- **G3** The random-direction control at the same |α| drifts too (temperature and re-masking alone cause drift), but ends with more filler (whitespace share) than negative feature.

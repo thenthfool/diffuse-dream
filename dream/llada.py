@@ -116,14 +116,18 @@ class Steer:
         return (h,) + tuple(output[1:]) if isinstance(output, tuple) else h
 
 
-def sample(torch, model, prompt_ids, gen_len, steps, temperature, gen, banned=()):
+def sample(torch, model, prompt_ids, gen_len, steps, temperature, gen, banned=(), init=None):
     """LLaDA low-confidence remasking, one block. Returns token ids and commit step per position.
     `banned` token ids get -inf logits (used to stop the Instruct model filling with EOS)."""
     dev = prompt_ids.device
-    x = torch.cat([prompt_ids, torch.full((1, gen_len), MASK_ID, dtype=torch.long, device=dev)], dim=1)
+    span = torch.full((1, gen_len), MASK_ID, dtype=torch.long, device=dev) if init is None \
+        else torch.tensor([init], dtype=torch.long, device=dev)        # init: a partly re-masked previous dream
+    x = torch.cat([prompt_ids, span], dim=1)
     P = prompt_ids.shape[1]
     commit = [-1] * gen_len
-    per_step = [gen_len // steps + (1 if i < gen_len % steps else 0) for i in range(steps)]
+    n = int((span[0] == MASK_ID).sum())
+    steps = max(1, min(steps, n))
+    per_step = [n // steps + (1 if i < n % steps else 0) for i in range(steps)]
     for s, k in enumerate(per_step):
         masked = x[0] == MASK_ID
         if not masked.any():
@@ -159,6 +163,9 @@ def main(argv=None) -> int:
     ap.add_argument("--steps", type=int, default=64)
     ap.add_argument("--temperature", type=float, default=1.0)
     ap.add_argument("--runs-dir", default="runs")
+    ap.add_argument("--iterations", type=int, default=1,
+                    help="dream loop: re-mask part of the output and denoise again, this many times in total")
+    ap.add_argument("--renoise", type=float, default=0.5, help="fraction of positions re-masked between iterations")
     ap.add_argument("--frame", choices=["bos", "chat"], default="bos")
     ap.add_argument("--user", default="", help="user-turn text for --frame chat (default: empty)")
     ap.add_argument("--allow-eos", action="store_true",
@@ -203,7 +210,7 @@ def main(argv=None) -> int:
             for alpha in [float(x) for x in a.alphas.split(",")]:
                 if alpha == 0 and direction != a.directions.split(",")[0]:
                     continue                      # one baseline per seed is enough
-                arm = f"{direction if alpha else 'baseline'}-a{alpha:g}"
+                arm = f"{direction if alpha else 'baseline'}-a{alpha:g}" + (f"-t{a.temperature:g}" if a.temperature != 1 else "")
                 if (arm, f"dream-s{seed}", 0) in done:
                     continue
                 torch.manual_seed(seed)
@@ -216,8 +223,18 @@ def main(argv=None) -> int:
                                    arm=arm, replicate=0, seed=seed, model=model_meta,
                                    rendered_prompt=rendered, chat_template="llada-chat (empty user)" if a.frame == "chat" else "none (BOS only)")
                 t1 = time.time()
+                history = []
                 with torch.no_grad():
                     ids, commit = sample(torch, model, prompt_ids, a.gen_len, a.steps, a.temperature, gen, banned)
+                    history.append({"text": tok.decode(ids, skip_special_tokens=False), "token_ids": ids, "commit_step": commit})
+                    for it in range(1, a.iterations):
+                        k = int(round(a.renoise * a.gen_len))
+                        remask = torch.randperm(a.gen_len, generator=gen)[:k].tolist()
+                        init = [MASK_ID if i in set(remask) else t for i, t in enumerate(ids)]
+                        ids, commit = sample(torch, model, prompt_ids, a.gen_len, max(1, a.steps * k // a.gen_len),
+                                             a.temperature, gen, banned, init=init)
+                        history.append({"text": tok.decode(ids, skip_special_tokens=False), "token_ids": ids,
+                                        "commit_step": commit, "remasked": sorted(remask)})
                 dt = time.time() - t1
                 text = tok.decode(ids, skip_special_tokens=False)
                 finish(env, raw_text=text, stop_reason="steps", cost={
@@ -225,7 +242,8 @@ def main(argv=None) -> int:
                     "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 1), "usd": 0.0})
                 env["response"], env["parse_error"] = None, None   # free text: nothing to parse
                 env["dream"] = {"direction": direction, "alpha": alpha, "token_ids": ids, "commit_step": commit,
-                                "mean_token_norm_last_step": steer.last_norm}
+                                "mean_token_norm_last_step": steer.last_norm,
+                                "temperature": a.temperature, "iterations": history if a.iterations > 1 else None}
                 store.append(env)
                 print(f"s{seed} {arm:14} {dt:6.1f}s | {text[:110]!r}", flush=True)
     return 0
