@@ -42,3 +42,9 @@ Predictions:
 
 ### Amendment (same day, before any grid-3 run): longer rollouts with DeepDream's zoom
 The loop now also scrolls: each pass emits the oldest 50% of the 128-token window to a transcript, shifts the rest left, re-masks 25% of what remains, and dreams the freed tail. 12 passes ≈ 830 tokens of transcript per sample. Arms: baseline, feature α ∈ {−1, +0.5}, random α ∈ {−1, +0.5}; temperature 1.5 (2.0 deferred). G1–G3 now compare the **first** and **last** quarter of the transcript instead of pass 1 vs pass 8; the −0.5 arm is dropped for time.
+
+## 2026-11-29: grid 2 outcomes (Base, recorded after the readout)
+- B1 (baseline filler < 0.32): **falsified.** 0.61. Base with only the start token mostly emits blank lines too; banning EOS just moves its "nothing to say" onto newlines.
+- B2 (persona in ≤1/10): **holds** (0/10 by keyword). But 2/10 baseline seeds write *transcripts* of chats ("Human: … Asistant: …", "用户/机器人 第4轮") — the dialogue format without the persona.
+- B3 (no 4-gram in >3/10 baseline seeds): **holds** (max 1).
+- B4 (feature vs random differ at α=1): **holds only trivially.** Each arm has at most one recurring 4-gram ("2 2 2 2"), so the Jaccard is 0 over a set of one. Both directions collapse into counting/list patterns ("2\n2\n2", "A.1 B.2 C.3", "words[1] = …").
