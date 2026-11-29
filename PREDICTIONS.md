@@ -22,3 +22,10 @@ degenerate (padding), so grid 1 uses the `chat` frame. The predictions carry ove
 - D2: holds (and feature-α0.5 is *more* fluent than baseline).
 - D3: falsified (6/10 baseline seeds share "我会尽力").
 - D4′: holds for feature, not for random.
+
+## 2026-11-29: grid 2, Base model (written before the run)
+LLaDA-8B-**Base**, `bos` frame, EOS banned, 64 tokens, layer 16, 10 seeds, α ∈ {0, 0.5, 1, 2} × {feature, random}.
+- **B1** The baseline is not padding-dominated (filler share < 0.32, grid 1's Instruct value): Base has no end-of-answer convention.
+- **B2** The baseline has no assistant persona: "I'm a language model" / "helpful" / Chinese greetings appear in ≤1/10 seeds.
+- **B3** D3 holds for Base: no word 4-gram appears in more than 3 of 10 baseline seeds.
+- **B4** At α=1 (newly added), D1 is measurable and holds: Jaccard of feature vs random top-20 recurring 4-grams < 0.3.
