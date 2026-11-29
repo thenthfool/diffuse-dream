@@ -39,3 +39,6 @@ Predictions:
 - **G1** With the loop, the share of "assistant script" words (帮助/尽力/问题/告诉我/help/assist) falls from pass 1 to pass 8 in the negative-feature arms, and falls less (or not at all) in feature α=+0.5.
 - **G2** Negative feature at α=−1 leaves the assistant script in ≤1/3 seeds at pass 8, versus ≥2/3 for baseline at the same temperature.
 - **G3** The random-direction control at the same |α| drifts too (temperature and re-masking alone cause drift), but ends with more filler (whitespace share) than negative feature.
+
+### Amendment (same day, before any grid-3 run): longer rollouts with DeepDream's zoom
+The loop now also scrolls: each pass emits the oldest 50% of the 128-token window to a transcript, shifts the rest left, re-masks 25% of what remains, and dreams the freed tail. 12 passes ≈ 830 tokens of transcript per sample. Arms: baseline, feature α ∈ {−1, +0.5}, random α ∈ {−1, +0.5}; temperature 1.5 (2.0 deferred). G1–G3 now compare the **first** and **last** quarter of the transcript instead of pass 1 vs pass 8; the −0.5 arm is dropped for time.

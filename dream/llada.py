@@ -166,6 +166,9 @@ def main(argv=None) -> int:
     ap.add_argument("--iterations", type=int, default=1,
                     help="dream loop: re-mask part of the output and denoise again, this many times in total")
     ap.add_argument("--renoise", type=float, default=0.5, help="fraction of positions re-masked between iterations")
+    ap.add_argument("--shift", type=float, default=0.0,
+                    help="DeepDream zoom: each pass, emit this fraction of the oldest tokens to the transcript, "
+                         "shift the rest left and mask the freed tail (0 = loop in place)")
     ap.add_argument("--frame", choices=["bos", "chat"], default="bos")
     ap.add_argument("--user", default="", help="user-turn text for --frame chat (default: empty)")
     ap.add_argument("--allow-eos", action="store_true",
@@ -227,16 +230,25 @@ def main(argv=None) -> int:
                 with torch.no_grad():
                     ids, commit = sample(torch, model, prompt_ids, a.gen_len, a.steps, a.temperature, gen, banned)
                     history.append({"text": tok.decode(ids, skip_special_tokens=False), "token_ids": ids, "commit_step": commit})
+                    transcript = []
                     for it in range(1, a.iterations):
-                        k = int(round(a.renoise * a.gen_len))
-                        remask = torch.randperm(a.gen_len, generator=gen)[:k].tolist()
-                        init = [MASK_ID if i in set(remask) else t for i, t in enumerate(ids)]
-                        ids, commit = sample(torch, model, prompt_ids, a.gen_len, max(1, a.steps * k // a.gen_len),
+                        sh = int(round(a.shift * a.gen_len))
+                        transcript += ids[:sh]                       # scrolled out: kept as the long rollout
+                        carry = ids[sh:]
+                        k = int(round(a.renoise * len(carry)))
+                        remask = set(torch.randperm(len(carry), generator=gen)[:k].tolist())
+                        init = [MASK_ID if i in remask else t for i, t in enumerate(carry)] + [MASK_ID] * sh
+                        n_mask = k + sh
+                        ids, commit = sample(torch, model, prompt_ids, a.gen_len, max(1, a.steps * n_mask // a.gen_len),
                                              a.temperature, gen, banned, init=init)
                         history.append({"text": tok.decode(ids, skip_special_tokens=False), "token_ids": ids,
-                                        "commit_step": commit, "remasked": sorted(remask)})
+                                        "commit_step": commit, "remasked": sorted(remask), "shift": sh})
+                    transcript += ids
+                    if a.iterations > 1:
+                        text = tok.decode(transcript, skip_special_tokens=False)
                 dt = time.time() - t1
-                text = tok.decode(ids, skip_special_tokens=False)
+                if a.iterations <= 1:
+                    text = tok.decode(ids, skip_special_tokens=False)
                 finish(env, raw_text=text, stop_reason="steps", cost={
                     "latency_s": round(dt, 2), "s_per_step": round(dt / a.steps, 3),
                     "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 1), "usd": 0.0})
