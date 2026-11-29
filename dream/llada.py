@@ -184,7 +184,7 @@ def main(argv=None) -> int:
         rendered = tok.bos_token
         prompt_ids = torch.tensor([[tok.bos_token_id]], device=dev)
     print(f"frame={a.frame} prompt={rendered!r}", flush=True)
-    banned = () if a.allow_eos else (tok.eos_token_id, tok.convert_tokens_to_ids("<|eot_id|>"))
+    banned = () if a.allow_eos else tuple(t for t in {tok.eos_token_id, tok.convert_tokens_to_ids("<|eot_id|>")} if isinstance(t, int))
     steer = Steer(torch, start=prompt_ids.shape[1], topk=a.topk)
     find_blocks(model)[a.layer].register_forward_hook(steer)
 
