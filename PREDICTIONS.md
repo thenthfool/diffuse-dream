@@ -1,0 +1,18 @@
+# Predictions log
+
+Written before the results they predict. Amendments are dated and say why, and nothing gets deleted.
+
+## 2026-11-29: grid 1 (written before any grid output was read)
+- **D1** At α=2, the top-20 recurring word 4-grams under `feature` differ from those under `random` (Jaccard < 0.3). If not, the "attractors" are perturbation artifacts.
+- **D2** Perplexity under a separate autoregressive model rises with α for both directions, and faster for `random` than `feature` at α=0.5.
+- **D3** At α=0, no 4-gram appears in more than 3 of 10 seeds.
+- **D4** *(withdrawn, see amendment)* Amplified positions commit earlier: the mean commit step of the first 25% of committed positions is lower at α=2 than at α=0.
+
+### Amendment 2026-11-29 (before grid results were read)
+D4 is vacuous: the sampler commits a fixed number of positions per step, so the
+mean commit step of the first 25% of commits is the same in every run.
+Replaced by:
+- **D4′** The Spearman correlation between position and commit step is lower at α=2 than at α=0 (amplification disrupts the model's tendency to fill in a set order).
+
+Note: these were first written for the `bos` frame. Smoke run 1 showed that frame is
+degenerate (padding), so grid 1 uses the `chat` frame. The predictions carry over unchanged.

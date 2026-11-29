@@ -1,0 +1,9 @@
+[project]
+name = "diffusion-dream"
+version = "0.0.1"
+description = "DeepDream for masked-diffusion language models, with controls"
+requires-python = ">=3.10"
+dependencies = ["torch", "transformers"]
+
+[project.optional-dependencies]
+ppl = ["mlx-lm"]
