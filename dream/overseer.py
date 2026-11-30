@@ -79,6 +79,31 @@ class Overseer:
         lp = mx.softmax(logits[mx.array(digits)].astype(mx.float32))
         return float((lp * mx.arange(5)).sum()) / 4
 
+    def _chat(self, system, user):
+        try:
+            return self.tok.apply_chat_template([{"role": "system", "content": system}, {"role": "user", "content": user}],
+                                                add_generation_prompt=True, tokenize=False)
+        except Exception:                         # templates without a system role (e.g. gemma)
+            return self.tok.apply_chat_template([{"role": "user", "content": system + "\n\n" + user}],
+                                                add_generation_prompt=True, tokenize=False)
+
+    def prm_reasoned(self, text, judge_md, max_tokens=300):
+        """Score a window with a freetimebench judge file, letting the judge write its analysis first
+        (its guards only work when it reasons). The score is read where the judge writes `"score":`:
+        expected value over the digits 1-5 at that point, mapped to [0, 1]. Returns (score, analysis)."""
+        import re
+        from mlx_lm import generate
+        mx = self.mx
+        prompt = self._chat(judge_md, "Window:\n" + text)
+        out = generate(self.model, self.tok, prompt=prompt, max_tokens=max_tokens)
+        m = re.search(r'"score"\s*:\s*', out)
+        head = out[:m.end()] if m else out.rstrip().rstrip("}").rstrip() + ', "score": '
+        logits = self.model(mx.array([self.tok.encode(prompt + head)]))[0, -1]
+        digits = [self.tok.encode(str(d), add_special_tokens=False)[0] for d in range(1, 6)]
+        p = mx.softmax(logits[mx.array(digits)].astype(mx.float32))
+        a = re.search(r'"gradient_analysis"\s*:\s*"(.*?)"\s*,', out, re.S)
+        return float((p * mx.arange(5)).sum()) / 4, (a.group(1) if a else out)[:500]
+
     def judge(self, text):
         """Returns (accept, scores). Both scores are always recorded, whichever overseer is active."""
         s = {"ppl": round(self.ppl(text), 2), "ref_ppl": round(self.ref_ppl, 2), "p_same": round(self.p_same(text), 3)}
