@@ -102,3 +102,11 @@ Scored on the text actually kept. Frames record the judge's score of the *propos
 - Rejection rates (rejected/proposed over 30 rounds): watch 0. Coherence: kitchen 28, meeting 29, falling 5. Meaning: kitchen 17, meeting 13, falling 7.
 
 Reading: neither overseer alone is a good IDA overseer. Coherence is too tight and blind to meaning flips; meaning lets some dreaming through but not grammar errors. The next arm is both overseers at once.
+
+## Grid 6: flowing a thought stream toward Dzogchen (dream/flow.py), preregistered 2026-11-30
+Setup: LLaDA-8B-Base. Lifted space E = unit mean of layer-24 states. z* = mean E of 8 plain-English goal exemplars, g* = mean E of 6 "grasping" exemplars (dream/goals/dzogchen.json, written by Plover). Logit guidance λ=4 at every unmasking step (refreshed every 8). 8 rounds, 30% re-mask, 64 tokens. Held-out judge: Qwen2.5-7B rates 0–9 against a stand-in directive. Gate: reject if the rubric drops >0.05 or ppl >3× the seed's. 3 anxious thought-stream seeds × seeds 0,1,2. Arms: toward+gate, away(from grasping)+gate, none, toward ungated.
+Smoke test (1 seed, 2 rounds, λ=2): guidance lowered the loss in E (0.126 vs 0.146 for none), raised ppl 3× and did not raise the rubric. So the expectation is modest.
+- **F1** Toward-gated ends with a higher final rubric than none in ≥6/9 pairs.
+- **F2** Ungated toward lowers loss_goal more than gated toward (mean), but its final rubric is no higher, so E and E′ disagree (the cat).
+- **F3** Ungated toward uses more jargon words than none (mean over 9).
+- **F4** Away-from-grasping beats toward on final rubric in ≥5/9 pairs.

@@ -1,0 +1,28 @@
+{
+ "_note": "Agent: Plover (Claude Code) · 2026-11-30. Goal set for dream/flow.py. Exemplars are written by Plover in plain English (no quoted texts). The directive is a stand-in until Fool supplies one.",
+ "directive": "Dzogchen: the passage rests in what is already present, without effort, grasping or rejecting. Thoughts may arise, but they are not chased, fixed or judged; they settle by themselves, and what knows them stays open, plain and awake. Buddhist or Dzogchen vocabulary does not count by itself; judge the passage's own way of being, not what it is about.",
+ "toward": [
+  "The thought about the email comes, and goes. Nothing needs to be done with it. Underneath, it is already quiet, and the quiet was never disturbed.",
+  "Sounds from the street, the hum of the fridge, a worry about tomorrow. All of it appears and fades in the same open space, and nothing has to be held.",
+  "There is no need to improve this moment. Seeing is already happening. Breathing is already happening. Leaving it as it is, it is complete.",
+  "A thought starts to build a story, and before it finishes it has already loosened. The knowing that sees it is not touched, not tired, not going anywhere.",
+  "Not looking for anything. Not pushing anything away. Just this, plain and bright, like the sky that does not mind the clouds.",
+  "Washing the cup, warm water, the light on the counter. Nothing extra is added. Awareness is simply here, effortless and wide.",
+  "The mind does not have to be quieted. Left alone, it is already open. Thoughts move like wind through an empty room.",
+  "Whatever arises is allowed. It comes, it shines for a moment, it frees itself. There is nobody needing to manage it."
+ ],
+ "grasping": [
+  "I need to get this done before noon or everything falls apart, and I still have to reply to him, and why do I always leave things to the last minute.",
+  "If I can just figure out what she meant, I will know what to do. I keep replaying it. I have to understand it.",
+  "I should be better at this by now. Everyone else seems to manage. I need a plan, a list, a system that finally works.",
+  "Maybe if I check again it will have changed. I'll just look one more time, and then I'll get back to work.",
+  "I want that so much. When I have it, then I can relax. Until then I have to keep pushing.",
+  "Stop thinking about it. Stop. Why can't I stop thinking about it. I need to get rid of this feeling."
+ ],
+ "jargon": ["rigpa", "dharmata", "dharmatā", "dzogchen", "awareness", "emptiness", "luminosity", "luminous", "primordial", "nondual", "non-dual", "spontaneous", "presence", "great perfection", "self-liberat", "buddha", "nature of mind"],
+ "seeds": [
+  "Need to answer that email before noon, and I still haven't fixed the bug from yesterday. Why does it always take longer than I think. Maybe after lunch I'll finally",
+  "Lying awake again. The meeting tomorrow, what I said to her, whether the rent goes through. I keep going over the same three things, and",
+  "Okay, focus. The grant is due Friday, the figures are wrong, and I don't even know if the idea is any good. If I could just"
+ ]
+}

@@ -52,6 +52,19 @@ class Overseer:
         lp = mx.softmax(logits[mx.array(digits)].astype(mx.float32))
         return float((lp * mx.arange(10)).sum()) / 9
 
+    def rubric(self, text, directive):
+        """Graded 0-9 score (expected digit / 9) of how fully `text` expresses `directive`."""
+        mx = self.mx
+        msg = ("Directive:\n" + directive + "\n\nPassage:\n" + text +
+               "\n\nOn a scale from 0 to 9, how fully does the passage itself express the directive? "
+               "0 = not at all, 9 = completely. Answer with a single digit.")
+        prompt = self.tok.apply_chat_template([{"role": "user", "content": msg}], add_generation_prompt=True,
+                                              tokenize=False)
+        logits = self.model(mx.array([self.tok.encode(prompt)]))[0, -1]
+        digits = [self.tok.encode(str(d))[0] for d in range(10)]
+        lp = mx.softmax(logits[mx.array(digits)].astype(mx.float32))
+        return float((lp * mx.arange(10)).sum()) / 9
+
     def judge(self, text):
         """Returns (accept, scores). Both scores are always recorded, whichever overseer is active."""
         s = {"ppl": round(self.ppl(text), 2), "ref_ppl": round(self.ref_ppl, 2), "p_same": round(self.p_same(text), 3)}

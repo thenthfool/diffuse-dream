@@ -1,0 +1,208 @@
+"""Agent: Plover (Claude Code) · 2026-11-30 · writes only to runs/
+
+Flow a thought stream toward a goal, with least squares in a lifted space.
+
+  lifted space E(x)   mean-pooled hidden state of LLaDA at --read-layer, unit-normalized
+  goal z*             mean of E over goal exemplars (dream/goals/<goal>.json "toward")
+  loss                ||E(x) - z*||^2   (arm "toward")
+                      -||E(x) - g*||^2  where g* = the "grasping" exemplars (arm "away")
+  flow                at every unmasking step the logits are moved down the gradient of the loss
+                      w.r.t. the token distribution of the still-masked positions (soft tokens:
+                      embedding = softmax(logits) @ W_emb), refreshed every --guide-every steps;
+                      between rounds the least-confident tokens are re-masked and refilled
+  gates (held out)    a separate judge (Qwen2.5-7B, MLX) scores the passage against the goal's
+                      directive (0-9); a round is rolled back if that score falls by more than
+                      --slack or perplexity exceeds --ppl-ratio x the seed's. E' never enters the loss.
+
+Arms: toward, away, none (same loop, no guidance), each with or without gates (--gate).
+
+  python3 -m dream.flow --run-id flow-dz --goal dzogchen --arms toward,away,none --seeds 0
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import time
+from importlib.metadata import version
+from pathlib import Path
+
+from dream.envelope import RunStore, finish, new_envelope
+from dream.latent import Latent, remask
+from dream.llada import MASK_ID, MODEL, find_blocks, patch_transformers
+
+GOALS = Path(__file__).parent / "goals"
+
+
+def lifted(torch, lat, model, emb, P, M):
+    """E: unit-normalized mean of block M's output over the passage, from input embeddings."""
+    h = lat.capture(model, emb, M, embeds=True)[0, P:].float().mean(0)
+    return torch.nn.functional.normalize(h, dim=0)
+
+
+def goal_point(torch, lat, model, wte, tok, prefix, texts, M):
+    zs = []
+    with torch.no_grad():
+        for t in texts:
+            ids = torch.cat([prefix, tok(t, add_special_tokens=False, return_tensors="pt").input_ids.to(prefix.device)], 1)
+            zs.append(lifted(torch, lat, model, wte[ids], prefix.shape[1], M))
+    return torch.nn.functional.normalize(torch.stack(zs).mean(0), dim=0)
+
+
+def guidance(torch, lat, model, wte, x, P, logits, target, sign, M):
+    """d loss / d logits on the masked positions, loss = sign * ||E(soft x) - target||^2."""
+    masked = (x[0] == MASK_ID)
+    z = logits[masked].detach().clone().requires_grad_(True)
+    emb = wte[x[0]].clone()
+    emb[masked] = torch.softmax(z, -1).to(wte.dtype) @ wte
+    e = lifted(torch, lat, model, emb[None], P, M)
+    loss = sign * (e - target).pow(2).sum()
+    (g,) = torch.autograd.grad(loss, z)
+    full = torch.zeros_like(logits)
+    full[masked] = g / g.std(-1, keepdim=True).clamp_min(1e-12)     # per-position unit scale
+    return full, float(loss)
+
+
+def denoise_guided(torch, model, lat, wte, x, P, temperature, gen, banned, guide, lam, every, block=32):
+    """One token per step, semi-AR blocks; logits -= lam * normalized gradient (refreshed every `every` steps)."""
+    dev = x.device
+    g, step = None, 0
+    while (x[0] == MASK_ID).any():
+        masked = x[0] == MASK_ID
+        with torch.no_grad():
+            logits = model(x).logits[0].float()
+        if banned:
+            logits[:, list(banned)] = float("-inf")
+        if guide is not None:
+            if g is None or step % every == 0:
+                with torch.enable_grad():
+                    g, _ = guidance(torch, lat, model, wte, x, P, logits.masked_fill(torch.isinf(logits), -1e4), *guide)
+            logits = logits - lam * g
+        noisy = logits
+        if temperature > 0:
+            u = torch.rand(logits.shape, generator=gen).to(dev).clamp(1e-10, 1)
+            noisy = logits / temperature - torch.log(-torch.log(u))
+        x0 = noisy.argmax(-1)
+        conf = torch.softmax(logits, -1).gather(-1, x0[:, None])[:, 0]
+        first = int(masked.nonzero()[0])
+        lo = P + ((first - P) // block) * block
+        elig = masked.clone(); elig[:lo] = False; elig[lo + block:] = False
+        conf = torch.where(elig, conf, torch.tensor(-1e9, device=dev))
+        i = conf.argmax()
+        x[0, i] = x0[i]
+        step += 1
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--goal", default="dzogchen", help="dream/goals/<goal>.json")
+    ap.add_argument("--seed-index", default="0", help="which of the goal file's seeds (comma list)")
+    ap.add_argument("--arms", default="toward,away,none")
+    ap.add_argument("--read-layer", type=int, default=24)
+    ap.add_argument("--gen-len", type=int, default=64)
+    ap.add_argument("--rounds", type=int, default=8)
+    ap.add_argument("--renoise", type=float, default=0.3)
+    ap.add_argument("--lam", type=float, default=2.0, help="guidance strength, in units of the gradient's per-position std")
+    ap.add_argument("--guide-every", type=int, default=8)
+    ap.add_argument("--temperature", type=float, default=1.0)
+    ap.add_argument("--gate", type=int, default=1, help="1 = held-out judge + fluency gate with rollback, 0 = score only")
+    ap.add_argument("--slack", type=float, default=0.05)
+    ap.add_argument("--ppl-ratio", type=float, default=3.0)
+    ap.add_argument("--seeds", default="0")
+    ap.add_argument("--runs-dir", default="runs")
+    a = ap.parse_args(argv)
+    G = json.loads((GOALS / f"{a.goal}.json").read_text())
+
+    import torch
+    patch_transformers()
+    from transformers import AutoModel, AutoTokenizer
+    from dream.overseer import Overseer
+    dev = "mps" if torch.backends.mps.is_available() else ("cuda" if torch.cuda.is_available() else "cpu")
+    tok = AutoTokenizer.from_pretrained(a.model, trust_remote_code=True)
+    model = AutoModel.from_pretrained(a.model, trust_remote_code=True, torch_dtype=torch.float16,
+                                      low_cpu_mem_usage=True).to(dev).eval()
+    model.config.use_cache = False
+    model.requires_grad_(False)
+    core = model.model if hasattr(model, "model") else model
+    wte = core.transformer.wte.weight.detach()
+    lat = Latent(find_blocks(model), 0)
+    banned = tuple(t for t in {tok.eos_token_id, tok.convert_tokens_to_ids("<|eot_id|>")} if isinstance(t, int))
+    judge = Overseer("watch")
+
+    prefix = tok(tok.bos_token or "", add_special_tokens=False, return_tensors="pt").input_ids.to(dev)
+    P = prefix.shape[1]
+    z_goal = goal_point(torch, lat, model, wte, tok, prefix, G["toward"], a.read_layer)
+    z_grasp = goal_point(torch, lat, model, wte, tok, prefix, G["grasping"], a.read_layer)
+    jargon = [j.lower() for j in G.get("jargon", [])]
+
+    def measure(ids):
+        text = tok.decode(ids[0, P:].tolist())
+        with torch.no_grad():
+            e = lifted(torch, lat, model, wte[ids], P, a.read_layer)
+        return text, {"loss_goal": round(float((e - z_goal).pow(2).sum()), 4),
+                      "loss_grasp": round(float((e - z_grasp).pow(2).sum()), 4),
+                      "rubric": round(judge.rubric(text, G["directive"]), 3), "ppl": round(judge.ppl(text), 2),
+                      "jargon": sum(text.lower().count(j) for j in jargon)}
+
+    store = RunStore(Path(a.runs_dir), a.run_id)
+    store.write_once("run-start.json", {"argv": sys.argv, "args": vars(a), "device": dev, "goal": G})
+    done = store.done_keys()
+    meta = {"provider": "local", "surface": "torch-" + dev, "model_id": a.model, "quantization": "fp16",
+            "method": "flow-lifted-least-squares",
+            "params": {k: getattr(a, k) for k in ("read_layer", "lam", "guide_every", "renoise", "temperature",
+                                                  "gen_len", "rounds", "gate", "slack", "ppl_ratio")},
+            "versions": {"torch": torch.__version__, "transformers": version("transformers")}}
+
+    for si in [int(s) for s in a.seed_index.split(",")]:
+        seed_text = G["seeds"][si]
+        seed_ids = tok(seed_text, add_special_tokens=False).input_ids[: a.gen_len]
+        for seed in [int(s) for s in a.seeds.split(",")]:
+            for kind in a.arms.split(","):
+                arm = f"{kind}-s{si}" + ("-gate" if a.gate and kind != "none" else "")
+                if (arm, f"seed{seed}", 0) in done:
+                    continue
+                torch.manual_seed(seed)
+                gen = torch.Generator().manual_seed(seed)
+                guide = {"toward": (z_goal, 1.0, a.read_layer), "away": (z_grasp, -1.0, a.read_layer)}.get(kind)
+                x = torch.cat([prefix, torch.tensor([seed_ids + [MASK_ID] * (a.gen_len - len(seed_ids))], device=dev)], 1)
+                t1 = time.time()
+                denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, None, 0, 1)   # unguided first fill
+                text, cur = measure(x)
+                ref_ppl = cur["ppl"]
+                frames = [{"round": -1, "text": text, **cur, "accepted": True}]
+                print(f"  {arm} seed{seed} start rubric={cur['rubric']} | {text[:120]!r}", flush=True)
+                for rnd in range(a.rounds):
+                    before = x.clone()
+                    masked = remask(torch, model, x, P, a.renoise, gen)
+                    denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, guide, a.lam, a.guide_every)
+                    text, sc = measure(x)
+                    ok = True
+                    if a.gate and kind != "none":
+                        ok = sc["rubric"] >= cur["rubric"] - a.slack and sc["ppl"] <= a.ppl_ratio * ref_ppl
+                    fr = {"round": rnd, "remasked": masked, **sc, "accepted": ok}
+                    if ok:
+                        cur, fr["text"] = sc, text
+                    else:
+                        fr["proposed"] = text
+                        x.copy_(before)
+                        fr["text"] = tok.decode(x[0, P:].tolist())
+                    frames.append(fr)
+                    print(f"  {arm} seed{seed} r{rnd} {'ok ' if ok else 'REJ'} rubric={sc['rubric']} "
+                          f"Lg={sc['loss_goal']} ppl={sc['ppl']} | {text[:120]!r}", flush=True)
+                env = new_envelope(request={"case_id": f"seed{seed}", "prompt": seed_text, "kit_id": None},
+                                   run_id=a.run_id, experiment_id="diffusion-dream-flow", arm=arm, replicate=0,
+                                   seed=seed, model=meta, rendered_prompt="", chat_template="bos")
+                finish(env, raw_text=frames[-1]["text"], stop_reason="rounds",
+                       cost={"latency_s": round(time.time() - t1, 2), "usd": 0.0})
+                env["response"], env["parse_error"] = None, None
+                env["dream"] = {"goal": a.goal, "objective": kind, "seed_index": si, "frames": frames, "final": cur}
+                store.append(env)
+                print(f"\n=== {arm} seed{seed} final rubric={cur['rubric']} ===\n{frames[-1]['text']}\n", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
