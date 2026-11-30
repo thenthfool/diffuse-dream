@@ -65,3 +65,17 @@ falling = fall, falling, fell, drop, ground, floor, sink · chased = chase, chas
 - **T1** From the rabbit story, match beats none on theme hits in ≥3 of 4 seeds, for at least 3 of the 4 dreams.
 - **T2** From the dream's sentence, away has fewer theme hits than none in ≥3 of 4 seeds, for at least 2 of the 4 dreams.
 - **T3** (qualitative, read by hand) at least 2 of the 16 away texts invert the dream rather than just garbling it (the "hero" pattern). Count will be listed with quotes.
+
+## 2026-11-30: grid 4 outcomes (recorded after the runs)
+Theme-word hits, (edited, no-edit) per seed 1–4:
+| dream | match vs none, from rabbit story | away vs none, from dream sentence |
+|---|---|---|
+| falling | (0,0) (0,0) (5,0) (4,0) | (0,1) (0,1) (3,2) (10,10) |
+| chased | (5,0) (2,0) (3,0) (3,0) | (0,3) (7,9) (4,8) (0,0) |
+| teeth | (0,0) (0,0) (0,0) (0,0) | (5,8) (4,5) (7,8) (0,2) |
+| rooms | (0,0) (2,0) (1,0) (1,0) | (4,3) (3,6) (9,8) (0,2) |
+
+- **T1 falsified.** Match beats no edit in ≥3/4 seeds for only 2 dreams (chased 4/4, rooms 3/4), not 3. Falling 2/4; teeth 0/4, as in seed 0: from the rabbit story, teeth never shows up.
+- **T2 holds, narrowly and with a caveat.** Away has fewer theme words in ≥3/4 seeds for chased (3/4) and teeth (4/4). But the teeth texts are still plainly about teeth ("I keep spitting out all the teeth"); fewer words, same dream.
+- **T3 holds.** Clear inversions in 2 of 16: falling s1 "I dreamt of flying fast in the sky", falling s4 "I thought I was falling, falling up through the dark, the ground going up". Two borderline: rooms s4 "I was so happy I was home", teeth s1 "I will keep my mouth closed". The seed-0 "hero" (chased) did not recur.
+- Reading: the chased dream is the one guide that reliably transfers into an unrelated story. Away rarely leaves the dream; when it does, it tends to flip it (falling → flying, falling up) rather than wander off.

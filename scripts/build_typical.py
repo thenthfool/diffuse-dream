@@ -43,6 +43,18 @@ for d in TA_D:
             for arm, v in r.items():
                 ta["cells"][f"{d}|{s}|{arm}"] = v
 
+G4 = {"dreams": TA_D, "cells": {}}
+for d in TA_D:
+    for s_ in ("child", "self"):
+        f = ROOT / "runs" / f"g4-{d}-{s_}" / "envelopes.jsonl"
+        if not f.exists():
+            continue
+        args = json.loads((f.parent / "run-start.json").read_text())["args"]
+        for line in f.read_text().splitlines():
+            e = json.loads(line)
+            G4["cells"][f"{d}|{s_}|{e['arm']}|{e['seed']}"] = {"seed": args["seed_text"], "guide": args["guide_text"],
+                "frames": [fr["text"].replace("\ufffd", "◌") for fr in e["dream"]["frames"]]}
+
 GUIDES = {}
 for d in DREAMS:
     for s in SEEDS:
@@ -92,8 +104,12 @@ Click any cell to read it round by round.</div>
 <p class="sub">DeepDream-style: <b>match</b> is DeepDream's own guide objective (each position pulled toward its best-matching part of the dream); <b>unmatch</b> is its reverse; <b>away</b> reverses the direction push. Starting texts: the dream's own sentence (“I dreamed I was …”), the rabbit story, and an empty canvas.</p>
 <div id="ta-wrap"></div>
 <div class="view" id="view2"></div>
+<h2>More seeds (grid 4)</h2>
+<p class="sub">Seeds 1–4 for the two most interesting cells, each against a no-edit run with the same seed. Scored in advance by theme-word counts; outcomes in <a href="https://github.com/thenthfool/diffuse-dream/blob/main/PREDICTIONS.md">PREDICTIONS.md</a>.</p>
+<div id="g4-wrap"></div>
+<div class="view" id="view3"></div>
 </main><script>
-const G=__GRID__, TA=__TA__, GUIDES=__GUIDES__, SEEDS=__SEEDTXT__, READING=__READING__;
+const G4=__G4__, G=__GRID__, TA=__TA__, GUIDES=__GUIDES__, SEEDS=__SEEDTXT__, READING=__READING__;
 const esc=s=>(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 document.getElementById('reading').innerHTML=READING;
 function show(view,title,c){const v=document.getElementById(view);
@@ -118,12 +134,18 @@ const wrap=document.getElementById('ta-wrap');
 for(const d of TA.dreams){const h=document.createElement('h3');h.textContent=d;h.style.font='600 15px system-ui';wrap.appendChild(h);
   const box=document.createElement('div');box.className='scroll';wrap.appendChild(box);
   table(box,TA.seeds,['match','unmatch','away'],(s,o)=>TA.cells[d+'|'+s+'|'+o],s=>s==='self'?'the dream itself':s,'view2',o=>o);}
+const g4=document.getElementById('g4-wrap');
+for(const [s,obj,lab] of [['child','match','match, from the rabbit story'],['self','away','away, from the dream\'s own sentence']]){
+  const h=document.createElement('h3');h.textContent=lab;h.style.font='600 15px system-ui';g4.appendChild(h);
+  const box=document.createElement('div');box.className='scroll';g4.appendChild(box);
+  const cols=[1,2,3,4].flatMap(k=>[obj+' s'+k,'no edit s'+k]);
+  table(box,G4.dreams,cols,(d,c)=>{const [a,k]=c.startsWith('no edit')?['none',c.slice(-1)]:[obj,c.slice(-1)];return G4.cells[d+'|'+s+'|'+a+'|'+k]},d=>d,'view3',c=>c);}
 </script></body></html>"""
 
 READING = __import__("os").environ.get("READING", "")
 rd = (ROOT / "scripts" / "typical_reading.html")
 READING = rd.read_text() if rd.exists() else ""
-for k, v in {"__GRID__": grid, "__TA__": ta, "__GUIDES__": GUIDES, "__SEEDTXT__": SEEDTXT, "__READING__": READING}.items():
+for k, v in {"__G4__": G4, "__GRID__": grid, "__TA__": ta, "__GUIDES__": GUIDES, "__SEEDTXT__": SEEDTXT, "__READING__": READING}.items():
     html = html.replace(k, json.dumps(v, ensure_ascii=False).replace("</", "<\\/"))
 (ROOT / "docs" / "typical.html").write_text(html)
 print(f"wrote docs/typical.html: {len(grid['cells'])} grid cells, {len(ta['cells'])} toward/away cells")
