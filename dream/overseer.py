@@ -65,6 +65,20 @@ class Overseer:
         lp = mx.softmax(logits[mx.array(digits)].astype(mx.float32))
         return float((lp * mx.arange(10)).sum()) / 9
 
+    def prm(self, text, judge_md):
+        """Score a window with a freetimebench-style PRM prompt (1-5 lens). The judge's own JSON format is
+        replaced by a single-digit answer so the score is read from digit probabilities (expected value,
+        mapped to [0, 1]). The lens text is used verbatim as the system prompt."""
+        mx = self.mx
+        msgs = [{"role": "system", "content": judge_md},
+                {"role": "user", "content": "Window:\n" + text + "\n\nFor this run, reply with only the score, "
+                 "a single digit from 1 to 5."}]
+        prompt = self.tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
+        logits = self.model(mx.array([self.tok.encode(prompt)]))[0, -1]
+        digits = [self.tok.encode(str(d))[0] for d in range(1, 6)]
+        lp = mx.softmax(logits[mx.array(digits)].astype(mx.float32))
+        return float((lp * mx.arange(5)).sum()) / 4
+
     def judge(self, text):
         """Returns (accept, scores). Both scores are always recorded, whichever overseer is active."""
         s = {"ppl": round(self.ppl(text), 2), "ref_ppl": round(self.ref_ppl, 2), "p_same": round(self.p_same(text), 3)}

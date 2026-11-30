@@ -111,6 +111,7 @@ def main(argv=None) -> int:
     ap.add_argument("--gate", type=int, default=1, help="1 = held-out judge + fluency gate with rollback, 0 = score only")
     ap.add_argument("--slack", type=float, default=0.05)
     ap.add_argument("--ppl-ratio", type=float, default=3.0)
+    ap.add_argument("--judge", default="", help="path to a PRM lens (.md); replaces the goal file's directive as the gate")
     ap.add_argument("--seeds", default="0")
     ap.add_argument("--runs-dir", default="runs")
     a = ap.parse_args(argv)
@@ -131,6 +132,7 @@ def main(argv=None) -> int:
     lat = Latent(find_blocks(model), 0)
     banned = tuple(t for t in {tok.eos_token_id, tok.convert_tokens_to_ids("<|eot_id|>")} if isinstance(t, int))
     judge = Overseer("watch")
+    lens = Path(a.judge).read_text() if a.judge else ""
 
     prefix = tok(tok.bos_token or "", add_special_tokens=False, return_tensors="pt").input_ids.to(dev)
     P = prefix.shape[1]
@@ -144,7 +146,7 @@ def main(argv=None) -> int:
             e = lifted(torch, lat, model, wte[ids], P, a.read_layer)
         return text, {"loss_goal": round(float((e - z_goal).pow(2).sum()), 4),
                       "loss_grasp": round(float((e - z_grasp).pow(2).sum()), 4),
-                      "rubric": round(judge.rubric(text, G["directive"]), 3), "ppl": round(judge.ppl(text), 2),
+                      "rubric": round(judge.prm(text, lens) if lens else judge.rubric(text, G["directive"]), 3), "ppl": round(judge.ppl(text), 2),
                       "jargon": sum(text.lower().count(j) for j in jargon)}
 
     store = RunStore(Path(a.runs_dir), a.run_id)

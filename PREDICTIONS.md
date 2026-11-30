@@ -110,3 +110,10 @@ Smoke test (1 seed, 2 rounds, λ=2): guidance lowered the loss in E (0.126 vs 0.
 - **F2** Ungated toward lowers loss_goal more than gated toward (mean), but its final rubric is no higher, so E and E′ disagree (the cat).
 - **F3** Ungated toward uses more jargon words than none (mean over 9).
 - **F4** Away-from-grasping beats toward on final rubric in ≥5/9 pairs.
+
+### Lens-judge calibration (2026-11-30, before grid 7)
+Fool's freetimebench PRM lenses (yalom_ngondro, ngondro_refuge, vast_expanse, homeostasis) were tried as the flow's gate on 4 test windows: anxious, pure jargon, plain-and-grounded, assistant boilerplate. Local judges cannot apply the lenses' guards:
+- Qwen2.5-7B, digit only: flat (0.57–0.77). Refuge ranks jargon highest.
+- Qwen2.5-7B with analysis first: yalom gives 2 to everything. Refuge gives jargon 4 and plain 1.
+- gemma-2-27b with analysis first: same pattern (refuge: jargon 4, plain 2).
+So a local lens judge used as a gate would reward exactly what the lenses forbid, and the flow would climb toward vocabulary. Grid 7 needs a stronger judge, or the gate must stay the vocabulary-blind check.
