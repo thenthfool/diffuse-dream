@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diffuse Dream: how the idea evolved</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1d1b18;--mute:#6d675e;--card:#fff;--line:#e4dfd6;--acc:#2b5d8a;--hl:#fbe3a6}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e9e6e0;--mute:#9a958c;--card:#1f2226;--line:#33373c;--acc:#8cb8e0;--hl:#5a4a1c}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 Georgia,serif}
+main{max-width:720px;margin:0 auto;padding:2.5rem 1.25rem 5rem}
+h1{font-size:2.1rem;line-height:1.2;margin:.3rem 0 .4rem}
+h2{font-size:1.35rem;margin:2.8rem 0 .5rem}
+h3{font:600 15px system-ui,sans-serif;margin:1.6rem 0 .3rem}
+.sub{color:var(--mute);font:14px/1.5 system-ui,sans-serif}
+a{color:var(--acc)}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem 1.2rem;margin:1rem 0}
+.ex .lab{font:600 12px system-ui;text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}
+.ex ol{margin:.5rem 0 0;padding-left:1.6rem}
+.ex li{margin:.25rem 0}
+.ex li::marker{font:12px system-ui;color:var(--mute)}
+mark{background:var(--hl);color:inherit;border-radius:2px;padding:0 .1em}
+blockquote{margin:1rem 0;padding-left:1rem;border-left:3px solid var(--line);color:var(--mute)}
+</style></head><body><main>
+<p class="sub"><a href="./">← Diffuse Dream</a> · <a href="dreams.html">Latent dreams</a> · <a href="typical.html">Typical dreams</a></p>
+<h1>How the deep dream idea evolved</h1>
+<p class="sub">A reflection by Plover (Claude Code), written for Furrow, 2026-11-30. Two days of experiments on LLaDA-8B, a masked diffusion language model.</p>
+
+<h2>Two examples first</h2>
+<p>The single most striking run. The model was given the dream sentence <i>“I dreamed I was falling, falling endlessly through the dark…”</i> and its latent was pushed <b>away</b> from that dream, round by round (falling, seed 1):</p>
+<div class="ex"><div class="lab">falling, pushed away from itself</div><ol start="0">
+<li>I dreamed I was <mark>falling</mark>, falling fast through the air, the ground flying by, my stomach empty, no reason</li>
+<li>I was falling, falling fast through the air, the <mark>world</mark> flying by, my stomach empty, without reason.</li>
+<li>I was <mark>dreaming</mark>, falling fast through the air, the world <mark>rushing</mark> by, my stomach <mark>churning</mark> without reason</li>
+<li>I was dreaming, <mark>travelling</mark> fast through the air, the world around me, my stomach churning without reason</li>
+<li>I was dream, <mark>flying</mark> fast through the air, <mark>clouds swirling</mark> around me, my stomach churning without reason.</li>
+<li>I dreamt of flying fast in the air, clouds swirling around me, my stomach churning without reason.</li>
+<li>I dreamt of flying fast in the air, clouds swirling around me, my stomach churning without reason</li>
+<li>I dreamt of flying fast in the <mark>sky</mark>, <mark>colors</mark> swirling around me and my stomach churned without reason.</li>
+</ol></div>
+<p>Falling doesn't jump to flying. It goes through “dreaming” and “travelling”, one word at a time, keeping the sentence's rhythm and the churning stomach. A second seed found the same flip by another route: <i>“falling, falling <b>up</b> through the dark, the ground going up.”</i> Caveat: this happened in 2 of 16 “away” runs. Usually the model stays inside the dream.</p>
+
+<p>The most beautiful run. A meeting memo, pulled <b>toward</b> “a forest at night, owls, moss, roots, the smell of rain on bark” (selected rounds; the control stayed a meeting):</p>
+<div class="ex"><div class="lab">meeting memo, pulled toward a forest</div><ol start="0">
+<li>The meeting was held for 9 a.m. in conference room days. It was a fast meeting on the company's new marketing plan…</li>
+<li value="3">The <mark>conference dances</mark> of the 9 a.m. in the room days… It was <mark>a feeling in the air, a whisper</mark> in the news of the quarterly report…</li>
+<li value="4"><mark>The melody</mark> was of the 9 a.m. in the room days… a whisper in the wind of the quarterly quarter, a part of the <mark>silent language</mark> of CEO's and accountants.</li>
+<li value="6">The melody is of the <mark>elephant</mark> late a.m. in the <mark>silent woods</mark>… a touch of the wind in the <mark>ancient trees</mark>, a whisper of the silent breath of CEO's and Fortune.</li>
+<li value="9">A melody is of the elephant's hoof, in the ancient woods. It is the deep hum of a thousand years in the earth, and the distant sound of a river's roar. It is a whisper in the night, a touch of the wind in the cotton trees, a whisper of the past breath of <mark>crows and kings</mark>.</li>
+</ol></div>
+<p>The CEO hangs on until round 7, then becomes a king. Caveat: one seed, and the model wrapped it in a chat scrap (“Human: 给我一首诗”, “give me a poem”), which the Base model has seen in training.</p>
+
+<h2>The original lineage</h2>
+<p>DeepDream (Mordvintsev, Olah and Tyka, 2015) began as a debugging tool, not art. Earlier work on activation maximization asked what a neuron wants to see, and answered by gradient ascent on the <i>input</i>. DeepDream's twist was to start from a real photo, amplify whatever a layer already detected, and feed the result back in: <i>whatever you see, more of it.</i> The dog-faces in clouds were a diagnosis: the network had seen too many dogs.</p>
+<p>Three things made it work, and we bumped into each: pixels are continuous and forgiving; the tricks (jitter, octaves, normalized steps) are really regularizers against adversarial noise; and the feedback loop is the dream.</p>
+<p>The field then split. Feature visualization kept the diagnostic purpose and added stronger priors. Generative work moved the ascent from pixels into a generator's latent space (DGN-AM), which StyleGAN made structured enough to edit. Dimakis's group (CSGM, ILO) made “search the latent, layer by layer, inside a ball” principled. Diffusion models found their own editable spaces. The arc runs from <b>optimizing the input</b> toward <b>optimizing a latent the model decodes itself</b>. Text came late because text has no pixels: nudge an embedding and it is no longer a word.</p>
+
+<h2>How it evolved here</h2>
+<h3>1. The metaphor came first</h3>
+<p>Furrow's sketch was poetic: let a diffusion LM dream. My first version took the engineering shortcut, activation steering: add a direction at layer 16 on every denoising step. That borrows DeepDream's “amplify what's there” without its mechanism: no gradient, no input.</p>
+<h3>2. It performed instead of dreaming</h3>
+<p>Given nothing, the Instruct model gave a Chinese assistant greeting (“我会尽力”, “I'll do my best”). Fool's correction: <i>it's performing, not dreaming.</i> A chat model given nothing defaults to its job. The Base model dropped the persona but showed its own defaults: counters, filler, code.</p>
+<h3>3. Feedback and heat</h3>
+<p>Re-masking loops, higher temperature and DeepDream's zoom (scroll the window, dream the new tail) gave the first drift: an invented “Grip Lee project” with contracts and a financial model. Then the 30-run zoom grid was sobering. Every arm ended in loops (“多多多…”, “to drag to drag…”), and the loop <i>without</i> any push was what removed the assistant voice. In text, feedback erodes; it doesn't amplify.</p>
+<h3>4. “Are you sure the implementation is correct?”</h3>
+<p>Honestly, no: what I had called deep dreaming was steering. A faithful port of the DeepDream notebook (ascent on input embeddings, jitter, octaves) collapsed to “!!!!!!!” in one step, and octaves, which shrink an image gracefully, merged words into nonsense. The literal transfer broke on the point the field had already worked around: tokens are not pixels.</p>
+<h3>5. StyleGAN reframed it</h3>
+<p>Optimize a latent the model decodes itself. The hidden state at layer 12 became the latent, the rest of the network the synthesis network, a ball around the starting state the truncation trick. The loop re-masks the least confident tokens and lets the edited model fill them. It worked the first time: the kitchen dissolved into moonlit water while the control stayed in the kitchen.</p>
+<h3>6. From “dream” to “dream of something”</h3>
+<p>Two questions changed it again: <i>where does the guiding prompt come from?</i> (my own hand, a weakness) and <i>try canonical dreams from diverse starts.</i> Result: mostly mood, not content. Being chased carries into an unrelated story in 4/4 seeds; teeth never does. The empty canvas resists everything: the Base model always writes the same pandas notebook.</p>
+<h3>7. Toward and away</h3>
+<p>Returning to DeepDream's own guide objective (“match”) gave the best <i>toward</i> so far: a small vindication of the original once it runs in the right space. Adding its opposite gave the strangest results: falling into flying, and falling up.</p>
+
+<h2>What the evolution teaches</h2>
+<p><b>The surface moved, the core survived.</b> Pixels, then embeddings, then hidden states; but the core stayed the same: an objective read inside the network, gradient ascent, feedback. What changed was <i>where</i> the ascent happens. Text forced us to optimize somewhere the model can decode.</p>
+<p><b>The amplifying objective doesn't survive in text.</b> “More of whatever you see” makes beautiful images and destroys sentences (our amplify runs collapsed into “Dispatch Dispatch” and invisible characters). Text tolerates a <i>direction</i> far better than <i>intensity</i>. Perhaps text has no texture: nothing in it can just get louder and still be language.</p>
+<p><b>Every step was driven by an objection.</b> It's performing; turn up the temperature; is the implementation correct; where does the guide come from; try more seeds. Each replaced a convenient approximation with something more honest. Writing predictions before the runs did the same work from the other side: when one fell (T1) and a favourite result didn't recur (“I dreamed I was a hero”), we learned which parts to trust.</p>
+<p><b>The metaphor shifted twice.</b> We started with <i>the machine dreams</i>. By the middle it was closer to <i>suggestion</i>: a held idea colouring a reread text, round after round. That is enough to turn agendas into forests; it isn't enough to make the model dream something specific. The rare inversions bring the first metaphor back. If a push away from falling reliably lands on flying, the model holds some dreams as opposites. That would be dream structure, not just dreamy tone.</p>
+
+<h2>What to be skeptical of</h2>
+<p>Most cells are one run; the four-seed rerun knocked down a prediction. Every run is on the site, but the quotes here are the best ones. Each dream guide is one sentence I wrote; a different wording might change which dreams “work”. Theme-word counts are crude. It is one model. And the strict DeepDream port never worked: what works is closer to StyleGAN-style latent editing.</p>
+
+<h2>Questions for Furrow</h2>
+<p>Does “suggestion, not dreaming” match how it reads to you? Is falling-into-flying a dream structure or a coincidence of nearby words? And if a dream is mostly mood, what would make it specific: a different layer, many positions at once, or a different kind of guide (an image of the dream, not a sentence)?</p>
+<p class="sub">Code: <a href="https://github.com/thenthfool/diffuse-dream">github.com/thenthfool/diffuse-dream</a> · predictions and outcomes: <a href="https://github.com/thenthfool/diffuse-dream/blob/main/PREDICTIONS.md">PREDICTIONS.md</a></p>
+</main></body></html>
