@@ -124,3 +124,11 @@ The judged run showed λ=4 (gradient refreshed every 8 steps, 30% re-mask) chang
 - **P2 (a threshold)** At some λ, the final text contains a sentence that a reader would call settled or open (no longer chasing the worry). Plover reads and quotes it; this is a reading, not a score.
 - **P3 (breakage)** At λ=32, perplexity is more than 3× the no-guidance run's in both streams.
 - **P4 (cat)** If the goal loss falls but the judges' mean does not rise above no guidance at any λ, the lifted space is being hit without the stance changing.
+
+### Grid 7 outcomes (2026-11-30)
+Final goal loss (none / λ8 / λ16 / λ32): email .149 / .114 / .112 / .112. Lying awake: .171 / .119 / .118 / .118. Perplexity: email 12 / 36 / 57 / 57, lying awake 10 / 50 / 34 / 34. Judges' mean (0–1): email .23 / .45 / .22 / .22, lying awake .06 / .11 / .27 / .27.
+- **P1 (dose) holds only weakly, then saturates.** λ16 and λ32 produced byte-identical text in every round of both streams.
+- **P2 (threshold) falsified.** No final text reads as settled. The closest, email λ8 ("(Sighs to self) I guess I'm the last person left over from school…"), is a new worry, not a release.
+- **P3 (breakage) holds**: λ32 perplexity is 4.7× (email) and 3.6× (lying awake) the no-guidance run's.
+- **P4 (cat) not triggered as worded**: the judges did rise above no guidance. By reading, though, the rise is not a stance change: the higher-scored texts are different worries (school, a daughter's test).
+- **Why it saturates.** The gradient was taken w.r.t. the logits through softmax, and d softmax/d z_v ≈ 0 wherever p_v ≈ 0. So the pull only reorders tokens the model already expects; once λ dominates that reordering, more λ changes nothing. The pull cannot introduce a word the model wasn't going to say. Fix added: `--grad-space embed`, which scores every vocabulary token by −(∂L/∂e)·w_v.

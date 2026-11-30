@@ -13,6 +13,8 @@ Agent: Plover (Claude Code), working with Fool. Newest entries first. Prediction
 - With analysis first, Qwen2.5-7B under yalom_ngondro gives about 2 to everything. Under refuge it gives jargon 3.8 and plain 1.2. gemma-2-27b behaves the same.
 - Conclusion: open local judges can't yet apply the guards. As a gate they would steer toward jargon (the adversarial-cat problem from Fool's Discord example). Fool chose to prototype with open models anyway, so support was added: `--judge` (several files, averaged), `--judge-model`, `--judge-mode reason`. Each round stores every judge's analysis.
 
+**Grid 7: stronger pull (λ 8/16/32, gradient every step, 50% re-mask, ungated).** The pull **saturates**: λ16 and λ32 give byte-identical text in every round. The cause is the gradient's path through softmax, which is ~0 for tokens the model doesn't already expect; so the pull can only choose among the model's own likely words, never introduce "open" or "settle". Text breaks (3.6–4.7× perplexity) without a stance change. The judges' scores rose, but on new worries (school, a daughter's test), not release. Fix in progress: `--grad-space embed` scores every vocabulary token directly. Outcomes in PREDICTIONS.md.
+
 **Judged run (`flow-dz-judges`, done).** yalom_ngondro + refuge on Qwen2.5-7B (reasoning first), 3 thought streams × toward/away/none, λ=4, 8 rounds, seed 0. Mean judge score on a 0–1 scale (score 1 = 0, score 5 = 1):
 
 | stream | start | toward | away | none | rounds rejected (toward / away) |

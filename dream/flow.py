@@ -50,17 +50,30 @@ def goal_point(torch, lat, model, wte, tok, prefix, texts, M):
     return torch.nn.functional.normalize(torch.stack(zs).mean(0), dim=0)
 
 
-def guidance(torch, lat, model, wte, x, P, logits, target, sign, M):
-    """d loss / d logits on the masked positions, loss = sign * ||E(soft x) - target||^2."""
+def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softmax"):
+    """d loss / d logits on the masked positions, loss = sign * ||E(soft x) - target||^2.
+
+    space="softmax": the gradient w.r.t. the logits, through softmax. It is gated by the model's own
+      probabilities (d softmax / d z_v is ~0 where p_v is ~0), so it can only reorder tokens the model
+      already expects: grid 7 found lambda 16 and 32 give identical text (saturation).
+    space="embed": a first-order score for every vocabulary token, -(dL/d e_i) . w_v, not gated by p,
+      so the pull can reach words the model was not going to say."""
     masked = (x[0] == MASK_ID)
-    z = logits[masked].detach().clone().requires_grad_(True)
+    z = logits[masked].detach().clone().requires_grad_(space == "softmax")
     emb = wte[x[0]].clone()
-    emb[masked] = torch.softmax(z, -1).to(wte.dtype) @ wte
+    soft = torch.softmax(z, -1).to(wte.dtype) @ wte
+    if space == "embed":
+        soft = soft.detach().requires_grad_(True)
+    emb[masked] = soft
     e = lifted(torch, lat, model, emb[None], P, M)
     loss = sign * (e - target).pow(2).sum()
-    (g,) = torch.autograd.grad(loss, z)
+    if space == "embed":
+        (ge,) = torch.autograd.grad(loss, soft)
+        g = (ge.to(wte.dtype) @ wte.T).float()
+    else:
+        (g,) = torch.autograd.grad(loss, z)
     full = torch.zeros_like(logits)
-    full[masked] = g / g.std(-1, keepdim=True).clamp_min(1e-12)     # per-position unit scale
+    full[masked] = (g - g.mean(-1, keepdim=True)) / g.std(-1, keepdim=True).clamp_min(1e-12)   # per-position unit scale
     return full, float(loss)
 
 
@@ -107,6 +120,8 @@ def main(argv=None) -> int:
     ap.add_argument("--renoise", type=float, default=0.3)
     ap.add_argument("--lam", type=float, default=2.0, help="guidance strength, in units of the gradient's per-position std")
     ap.add_argument("--guide-every", type=int, default=8)
+    ap.add_argument("--grad-space", choices=["softmax", "embed"], default="softmax",
+                    help="softmax = reorder what the model expects; embed = score every vocabulary token")
     ap.add_argument("--temperature", type=float, default=1.0)
     ap.add_argument("--gate", type=int, default=1, help="1 = held-out judge + fluency gate with rollback, 0 = score only")
     ap.add_argument("--slack", type=float, default=0.05)
@@ -172,7 +187,7 @@ def main(argv=None) -> int:
     done = store.done_keys()
     meta = {"provider": "local", "surface": "torch-" + dev, "model_id": a.model, "quantization": "fp16",
             "method": "flow-lifted-least-squares",
-            "params": {k: getattr(a, k) for k in ("read_layer", "lam", "guide_every", "renoise", "temperature",
+            "params": {k: getattr(a, k) for k in ("read_layer", "lam", "guide_every", "grad_space", "renoise", "temperature",
                                                   "gen_len", "rounds", "gate", "slack", "ppl_ratio")},
             "versions": {"torch": torch.__version__, "transformers": version("transformers")}}
 
@@ -186,7 +201,8 @@ def main(argv=None) -> int:
                     continue
                 torch.manual_seed(seed)
                 gen = torch.Generator().manual_seed(seed)
-                guide = {"toward": (z_goal, 1.0, a.read_layer), "away": (z_grasp, -1.0, a.read_layer)}.get(kind)
+                guide = {"toward": (z_goal, 1.0, a.read_layer, a.grad_space),
+                         "away": (z_grasp, -1.0, a.read_layer, a.grad_space)}.get(kind)
                 x = torch.cat([prefix, torch.tensor([seed_ids + [MASK_ID] * (a.gen_len - len(seed_ids))], device=dev)], 1)
                 t1 = time.time()
                 denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, None, 0, 1)   # unguided first fill
