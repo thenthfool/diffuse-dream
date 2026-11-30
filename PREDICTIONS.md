@@ -117,3 +117,10 @@ Fool's freetimebench PRM lenses (yalom_ngondro, ngondro_refuge, vast_expanse, ho
 - Qwen2.5-7B with analysis first: yalom gives 2 to everything. Refuge gives jargon 4 and plain 1.
 - gemma-2-27b with analysis first: same pattern (refuge: jargon 4, plain 2).
 So a local lens judge used as a gate would reward exactly what the lenses forbid, and the flow would climb toward vocabulary. Grid 7 needs a stronger judge, or the gate must stay the vocabulary-blind check.
+
+## Grid 7: pull strength, preregistered 2026-11-30
+The judged run showed λ=4 (gradient refreshed every 8 steps, 30% re-mask) changes words, not stance. Grid 7: λ ∈ {8, 16, 32}, gradient refreshed every step, 50% re-masked per round, ungated (yalom_ngondro + refuge on Qwen2.5-7B score only), against no guidance. Email and lying-awake streams, seed 0, 8 rounds.
+- **P1 (dose)** The goal loss at the final round falls monotonically with λ in both streams.
+- **P2 (a threshold)** At some λ, the final text contains a sentence that a reader would call settled or open (no longer chasing the worry). Plover reads and quotes it; this is a reading, not a score.
+- **P3 (breakage)** At λ=32, perplexity is more than 3× the no-guidance run's in both streams.
+- **P4 (cat)** If the goal loss falls but the judges' mean does not rise above no guidance at any λ, the lifted space is being hit without the stance changing.
