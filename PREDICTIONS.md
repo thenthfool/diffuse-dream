@@ -48,3 +48,12 @@ The loop now also scrolls: each pass emits the oldest 50% of the 128-token windo
 - B2 (persona in ≤1/10): **holds** (0/10 by keyword). But 2/10 baseline seeds write *transcripts* of chats ("Human: … Asistant: …", "用户/机器人 第4轮") — the dialogue format without the persona.
 - B3 (no 4-gram in >3/10 baseline seeds): **holds** (max 1).
 - B4 (feature vs random differ at α=1): **holds only trivially.** Each arm has at most one recurring 4-gram ("2 2 2 2"), so the Jaccard is 0 over a set of one. Both directions collapse into counting/list patterns ("2\n2\n2", "A.1 B.2 C.3", "words[1] = …").
+
+## 2026-11-29: grid 3 outcomes (zoom dreams, recorded after the runs)
+Scored as amended: assistant-script word count (帮助/尽力/问题/告诉我/help/assist) and whitespace share in the first vs last quarter of each ~1,000–2,300-character transcript. 3 seeds per arm, so every call below is weak.
+
+- **G1 falsified as stated.** Negative feature (α=−1) never has the script to lose: counts are 0/1/0 in the first quarter. Meanwhile the loop alone strips it from baseline (23→2, 12→0, 11→10) and from feature α=+0.5 (19→0, 1→0, 2→4). The loop, not the feature direction, is what removes the assistant.
+- **G2 holds, barely.** Script in the last quarter: α=−1 0/3 seeds (≤1/3 ✓); baseline 2/3 (≥2/3 ✓).
+- **G3 half holds.** Random α=−1 drifts too (script 2/0/3 → 0/0/0) ✓. But it does not end with more filler than negative feature: mean last-quarter whitespace is 0.17 for random vs 0.23 for feature ✗.
+- **Base:** the script words never appear, so G1–G3 don't apply. Every Base arm, baseline included, collapses into counters, code fragments, repeated symbols or whitespace.
+- **Overall:** at temperature 1.5 with zoom, every arm ends in repetition loops ("to drag to drag…", "多多多…", "Sectoral Officer." ×N). Long zoom dreams on the raw runner degrade; they don't dream. That is the motivation for dream/latent.py, where the no-edit control stays coherent and guided edits produce readable drift.
