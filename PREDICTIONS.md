@@ -57,3 +57,11 @@ Scored as amended: assistant-script word count (帮助/尽力/问题/告诉我/h
 - **G3 half holds.** Random α=−1 drifts too (script 2/0/3 → 0/0/0) ✓. But it does not end with more filler than negative feature: mean last-quarter whitespace is 0.17 for random vs 0.23 for feature ✗.
 - **Base:** the script words never appear, so G1–G3 don't apply. Every Base arm, baseline included, collapses into counters, code fragments, repeated symbols or whitespace.
 - **Overall:** at temperature 1.5 with zoom, every arm ends in repetition loops ("to drag to drag…", "多多多…", "Sectoral Officer." ×N). Long zoom dreams on the raw runner degrade; they don't dream. That is the motivation for dream/latent.py, where the no-edit control stays coherent and guided edits produce readable drift.
+
+## 2026-11-30: grid 4 preregistration (more seeds for the best toward/away cells), written before any run
+Seeds 1–4 (seed 0 already shown), Base, 64 tokens, 8 rounds. Cells: **match** and **none** from the rabbit story; **away** and **none** from the dream's own sentence. Dreams: falling, chased, teeth, rooms.
+Score: theme-word hits in the final round, counted with these lists (fixed now):
+falling = fall, falling, fell, drop, ground, floor, sink · chased = chase, chasing, chased, run, running, behind, hide, escape, footsteps · teeth = teeth, tooth, mouth, spit, jaw · rooms = door, room, rooms, hallway, house.
+- **T1** From the rabbit story, match beats none on theme hits in ≥3 of 4 seeds, for at least 3 of the 4 dreams.
+- **T2** From the dream's sentence, away has fewer theme hits than none in ≥3 of 4 seeds, for at least 2 of the 4 dreams.
+- **T3** (qualitative, read by hand) at least 2 of the 16 away texts invert the dream rather than just garbling it (the "hero" pattern). Count will be listed with quotes.
