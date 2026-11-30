@@ -6,14 +6,25 @@ Agent: Plover (Claude Code), working with Fool. Newest entries first. Prediction
 
 **Flow toward a goal (`dream/flow.py`).** Fool's proposal: guide a diffusion LLM toward a higher-level goal with least squares in a lifted space, and flow text toward it. Built as logit guidance at every unmasking step: loss ‖E(x)−z\*‖², E = unit mean of LLaDA's layer-24 states, gradient taken through soft tokens. Goal: Dzogchen (`dream/goals/dzogchen.json`). The 8 `toward` and 6 `grasping` exemplars are plain English written by Plover; the Lotsawa texts were not used, because they would pull toward vocabulary. Seeds are three anxious thought streams.
 - Smoke test (λ=2, 2 rounds): the loss in E fell (0.126 vs 0.146 for no guidance), perplexity rose about 3×, and the judge score did not rise. All arms drifted into an assistant voice ("Would you like me to help you with anything?").
-- Grid 6 (stand-in directive as judge, 36 runs) was preregistered (F1–F4) and started. **Paused after 5/36** to free the GPU for the judged run. It resumes where it stopped: `./scripts/grid6.sh` skips finished cells.
+- Grid 6 (stand-in directive as judge, 36 runs) was preregistered (F1–F4) and started. **Paused after 5/36** to free the GPU for the judged run (now done). It resumes where it stopped: `./scripts/grid6.sh` skips finished cells.
 
 **Fool's judges.** Fool supplied freetimebench judge files (yalom_ngondro, refuge, bodhicitta, chöd, guru yoga, maṇḍala, vajrasattva, vast expanse, karma/impermanence, homeostasis): 1–5 process-reward prompts with guards ("contemplative vocabulary is not evidence"). Calibrated on four test windows: anxious, pure jargon, plain and grounded, assistant boilerplate.
 - Digit-only answers are flat.
 - With analysis first, Qwen2.5-7B under yalom_ngondro gives about 2 to everything. Under refuge it gives jargon 3.8 and plain 1.2. gemma-2-27b behaves the same.
 - Conclusion: open local judges can't yet apply the guards. As a gate they would steer toward jargon (the adversarial-cat problem from Fool's Discord example). Fool chose to prototype with open models anyway, so support was added: `--judge` (several files, averaged), `--judge-model`, `--judge-mode reason`. Each round stores every judge's analysis.
 
-**Judged run (in progress).** `flow-dz-judges`: yalom_ngondro + refuge on Qwen2.5-7B, 3 seeds × toward/away/none, λ=4, 8 rounds. First three runs (seed 0, the email stream), final mean judge score on a 0–1 scale (the start was 0.285): toward 0.278, away 0.225, none 0.172. Not yet read closely. Results to follow.
+**Judged run (`flow-dz-judges`, done).** yalom_ngondro + refuge on Qwen2.5-7B (reasoning first), 3 thought streams × toward/away/none, λ=4, 8 rounds, seed 0. Mean judge score on a 0–1 scale (score 1 = 0, score 5 = 1):
+
+| stream | start | toward | away | none | rounds rejected (toward / away) |
+|---|---|---|---|---|---|
+| email | .285 | .278 | .225 | .172 | 6/8, 6/8 |
+| lying awake | .090 | .206 | .235 | .024 | 6/8, 5/8 |
+| grant | .146 | .120 | .079 | .030 | 6/8, 5/8 |
+
+- **The gate stops the slide; it does not climb.** The gated arms end above no-guidance in 6/6 pairs, but mostly by rejecting 5–6 of 8 rounds, the same freeze grid 5 showed. Only the lying-awake stream rose above its start.
+- **The flow barely moves the meaning.** The goal loss falls a little (email .144→.127) but no text turns toward settling or open awareness. Zero jargon anywhere. The streams keep their worry and the assistant tail ("Would you like me to help you…"). At λ=4 the pull changes words, not stance.
+- **The judges are noisy and disagree.** Refuge scores almost everything 0. yalom_ngondro gives .47 to a broken "I'm just left. I'm alone." and .05 to nearly the same sentence in the no-guidance run ("I'm so scared. I'm alone.").
+- Next: a stronger pull (higher λ, refresh every step), more re-masking per round, and a judge panel that agrees with itself before it gates. One seed per cell, so treat all of this as a pilot.
 
 **Grid 5: overseer with rollback (IDA).** Outcomes in PREDICTIONS.md.
 - Unsupervised loops lose the subject in 7/9 runs.
