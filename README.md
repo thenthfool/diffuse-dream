@@ -1,12 +1,14 @@
 # diffuse-dream
 
-**DeepDream for diffusion language models.** Amplify a masked-diffusion LLM's own
+**What we are building now: a harness that flows any expression toward a goal**, using a diffusion LLM, least squares in a lifted space, and separate judges that can roll back any step. See **[VISION.md](VISION.md)**.
+
+It began as **DeepDream for diffusion language models**, and the sections below still describe that first version. Amplify a masked-diffusion LLM's own
 internal activations while it denoises, and watch what it drifts toward. Carefully:
 every run has a baseline, a matched random-direction control, fixed seeds,
 predictions written before the results, and one JSON record per sample.
 
 Status: early and exploratory. The first findings are below, including the boring ones.
-Site: [thenthfool.github.io/diffuse-dream](https://thenthfool.github.io/diffuse-dream/) · lab logs: [PLOVER.md](PLOVER.md), [DUNLIN.md](DUNLIN.md)
+Site: [thenthfool.github.io/diffuse-dream](https://thenthfool.github.io/diffuse-dream/) · lab log: [PLOVER.md](PLOVER.md)
 
 ## Programs
 
