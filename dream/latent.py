@@ -185,6 +185,10 @@ def main(argv=None) -> int:
     ap.add_argument("--temperature", type=float, default=1.0)
     ap.add_argument("--seeds", default="0")
     ap.add_argument("--runs-dir", default="runs")
+    ap.add_argument("--overseer", default="", help="IDA-style oversight: coherence|meaning|watch (watch = score only, "
+                    "never reject). A rejected round is rolled back. Empty = no overseer.")
+    ap.add_argument("--ppl-ratio", type=float, default=2.0)
+    ap.add_argument("--min-same", type=float, default=0.5)
     a = ap.parse_args(argv)
 
     import torch
@@ -217,6 +221,11 @@ def main(argv=None) -> int:
             guide_feats = lat.capture(model, torch.cat([p_ids, g_ids], 1), a.read_layer)[0, P:].float()
             guide_mean = guide_feats.mean(0)
 
+    ov = None
+    if a.overseer:
+        from dream.overseer import Overseer
+        ov = Overseer(a.overseer, ppl_ratio=a.ppl_ratio, min_p=a.min_same)
+
     store = RunStore(Path(a.runs_dir), a.run_id)
     store.write_once("run-start.json", {"argv": sys.argv, "args": vars(a), "device": dev})
     done = store.done_keys()
@@ -228,7 +237,7 @@ def main(argv=None) -> int:
 
     for seed in [int(s) for s in a.seeds.split(",")]:
         for kind in a.objective.split(","):
-            arm = kind + (f"-t{a.temperature:g}" if a.temperature != 1 else "")
+            arm = kind + (f"-t{a.temperature:g}" if a.temperature != 1 else "") + (f"-ov{a.overseer}" if ov else "")
             if (arm, f"seed{seed}", 0) in done:
                 continue
             torch.manual_seed(seed)
@@ -248,6 +257,8 @@ def main(argv=None) -> int:
             body = seed_ids + [MASK_ID] * (a.gen_len - len(seed_ids))
             x = torch.cat([p_ids, torch.tensor([body], device=dev)], 1)
             transcript, frames = [], []
+            if ov is not None:
+                ov.ref = None
             t1 = time.time()
             for rnd in range(a.rounds):
                 lat.delta = None
@@ -256,6 +267,9 @@ def main(argv=None) -> int:
                 score = None
                 if obj is not None:
                     score = edit_latent(torch, model, lat, x, a.read_layer, obj, a.opt_steps, a.lr, a.eps, span)
+                if ov is not None and ov.ref is None:
+                    ov.set_reference(tok.decode(x[0, P:].tolist()))   # the subject, before any edit
+                before = x.clone()
                 if a.shift > 0 and rnd > 0:
                     s = max(1, int(a.shift * a.gen_len))
                     transcript += x[0, P:P + s].tolist()
@@ -265,7 +279,14 @@ def main(argv=None) -> int:
                 masked = remask(torch, model, x, P, a.renoise, gen)
                 denoise(torch, model, x, P, a.denoise_steps, a.temperature, gen, banned)
                 text = tok.decode(x[0, P:].tolist())
-                frames.append({"round": rnd, "objective": score, "remasked": masked, "text": text})
+                verdict = None
+                if ov is not None:
+                    ok, sc = ov.judge(text)
+                    verdict = {"accepted": ok, **sc, "proposed": None if ok else text}
+                    if not ok:
+                        x.copy_(before)                           # roll the round back
+                        text = tok.decode(x[0, P:].tolist())
+                frames.append({"round": rnd, "objective": score, "remasked": masked, "text": text, "overseer": verdict})
                 print(f"  {arm} s{seed} r{rnd:02d} obj={score if score is None else round(score, 3)} | "
                       f"{text[:140]!r}", flush=True)
             lat.delta = None
@@ -276,7 +297,9 @@ def main(argv=None) -> int:
                                chat_template=a.frame)
             finish(env, raw_text=full, stop_reason="rounds", cost={"latency_s": round(time.time() - t1, 2), "usd": 0.0})
             env["response"], env["parse_error"] = None, None
-            env["dream"] = {"objective": kind, "guide_text": a.guide_text, "frames": frames}
+            env["dream"] = {"objective": kind, "guide_text": a.guide_text, "frames": frames,
+                            "overseer": {"kind": a.overseer, "reference": ov.ref, "ppl_ratio": a.ppl_ratio,
+                                         "min_same": a.min_same} if ov else None}
             store.append(env)
             print(f"\n=== {arm} seed{seed} ===\n{full}\n", flush=True)
     return 0

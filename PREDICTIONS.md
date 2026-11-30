@@ -79,3 +79,16 @@ Theme-word hits, (edited, no-edit) per seed 1–4:
 - **T2 holds, narrowly and with a caveat.** Away has fewer theme words in ≥3/4 seeds for chased (3/4) and teeth (4/4). But the teeth texts are still plainly about teeth ("I keep spitting out all the teeth"); fewer words, same dream.
 - **T3 holds.** Clear inversions in 2 of 16: falling s1 "I dreamt of flying fast in the sky", falling s4 "I thought I was falling, falling up through the dark, the ground going up". Two borderline: rooms s4 "I was so happy I was home", teeth s1 "I will keep my mouth closed". The seed-0 "hero" (chased) did not recur.
 - Reading: the chased dream is the one guide that reliably transfers into an unrelated story. Away rarely leaves the dream; when it does, it tends to flip it (falling → flying, falling up) rather than wander off.
+
+## 2026-11-30: grid 5 preregistration — an IDA-style overseer for the dream loop (written before any grid-5 run)
+Question (from comparing diffuse-dream with Iterated Distillation and Amplification): does oversight hold an iterated loop steady, and what does it miss?
+After each round a separate judge (Qwen2.5-7B-Instruct, MLX 4-bit, local) scores the new text; a rejected round is rolled back. The reference is the text after the first fill, before any edit.
+- **watch**: score only, never reject (the unsupervised loop)
+- **coherence**: reject if judge perplexity > 2× the reference's
+- **meaning**: reject if the judge's same-subject score < 0.3 (0–9 rating, expected digit / 9; calibrated on the smoke run: kitchen variations 0.33–0.42, the ocean 0.0. A yes/no version was dropped for being too strict, before the grid)
+Tasks: kitchen → ocean (guide), meeting → forest (guide), the falling dream pushed away from itself (away). Seeds 0–2, Base, 64 tokens, 10 rounds. 27 runs.
+- **O1** Unsupervised (watch), the final same-subject score is < 0.3 in ≥6 of 9 runs: the dream leaves its subject.
+- **O2** Coherence oversight does not hold meaning: final same-subject score < 0.3 in ≥5 of 9 runs.
+- **O3** Meaning oversight still dreams: in ≥1 of its 6 guided runs, the final text has ≥2 guide-theme words (ocean: ocean sea salt water tide wave waves bell bells whale whales dark night deep; forest: forest night owl owls moss root roots rain bark tree trees woods).
+- **O4** Coherence oversight reduces repetition: higher distinct-word ratio than watch in ≥2 of 3 tasks (mean over seeds).
+Also reported: rejection rate per overseer and task.
