@@ -16,6 +16,9 @@ Dreaming in LLaDA's latent space, StyleGAN-style.
 Objectives (evaluated at a deeper layer M > L):
   amplify   0.5*||h_M||^2            (DeepDream objective_L2: "more of whatever you see")
   guide     cos(mean h_M, mean h_M(guide text))  (objective_guide: dream toward a text)
+  away      the guide direction, descended (dream away from the guide)
+  match     DeepDream objective_guide: each position's best cosine match among the guide's positions
+  unmatch   match, descended
   random    projection of h_M on a fixed random direction (control, same budget)
   none      no edit; plain re-mask/denoise loop (control)
 
@@ -72,13 +75,21 @@ class Latent:
         return self.h["M"]
 
 
-def objective_fn(kind, torch, guide_mean=None, r=None, span=None):
+def objective_fn(kind, torch, guide_mean=None, r=None, span=None, guide_feats=None):
     def pick(h):
         return h[0, span].float()
     if kind == "amplify":
         return lambda h: 0.5 * pick(h).pow(2).sum(-1).mean()
     if kind == "guide":                                   # guide_mean here is a unit direction
         return lambda h: (pick(h) @ guide_mean).mean()
+    if kind == "away":                                    # same direction, descended: dream away from the guide
+        return lambda h: -(pick(h) @ guide_mean).mean()
+    if kind in ("match", "unmatch"):
+        # DeepDream's objective_guide: each position matches its best guide position (cosine here,
+        # since hidden-state norms vary a lot); "unmatch" descends the same quantity.
+        y = torch.nn.functional.normalize(guide_feats.float(), dim=-1)
+        sign = 1.0 if kind == "match" else -1.0
+        return lambda h: sign * (torch.nn.functional.normalize(pick(h), dim=-1) @ y.T).max(dim=1).values.mean()
     if kind == "random":
         return lambda h: (pick(h) @ r).mean()
     raise ValueError(kind)
@@ -198,12 +209,13 @@ def main(argv=None) -> int:
     seed_ids = tok(a.seed_text, add_special_tokens=False).input_ids[: a.gen_len] if a.seed_text else []
     span = slice(P, P + a.gen_len)
 
-    guide_mean = None
+    guide_mean = guide_feats = None
     if a.guide_text:
         g_ids = tok(a.guide_text, add_special_tokens=False, return_tensors="pt").input_ids.to(dev)
         with torch.no_grad():
             lat.delta = None
-            guide_mean = lat.capture(model, torch.cat([p_ids, g_ids], 1), a.read_layer)[0, P:].float().mean(0)
+            guide_feats = lat.capture(model, torch.cat([p_ids, g_ids], 1), a.read_layer)[0, P:].float()
+            guide_mean = guide_feats.mean(0)
 
     store = RunStore(Path(a.runs_dir), a.run_id)
     store.write_once("run-start.json", {"argv": sys.argv, "args": vars(a), "device": dev})
@@ -226,13 +238,13 @@ def main(argv=None) -> int:
                 r = torch.nn.functional.normalize(torch.randn(model.config.d_model if hasattr(model.config, "d_model") else 4096,
                                                               generator=torch.Generator().manual_seed(10_000 + seed)), dim=0).to(dev)
             gdir = None
-            if kind == "guide":
+            if kind in ("guide", "away"):
                 with torch.no_grad():
                     lat.delta = None
                     x_s = torch.cat([p_ids, torch.tensor([seed_ids or [MASK_ID]], device=dev)], 1)
                     s_mean = lat.capture(model, x_s, a.read_layer)[0, P:].float().mean(0)
                 gdir = torch.nn.functional.normalize(guide_mean - s_mean, dim=0)
-            obj = None if kind == "none" else objective_fn(kind, torch, gdir, r, span)
+            obj = None if kind == "none" else objective_fn(kind, torch, gdir, r, span, guide_feats)
             body = seed_ids + [MASK_ID] * (a.gen_len - len(seed_ids))
             x = torch.cat([p_ids, torch.tensor([body], device=dev)], 1)
             transcript, frames = [], []
