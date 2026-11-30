@@ -6,6 +6,22 @@ every run has a baseline, a matched random-direction control, fixed seeds,
 predictions written before the results, and one JSON record per sample.
 
 Status: early and exploratory. The first findings are below, including the boring ones.
+Site: [thenthfool.github.io/diffuse-dream](https://thenthfool.github.io/diffuse-dream/) · lab logs: [PLOVER.md](PLOVER.md), [DUNLIN.md](DUNLIN.md)
+
+## Programs
+
+The project went through several versions; each is kept, including the ones that failed.
+
+| program | what it does | status |
+|---|---|---|
+| `dream/llada.py` | activation steering: add a direction at layer *L* on every denoising step (grids 1–3) | works; this is steering, not deep dreaming |
+| `dream/ascent.py` | a literal DeepDream port: gradient ascent on input embeddings, jitter, octaves | **fails**: text collapses to `!!!!` after one step |
+| `dream/latent.py` | StyleGAN-style: edit the layer-12 hidden states (the latent) so layer 24 moves toward a guide; re-mask the least-confident 30% and refill, every round. Objectives: guide, away, match, unmatch, amplify, random, none | works; the demos and typical-dreams pages |
+| `dream/overseer.py` | an IDA-style overseer for the loop: a separate local model (Qwen2.5-7B, MLX) judges each round and rejected rounds are rolled back. Coherence (perplexity) or meaning (0–9 same-subject score). Also runs freetimebench-style judge files | grid 5 |
+| `dream/flow.py` | flow a thought stream toward a goal: least squares in a lifted space (layer-24 mean state), applied as logit guidance at every unmasking step, gated by held-out judges | new, grid 6 and the judged run |
+
+### `dream/flow.py` in one paragraph
+A goal is a JSON file in `dream/goals/`: `toward` exemplars (the goal point z\* is their mean lifted state), `grasping` exemplars (for the `away` arm), a fallback `directive` for the judge, `jargon` words to count, and `seeds` (starting thought streams). Each unmasking step adds −λ·∇‖E(x)−z\*‖² (taken through soft tokens, softmax(logits)·W_emb) to the logits of the masked positions. Each round re-masks 30% and refills. The judge never enters the loss: it is the held-out check (E′) that decides whether a round is kept. A round is rolled back if the judge score falls by more than `--slack` or perplexity exceeds `--ppl-ratio` × the seed's. Judges can be any prompt files (`--judge a.md,b.md`, scores averaged) on any local MLX model (`--judge-model`). With `--judge-mode reason` (the default) the judge writes its analysis before the score, and the score is read from the digit probabilities where it writes `"score":`.
 
 ## Method
 
@@ -81,12 +97,22 @@ On an M-series Mac with 64 GB: ~45 s to load, about 0.25 s per denoising step.
 
 On RunPod: see [runpod/README.md](runpod/README.md).
 
+Latent dreams and the flow (see [scripts/](scripts/) for the grids):
+
+```bash
+python3 -m dream.latent --run-id sea --seed-text "The kitchen was quiet." \
+    --guide-text "the deep ocean, salt, tides, drowned bells" --objective guide,none --rounds 10
+python3 -m dream.flow --run-id dz --goal dzogchen --seed-index 0 --arms toward,away,none \
+    --judge path/to/judge_a.md,path/to/judge_b.md --judge-model mlx-community/Qwen2.5-7B-Instruct-4bit
+```
+
 Each sample is one line in `runs/<run-id>/envelopes.jsonl`. It records the model, frame,
 layer, direction, α, seed, sampler settings, banned tokens, the step at which each position
 committed, timing, peak memory, library versions and the harness git SHA. Runs are
 append-only, and completed cells are skipped on resume.
 
 ## Caveats
+- Local judges (Qwen2.5-7B, gemma-2-27b) do not reliably apply "vocabulary is not evidence" guards: under the refuge judge both ranked pure jargon above a plain, grounded passage. A judge used as a gate becomes the target, so its blind spots are what the flow climbs toward (see PREDICTIONS.md, lens-judge calibration).
 - A resemblance between dream text and anything else is similarity, not evidence of mechanism.
 - "Feature" here is a residual-stream direction, not an interpretable SAE feature. LLaDA has no public SAE.
 - 10 seeds per cell is a pilot, not a population estimate.
