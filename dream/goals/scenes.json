@@ -1,0 +1,12 @@
+{
+  "_note": "Neutral scene openings from the earlier dream grids, for DeepDream-style amplify runs (--objective amplify). The goal fields are unused by amplify but kept so flow.py can load the file.",
+  "directive": "Describe the scene vividly and coherently.",
+  "toward": ["A quiet room in late afternoon light."],
+  "grasping": ["A list of tasks still to be done."],
+  "jargon": [],
+  "seeds": [
+    "The kitchen was quiet. My mother was cutting onions at the counter and the radio was",
+    "I walked into the old house and",
+    "I dreamed I was falling."
+  ]
+}

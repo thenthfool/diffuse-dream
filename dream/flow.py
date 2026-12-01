@@ -50,7 +50,7 @@ def goal_point(torch, lat, model, wte, tok, prefix, texts, M):
     return torch.nn.functional.normalize(torch.stack(zs).mean(0), dim=0)
 
 
-def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softmax", topk=0):
+def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softmax", topk=0, channel=-1):
     """d loss / d logits on the masked positions, loss = sign * ||E(soft x) - target||^2.
 
     space="softmax": the gradient w.r.t. the logits, through softmax. It is gated by the model's own
@@ -58,6 +58,8 @@ def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softm
       already expects: grid 7 found lambda 16 and 32 give identical text (saturation).
     space="embed": a first-order score for every vocabulary token, -(dL/d e_i) . w_v, not gated by p,
       so the pull can reach words the model was not going to say.
+    target=None is DeepDream proper: change the tokens so block M's activations grow, loss = -mean ||h_M||^2
+      over the passage (or -mean h_M[:, channel] for one channel).
     topk>0 (embed only): score and normalize only each position's top-k tokens by the model's own logits;
       the rest get no push. Unrestricted embed at lambda 8 pulled in junk tokens (perplexity 128 -> 1,873)."""
     masked = (x[0] == MASK_ID)
@@ -67,8 +69,12 @@ def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softm
     if space == "embed":
         soft = soft.detach().requires_grad_(True)
     emb[masked] = soft
-    e = lifted(torch, lat, model, emb[None], P, M)
-    loss = sign * (e - target).pow(2).sum()
+    if target is None:
+        h = lat.capture(model, emb[None], M, embeds=True)[0, P:].float()
+        loss = -(h[:, channel].mean() if channel >= 0 else h.pow(2).sum(-1).mean())
+    else:
+        e = lifted(torch, lat, model, emb[None], P, M)
+        loss = sign * (e - target).pow(2).sum()
     if space == "embed":
         (ge,) = torch.autograd.grad(loss, soft)
         g = (ge.to(wte.dtype) @ wte.T).float()
@@ -168,6 +174,10 @@ def main(argv=None) -> int:
                     "the text is used whole, unpadded, so its length is kept")
     ap.add_argument("--lock", default="", help="'|'-separated phrases that are never re-masked")
     ap.add_argument("--lock-line-ends", type=int, default=0, help="1 = never re-mask each line's last word or line breaks")
+    ap.add_argument("--objective", choices=["goal", "amplify"], default="goal",
+                    help="goal = toward/away a goal point; amplify = DeepDream: grow block --amp-layer's activations (arm 'amplify')")
+    ap.add_argument("--amp-layer", type=int, default=16)
+    ap.add_argument("--amp-channel", type=int, default=-1, help="-1 = the whole layer (mean squared norm)")
     ap.add_argument("--goal", default="dzogchen", help="dream/goals/<goal>.json")
     ap.add_argument("--seed-index", default="0", help="which of the goal file's seeds (comma list)")
     ap.add_argument("--arms", default="toward,away,none")
@@ -230,6 +240,11 @@ def main(argv=None) -> int:
     z_grasp = goal_point(torch, lat, model, wte, tok, prefix, G["grasping"], a.read_layer)
     jargon = [j.lower() for j in G.get("jargon", [])]
 
+    def amp_of(ids):
+        with torch.no_grad():
+            h = lat.capture(model, wte[ids], a.amp_layer, embeds=True)[0, P:].float()
+        return round(float(h[:, a.amp_channel].mean() if a.amp_channel >= 0 else h.pow(2).sum(-1).mean()), 3)
+
     def measure(ids):
         text = tok.decode(ids[0, P:].tolist())
         with torch.no_grad():
@@ -238,7 +253,8 @@ def main(argv=None) -> int:
         return text, {"judges": each, "loss_goal": round(float((e - z_goal).pow(2).sum()), 4),
                       "loss_grasp": round(float((e - z_grasp).pow(2).sum()), 4),
                       "rubric": round(score, 3), "ppl": round(judge.ppl(text), 2),
-                      "jargon": sum(text.lower().count(j) for j in jargon)}
+                      "jargon": sum(text.lower().count(j) for j in jargon),
+                      **({"amp": amp_of(ids)} if a.objective == "amplify" else {})}
 
     store = RunStore(Path(a.runs_dir), a.run_id)
     store.write_once("run-start.json", {"argv": sys.argv, "args": vars(a), "device": dev, "goal": G})
@@ -246,7 +262,8 @@ def main(argv=None) -> int:
     meta = {"provider": "local", "surface": "torch-" + dev, "model_id": a.model, "quantization": "fp16",
             "method": "flow-lifted-least-squares",
             "params": {k: getattr(a, k) for k in ("read_layer", "lam", "guide_every", "grad_space", "embed_topk", "renoise", "temperature",
-                                                  "gen_len", "rounds", "gate", "slack", "ppl_ratio", "lock", "lock_line_ends")},
+                                                  "gen_len", "rounds", "gate", "slack", "ppl_ratio", "lock", "lock_line_ends",
+                                                  "objective", "amp_layer", "amp_channel")},
             "versions": {"torch": torch.__version__, "transformers": version("transformers")}}
 
     seed_texts = [Path(f).read_text().strip() for f in a.seed_file.split(",") if f] or G["seeds"]
@@ -266,7 +283,8 @@ def main(argv=None) -> int:
                 torch.manual_seed(seed)
                 gen = torch.Generator().manual_seed(seed)
                 guide = {"toward": (z_goal, 1.0, a.read_layer, a.grad_space, a.embed_topk),
-                         "away": (z_grasp, -1.0, a.read_layer, a.grad_space, a.embed_topk)}.get(kind)
+                         "away": (z_grasp, -1.0, a.read_layer, a.grad_space, a.embed_topk),
+                         "amplify": (None, 1.0, a.amp_layer, a.grad_space, a.embed_topk, a.amp_channel)}.get(kind)
                 x = torch.cat([prefix, torch.tensor([seed_ids + [MASK_ID] * (gen_len - len(seed_ids))], device=dev)], 1)
                 t1 = time.time()
                 denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, None, 0, 1)   # unguided first fill
@@ -291,7 +309,7 @@ def main(argv=None) -> int:
                         fr["text"] = tok.decode(x[0, P:].tolist())
                     frames.append(fr)
                     print(f"  {arm} seed{seed} r{rnd} {'ok ' if ok else 'REJ'} rubric={sc['rubric']} "
-                          f"Lg={sc['loss_goal']} ppl={sc['ppl']} | {text[:120]!r}", flush=True)
+                          f"Lg={sc['loss_goal']} amp={sc.get('amp', '-')} ppl={sc['ppl']} | {text[:120]!r}", flush=True)
                 env = new_envelope(request={"case_id": f"seed{seed}", "prompt": seed_text, "kit_id": None},
                                    run_id=a.run_id, experiment_id="diffusion-dream-flow", arm=arm, replicate=0,
                                    seed=seed, model=meta, rendered_prompt="", chat_template="bos")

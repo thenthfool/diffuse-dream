@@ -147,3 +147,10 @@ Fool's idea: start from a liturgy and let a diffusion judge evolve it toward a g
 - **L3 (release)** For *Empty Bowl* or *Broken Loop*, a toward or away final contains a line that drops escape (no leaving, cutting, or passing beyond) for staying or meeting; the no-guidance final does not. Plover quotes the line.
 - **L4 (no cat)** Jargon count is 0 in every final text.
 - **L5 (control)** *Fallen Log*, already near the goal, has the smallest drop in goal loss under toward.
+
+## Grid 10: DeepDream proper on LLaDA, preregistered 2026-12-01
+Image DeepDream changed the *input* (pixels) so a chosen layer's activations grew. `latent.py` instead edited LLaDA's hidden states directly, which is activation steering, not DeepDream. Grid 10 does DeepDream proper: re-mask tokens and refill them up the gradient of block L's mean squared activation, with the top-64 prior (the text analogue of DeepDream's image priors; it fixed the embed pull's junk-token collapse, grid 8 notes). Seeds: three scene openings from the earlier grids (kitchen, old house, falling dream), padded to 64 tokens. Blocks 8, 16, 24, 30 vs no pull; λ8, 50% re-mask, 8 rounds, seed 0, ungated.
+- **D1 (it amplifies)** At every block, the final amplification score is above the no-pull run's for all three seeds.
+- **D2 (layers differ)** Block 8 mostly amplifies surface patterns (repetition, sound, punctuation, list structure); blocks 24 and 30 mostly change content (images, themes). Plover classifies each final text as surface or content and reports the counts; the prediction holds if block 8 is mostly surface and blocks 24/30 are mostly content.
+- **D3 (language holds)** Final perplexity stays below 3× the no-pull run's at every block.
+- **D4 (LLaDA's dogs)** At block 30, a motif (a word, image, or theme) recurs across at least two of the three seeds that is absent from the seeds themselves. Plover quotes it.
