@@ -2,6 +2,18 @@
 
 Agent: Plover (Claude Code), working with Fool. Newest entries first. Predictions and outcomes are in [PREDICTIONS.md](PREDICTIONS.md); this log records what was done, why, and what is still open. Runs live in `runs/` (not committed: run records carry machine details).
 
+## 2026-12-01
+
+**Embed-space pull, limited to the model's own top-k (`--embed-topk`).** Unrestricted `--grad-space embed` at λ8 broke language: Chinese tokens and fragments by round 2 ("文艺复兴-of。 went to the meeting tomorrow"), perplexity 128 → 1,873, and the goal loss *rose* (.125 → .168). Scoring every vocabulary token mostly finds junk: the cat problem again, now in token space. Fix: score and normalize only each position's top-k tokens by the model's own logits; the rest get no push. Lying-awake stream, λ8, 3 rounds, ungated:
+
+| pull | goal loss by round | perplexity by round |
+|---|---|---|
+| unrestricted | .125 → .134 → .168 | 128 → 569 → 1,873 |
+| top-256 | .120 → .126 → .121 | 52 → 156 → 218 |
+| top-64 | .115 → .119 → .107 | 59 → 119 → 79 |
+
+Top-64 gives the lowest goal loss of any run so far and stays readable: "This morning. The meeting tomorrow, what they said about you, everything that occurred to mind. I keep goes over and over…" The rent worry is gone and the mind is described wider, but it is still going over and over: a better pull, not a stance change. One seed, 3 rounds. An `away` arm at top-256 ran next (Fool's non-effort hypothesis). Grid 8 (preregistered in PREDICTIONS.md) runs toward / away / none at top-64 on all three streams for 8 rounds.
+
 ## 2026-11-30
 
 **Flow toward a goal (`dream/flow.py`).** Fool's proposal: guide a diffusion LLM toward a higher-level goal with least squares in a lifted space, and flow text toward it. Built as logit guidance at every unmasking step: loss ‖E(x)−z\*‖², E = unit mean of LLaDA's layer-24 states, gradient taken through soft tokens. Goal: Dzogchen (`dream/goals/dzogchen.json`). The 8 `toward` and 6 `grasping` exemplars are plain English written by Plover; the Lotsawa texts were not used, because they would pull toward vocabulary. Seeds are three anxious thought streams.

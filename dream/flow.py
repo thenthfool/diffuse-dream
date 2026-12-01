@@ -50,14 +50,16 @@ def goal_point(torch, lat, model, wte, tok, prefix, texts, M):
     return torch.nn.functional.normalize(torch.stack(zs).mean(0), dim=0)
 
 
-def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softmax"):
+def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softmax", topk=0):
     """d loss / d logits on the masked positions, loss = sign * ||E(soft x) - target||^2.
 
     space="softmax": the gradient w.r.t. the logits, through softmax. It is gated by the model's own
       probabilities (d softmax / d z_v is ~0 where p_v is ~0), so it can only reorder tokens the model
       already expects: grid 7 found lambda 16 and 32 give identical text (saturation).
     space="embed": a first-order score for every vocabulary token, -(dL/d e_i) . w_v, not gated by p,
-      so the pull can reach words the model was not going to say."""
+      so the pull can reach words the model was not going to say.
+    topk>0 (embed only): score and normalize only each position's top-k tokens by the model's own logits;
+      the rest get no push. Unrestricted embed at lambda 8 pulled in junk tokens (perplexity 128 -> 1,873)."""
     masked = (x[0] == MASK_ID)
     z = logits[masked].detach().clone().requires_grad_(space == "softmax")
     emb = wte[x[0]].clone()
@@ -73,7 +75,15 @@ def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softm
     else:
         (g,) = torch.autograd.grad(loss, z)
     full = torch.zeros_like(logits)
-    full[masked] = (g - g.mean(-1, keepdim=True)) / g.std(-1, keepdim=True).clamp_min(1e-12)   # per-position unit scale
+    if space == "embed" and topk > 0:
+        keep = torch.zeros_like(g, dtype=torch.bool)
+        keep.scatter_(1, z.detach().topk(min(topk, z.shape[-1]), -1).indices, True)
+        gk = g.masked_fill(~keep, float("nan"))
+        mu = torch.nanmean(gk, -1, keepdim=True)
+        sd = torch.sqrt(torch.nanmean((gk - mu) ** 2, -1, keepdim=True)).clamp_min(1e-12)
+        full[masked] = torch.where(keep, (g - mu) / sd, torch.zeros_like(g))
+    else:
+        full[masked] = (g - g.mean(-1, keepdim=True)) / g.std(-1, keepdim=True).clamp_min(1e-12)   # per-position unit scale
     return full, float(loss)
 
 
@@ -120,6 +130,7 @@ def main(argv=None) -> int:
     ap.add_argument("--renoise", type=float, default=0.3)
     ap.add_argument("--lam", type=float, default=2.0, help="guidance strength, in units of the gradient's per-position std")
     ap.add_argument("--guide-every", type=int, default=8)
+    ap.add_argument("--embed-topk", type=int, default=0, help="embed space only: restrict the pull to each position's top-k tokens (0 = all)")
     ap.add_argument("--grad-space", choices=["softmax", "embed"], default="softmax",
                     help="softmax = reorder what the model expects; embed = score every vocabulary token")
     ap.add_argument("--temperature", type=float, default=1.0)
@@ -187,7 +198,7 @@ def main(argv=None) -> int:
     done = store.done_keys()
     meta = {"provider": "local", "surface": "torch-" + dev, "model_id": a.model, "quantization": "fp16",
             "method": "flow-lifted-least-squares",
-            "params": {k: getattr(a, k) for k in ("read_layer", "lam", "guide_every", "grad_space", "renoise", "temperature",
+            "params": {k: getattr(a, k) for k in ("read_layer", "lam", "guide_every", "grad_space", "embed_topk", "renoise", "temperature",
                                                   "gen_len", "rounds", "gate", "slack", "ppl_ratio")},
             "versions": {"torch": torch.__version__, "transformers": version("transformers")}}
 
@@ -201,8 +212,8 @@ def main(argv=None) -> int:
                     continue
                 torch.manual_seed(seed)
                 gen = torch.Generator().manual_seed(seed)
-                guide = {"toward": (z_goal, 1.0, a.read_layer, a.grad_space),
-                         "away": (z_grasp, -1.0, a.read_layer, a.grad_space)}.get(kind)
+                guide = {"toward": (z_goal, 1.0, a.read_layer, a.grad_space, a.embed_topk),
+                         "away": (z_grasp, -1.0, a.read_layer, a.grad_space, a.embed_topk)}.get(kind)
                 x = torch.cat([prefix, torch.tensor([seed_ids + [MASK_ID] * (a.gen_len - len(seed_ids))], device=dev)], 1)
                 t1 = time.time()
                 denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, None, 0, 1)   # unguided first fill
