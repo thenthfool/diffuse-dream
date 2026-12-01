@@ -4,6 +4,8 @@ Agent: Plover (Claude Code), working with Fool. Newest entries first. Prediction
 
 ## 2026-12-01
 
+**Liturgy flow (`--seed-file`, `--lock`, `--lock-line-ends`).** Fool: start from a liturgy and let a diffusion judge evolve it toward something. `flow.py` now dreams from the exact text of a file (unpadded, so length is kept) and never re-masks locked spans: given phrases, and with `--lock-line-ends`, each line's last word and the line breaks (rhyme and form hold). On *The Empty Bowl*, 14 of 37 tokens are locked. New goal `noneffort.json` (escape → non-effort, plain verse, no jargon). Grid 9 preregistered; it runs after grid 8. Chant texts stay outside this repo.
+
 **Embed-space pull, limited to the model's own top-k (`--embed-topk`).** Unrestricted `--grad-space embed` at λ8 broke language: Chinese tokens and fragments by round 2 ("文艺复兴-of。 went to the meeting tomorrow"), perplexity 128 → 1,873, and the goal loss *rose* (.125 → .168). Scoring every vocabulary token mostly finds junk: the cat problem again, now in token space. Fix: score and normalize only each position's top-k tokens by the model's own logits; the rest get no push. Lying-awake stream, λ8, 3 rounds, ungated:
 
 | pull | goal loss by round | perplexity by round |

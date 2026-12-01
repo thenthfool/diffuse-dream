@@ -117,10 +117,57 @@ def denoise_guided(torch, model, lat, wte, x, P, temperature, gen, banned, guide
         step += 1
 
 
+def locked_positions(tok, text, phrases, line_ends):
+    """Token indices (within the seed) that are never re-masked: every occurrence of each phrase, and with
+    line_ends, each line's last word plus the line break (keeps rhyme and line structure)."""
+    enc = tok(text, add_special_tokens=False, return_offsets_mapping=True)
+    spans = []
+    for ph in phrases:
+        start = text.find(ph)
+        while ph and start != -1:
+            spans.append((start, start + len(ph)))
+            start = text.find(ph, start + 1)
+    if line_ends:
+        pos = 0
+        for line in text.split("\n"):
+            stripped = line.rstrip()
+            words = stripped.split()
+            if words:
+                end = pos + len(stripped)
+                spans.append((end - len(words[-1]), end))
+            pos += len(line) + 1
+            if pos <= len(text):
+                spans.append((pos - 1, pos))          # the newline itself
+    lock = set()
+    for i, (a, b) in enumerate(enc.offset_mapping):
+        if any(a < e and b > s0 for s0, e in spans):
+            lock.add(i)
+    return enc.input_ids, sorted(lock)
+
+
+def remask_locked(torch, model, x, P, frac, gen, locked):
+    """latent.remask, but locked positions are never chosen."""
+    with torch.no_grad():
+        lp = torch.log_softmax(model(x).logits[0, P:].float(), -1)
+    cur = lp.gather(-1, x[0, P:, None])[:, 0]
+    cur = cur + 0.5 * torch.rand(cur.shape, generator=gen).to(cur.device)
+    if locked:
+        cur[torch.tensor(locked, device=cur.device)] = float("inf")
+    free = cur.numel() - len(locked)
+    k = max(1, int(round(frac * free)))
+    idx = cur.topk(k, largest=False).indices
+    x[0, P + idx] = MASK_ID
+    return sorted(idx.tolist())
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--seed-file", default="", help="comma list of text files to dream from instead of the goal's seeds; "
+                    "the text is used whole, unpadded, so its length is kept")
+    ap.add_argument("--lock", default="", help="'|'-separated phrases that are never re-masked")
+    ap.add_argument("--lock-line-ends", type=int, default=0, help="1 = never re-mask each line's last word or line breaks")
     ap.add_argument("--goal", default="dzogchen", help="dream/goals/<goal>.json")
     ap.add_argument("--seed-index", default="0", help="which of the goal file's seeds (comma list)")
     ap.add_argument("--arms", default="toward,away,none")
@@ -199,12 +246,18 @@ def main(argv=None) -> int:
     meta = {"provider": "local", "surface": "torch-" + dev, "model_id": a.model, "quantization": "fp16",
             "method": "flow-lifted-least-squares",
             "params": {k: getattr(a, k) for k in ("read_layer", "lam", "guide_every", "grad_space", "embed_topk", "renoise", "temperature",
-                                                  "gen_len", "rounds", "gate", "slack", "ppl_ratio")},
+                                                  "gen_len", "rounds", "gate", "slack", "ppl_ratio", "lock", "lock_line_ends")},
             "versions": {"torch": torch.__version__, "transformers": version("transformers")}}
 
+    seed_texts = [Path(f).read_text().strip() for f in a.seed_file.split(",") if f] or G["seeds"]
+    phrases = [ph for ph in a.lock.split("|") if ph]
     for si in [int(s) for s in a.seed_index.split(",")]:
-        seed_text = G["seeds"][si]
-        seed_ids = tok(seed_text, add_special_tokens=False).input_ids[: a.gen_len]
+        seed_text = seed_texts[si]
+        if a.seed_file:
+            seed_ids, locked = locked_positions(tok, seed_text, phrases, a.lock_line_ends)
+            gen_len = len(seed_ids)
+        else:
+            seed_ids, locked, gen_len = tok(seed_text, add_special_tokens=False).input_ids[: a.gen_len], [], a.gen_len
         for seed in [int(s) for s in a.seeds.split(",")]:
             for kind in a.arms.split(","):
                 arm = f"{kind}-s{si}" + ("-gate" if a.gate and kind != "none" else "")
@@ -214,7 +267,7 @@ def main(argv=None) -> int:
                 gen = torch.Generator().manual_seed(seed)
                 guide = {"toward": (z_goal, 1.0, a.read_layer, a.grad_space, a.embed_topk),
                          "away": (z_grasp, -1.0, a.read_layer, a.grad_space, a.embed_topk)}.get(kind)
-                x = torch.cat([prefix, torch.tensor([seed_ids + [MASK_ID] * (a.gen_len - len(seed_ids))], device=dev)], 1)
+                x = torch.cat([prefix, torch.tensor([seed_ids + [MASK_ID] * (gen_len - len(seed_ids))], device=dev)], 1)
                 t1 = time.time()
                 denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, None, 0, 1)   # unguided first fill
                 text, cur = measure(x)
@@ -223,7 +276,7 @@ def main(argv=None) -> int:
                 print(f"  {arm} seed{seed} start rubric={cur['rubric']} | {text[:120]!r}", flush=True)
                 for rnd in range(a.rounds):
                     before = x.clone()
-                    masked = remask(torch, model, x, P, a.renoise, gen)
+                    masked = remask_locked(torch, model, x, P, a.renoise, gen, locked)
                     denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, guide, a.lam, a.guide_every)
                     text, sc = measure(x)
                     ok = True
@@ -245,7 +298,8 @@ def main(argv=None) -> int:
                 finish(env, raw_text=frames[-1]["text"], stop_reason="rounds",
                        cost={"latency_s": round(time.time() - t1, 2), "usd": 0.0})
                 env["response"], env["parse_error"] = None, None
-                env["dream"] = {"goal": a.goal, "objective": kind, "seed_index": si, "frames": frames, "final": cur}
+                env["dream"] = {"goal": a.goal, "objective": kind, "seed_index": si, "frames": frames, "final": cur,
+                                "locked": locked, "seed_file": a.seed_file.split(",")[si] if a.seed_file else None}
                 store.append(env)
                 print(f"\n=== {arm} seed{seed} final rubric={cur['rubric']} ===\n{frames[-1]['text']}\n", flush=True)
     return 0

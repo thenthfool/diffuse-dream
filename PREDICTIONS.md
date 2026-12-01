@@ -139,3 +139,11 @@ Smoke tests on the lying-awake stream (λ8, embed space, 3 rounds, ungated): unr
 - **Q2 (the pull works)** Final goal loss under toward is below no guidance in all three streams.
 - **Q3 (away releases)** In at least one stream, the final `away` text contains a sentence a reader would call released or open (the worry held without chasing it). Plover reads and quotes it; toward produces no such sentence.
 - **Q4 (judges)** The judges' mean does not separate toward from away by more than 0.1 in any stream: the local judges are still too noisy to referee this.
+
+## Grid 9: evolving liturgy chants from escape toward non-effort, preregistered 2026-12-01
+Fool's idea: start from a liturgy and let a diffusion judge evolve it toward a goal. Material: three four-line chants from Fool's *Dao of the Botisattva* (Appendix E), kept outside this repo. *The Empty Bowl* and *The Broken Loop* are escape-shaped; *The Fallen Log* is a control already near the goal. Goal `noneffort.json`: 8 plain-verse non-effort exemplars and 6 escape/striving exemplars, no contemplative jargon. Locks: each line's last word, line breaks, and the refrain "Empty the bowl", so rhyme and form hold and only line interiors dream. Embed pull, top-64, λ8, 50% of free tokens re-masked per round, 8 rounds, ungated, seed 0; toward / away / none. Judge: Qwen2.5-7B on the goal's directive (score only).
+- **L1 (language)** Final perplexity under toward and away stays below 3× the no-guidance run's for each chant.
+- **L2 (the pull works)** Final goal loss under toward is below no guidance for all three chants.
+- **L3 (release)** For *Empty Bowl* or *Broken Loop*, a toward or away final contains a line that drops escape (no leaving, cutting, or passing beyond) for staying or meeting; the no-guidance final does not. Plover quotes the line.
+- **L4 (no cat)** Jargon count is 0 in every final text.
+- **L5 (control)** *Fallen Log*, already near the goal, has the smallest drop in goal loss under toward.
