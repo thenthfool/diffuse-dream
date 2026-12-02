@@ -195,3 +195,17 @@ Grid 9 unchanged except λ3 (λ8 broke every chant, perplexity 4–36×).
 - **M3 (release)** In *Empty Bowl* or *Broken Loop*, the toward final drops escape for staying or meeting in a line where the no-guidance final of the same chant keeps escape.
 - **M4 (no cat)** Jargon 0 in every final.
 - **M5 (we → I persists)** Grid 9's strongest pattern was the model's own: communal "we" became "I" in 5 of 6 finals from the two "we" chants. Prediction: at λ3, at least 4 of those 6 finals still speak as "I"; the prior is stronger than the pull.
+
+## Grid 13 (overnight): the dose-response frontier, preregistered 2026-12-01
+Every grid so far had one sample per cell and one strength, so no gap could be read against noise. Grid 13 sweeps the pull strength λ ∈ {1, 2, 3, 4, 6} with three sampling seeds per cell (top-64 embed pull, 50% re-mask, 8 rounds, ungated).
+- **A.** The three anxious thought streams toward `dzogchen` (the original aim): toward at each λ, no guidance, and away at λ3. 63 runs.
+- **B.** Fool's three chants toward `noneffort`, locks as grid 9: toward at each λ and no guidance. 54 runs.
+- **C.** Fool's judges (yalom_ngondro, ngondro_refuge; Qwen2.5-7B, reasoning first) score every start and final of part A after the fact. They never touch the loss or a gate.
+
+"Noise" below means the standard deviation across the three seeds of the no-guidance run, per stream or chant.
+- **F1 (dose-response)** Averaged over seeds, final goal loss falls and final perplexity rises as λ grows (Spearman ρ ≤ −0.7 for loss and ≥ 0.7 for perplexity against λ), in at least 5 of the 6 streams and chants.
+- **F2 (a usable strength)** For at least 2 of the 3 thought streams there is a λ ≤ 3 whose mean goal loss is below no guidance by more than the noise, while its mean perplexity is under 2× no guidance's.
+- **F3 (small pulls are invisible)** At λ1 the toward–none goal-loss gap is within the noise for at least 4 of the 6.
+- **F4 (judges don't see it)** In part C, at the usable strength from F2 (or λ3 if none), the judges' mean on toward finals is not above no guidance by more than their own seed noise for any stream. The lifted-space pull moves words before stance.
+- **F5 (we → I)** In part B, at least two thirds of finals from the two "we" chants speak as "I", at every λ including none.
+- **Reading, after scoring.** Plover reads the finals at the usable strength *blind*: toward and none finals for each stream are shuffled with a fixed seed and read without labels. Each is marked "meets the worry plainly" or not, and then unblinded.
