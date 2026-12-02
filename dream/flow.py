@@ -50,7 +50,7 @@ def goal_point(torch, lat, model, wte, tok, prefix, texts, M):
     return torch.nn.functional.normalize(torch.stack(zs).mean(0), dim=0)
 
 
-def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softmax", topk=0, channel=-1):
+def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softmax", topk=0, channel=-1, norm=None):
     """d loss / d logits on the masked positions, loss = sign * ||E(soft x) - target||^2.
 
     space="softmax": the gradient w.r.t. the logits, through softmax. It is gated by the model's own
@@ -61,7 +61,9 @@ def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softm
     target=None is DeepDream proper: change the tokens so block M's activations grow, loss = -mean ||h_M||^2
       over the passage (or -mean h_M[:, channel] for one channel).
     topk>0 (embed only): score and normalize only each position's top-k tokens by the model's own logits;
-      the rest get no push. Unrestricted embed at lambda 8 pulled in junk tokens (perplexity 128 -> 1,873)."""
+      the rest get no push. Unrestricted embed at lambda 8 pulled in junk tokens (perplexity 128 -> 1,873).
+    norm=(mu, sd) (amplify only): z-score each channel against reference text first. Raw ||h||^2 is 44-84%
+      three outlier channels (grid 10), so without this the pull mostly inflates LLaDA's massive activations."""
     masked = (x[0] == MASK_ID)
     z = logits[masked].detach().clone().requires_grad_(space == "softmax")
     emb = wte[x[0]].clone()
@@ -71,6 +73,8 @@ def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softm
     emb[masked] = soft
     if target is None:
         h = lat.capture(model, emb[None], M, embeds=True)[0, P:].float()
+        if norm is not None:
+            h = (h - norm[0]) / norm[1]
         loss = -(h[:, channel].mean() if channel >= 0 else h.pow(2).sum(-1).mean())
     else:
         e = lifted(torch, lat, model, emb[None], P, M)
@@ -178,6 +182,9 @@ def main(argv=None) -> int:
                     help="goal = toward/away a goal point; amplify = DeepDream: grow block --amp-layer's activations (arm 'amplify')")
     ap.add_argument("--amp-layer", type=int, default=16)
     ap.add_argument("--amp-channel", type=int, default=-1, help="-1 = the whole layer (mean squared norm)")
+    ap.add_argument("--amp-norm", choices=["raw", "z"], default="raw",
+                    help="z = z-score each channel against the goal's reference texts before amplifying "
+                         "(removes the outlier channels that dominate raw ||h||^2)")
     ap.add_argument("--goal", default="dzogchen", help="dream/goals/<goal>.json")
     ap.add_argument("--seed-index", default="0", help="which of the goal file's seeds (comma list)")
     ap.add_argument("--arms", default="toward,away,none")
@@ -240,9 +247,21 @@ def main(argv=None) -> int:
     z_grasp = goal_point(torch, lat, model, wte, tok, prefix, G["grasping"], a.read_layer)
     jargon = [j.lower() for j in G.get("jargon", [])]
 
+    amp_norm = None
+    if a.objective == "amplify" and a.amp_norm == "z":
+        hs = []
+        with torch.no_grad():
+            for t in G.get("reference", []) + G["seeds"]:
+                ids = torch.cat([prefix, tok(t, add_special_tokens=False, return_tensors="pt").input_ids.to(dev)], 1)
+                hs.append(lat.capture(model, wte[ids], a.amp_layer, embeds=True)[0, P:].float())
+        hs = torch.cat(hs)
+        amp_norm = (hs.mean(0), hs.std(0).clamp_min(1e-3))
+
     def amp_of(ids):
         with torch.no_grad():
             h = lat.capture(model, wte[ids], a.amp_layer, embeds=True)[0, P:].float()
+            if amp_norm is not None:
+                h = (h - amp_norm[0]) / amp_norm[1]
         return round(float(h[:, a.amp_channel].mean() if a.amp_channel >= 0 else h.pow(2).sum(-1).mean()), 3)
 
     def measure(ids):
@@ -263,7 +282,7 @@ def main(argv=None) -> int:
             "method": "flow-lifted-least-squares",
             "params": {k: getattr(a, k) for k in ("read_layer", "lam", "guide_every", "grad_space", "embed_topk", "renoise", "temperature",
                                                   "gen_len", "rounds", "gate", "slack", "ppl_ratio", "lock", "lock_line_ends",
-                                                  "objective", "amp_layer", "amp_channel")},
+                                                  "objective", "amp_layer", "amp_channel", "amp_norm")},
             "versions": {"torch": torch.__version__, "transformers": version("transformers")}}
 
     seed_texts = [Path(f).read_text().strip() for f in a.seed_file.split(",") if f] or G["seeds"]
@@ -284,7 +303,7 @@ def main(argv=None) -> int:
                 gen = torch.Generator().manual_seed(seed)
                 guide = {"toward": (z_goal, 1.0, a.read_layer, a.grad_space, a.embed_topk),
                          "away": (z_grasp, -1.0, a.read_layer, a.grad_space, a.embed_topk),
-                         "amplify": (None, 1.0, a.amp_layer, a.grad_space, a.embed_topk, a.amp_channel)}.get(kind)
+                         "amplify": (None, 1.0, a.amp_layer, a.grad_space, a.embed_topk, a.amp_channel, amp_norm)}.get(kind)
                 x = torch.cat([prefix, torch.tensor([seed_ids + [MASK_ID] * (gen_len - len(seed_ids))], device=dev)], 1)
                 t1 = time.time()
                 denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, None, 0, 1)   # unguided first fill

@@ -180,3 +180,18 @@ Chant lines and their variants are not quoted here; the chants stay outside this
 - **L4 (no cat) holds, 9/9.**
 - **L5 (control) falsified as worded.** *Fallen Log* has the *largest* drop from its seed under toward (.008 vs .001 and .001). Against the no-guidance final instead, its gap is the smallest (.014 vs .022 and .017), which would hold; the preregistration said "drop".
 - **Reading: the dreamer turns "we" into "I".** Of the six finals from the two chants written in "we", five speak as "I", guided or not, and in the control chant the yielding becomes a preference for the night. The model's prior pulls communal liturgy toward a single lyric self; a liturgy flow must work against that prior, and the λ8 pull does not.
+
+## Grid 11: DeepDream with z-scored channels, λ3, preregistered 2026-12-01
+Grid 10 failed because raw ‖h‖² is mostly three outlier channels. `--amp-norm z` z-scores each channel of block L against neutral reference passages (`scenes.json` "reference", plus the seeds) before squaring, so every channel counts equally. Strength drops to λ3. Otherwise as grid 10: kitchen / old house / falling seeds, blocks 8, 16, 24, 30 vs no pull, top-64, 50% re-mask, 8 rounds, seed 0, ungated. The no-pull run's z-amplification at blocks other than 16 is measured afterwards from its final texts, with the same reference stats. Smoke (kitchen, block 24, 3 rounds): z-amp 5,033 → 5,338, perplexity 11–14.
+- **E1 (it amplifies)** At every block, final z-amplification is above the no-pull run's for all three seeds (12/12).
+- **E2 (language holds)** Final perplexity stays below 3× the no-pull run's in at least 10/12.
+- **E3 (layers differ)** Same reading rule as D2: block 8 mostly surface, blocks 24/30 mostly content.
+- **E4 (LLaDA's dogs)** At block 30, a motif recurs across at least two seeds that is absent from the seeds and the no-pull finals.
+
+## Grid 12: liturgy chants at λ3, preregistered 2026-12-01
+Grid 9 unchanged except λ3 (λ8 broke every chant, perplexity 4–36×).
+- **M1 (language)** Toward and away perplexity below 3× no guidance, at least 5/6.
+- **M2 (the pull works)** Toward goal loss below no guidance, 3/3.
+- **M3 (release)** In *Empty Bowl* or *Broken Loop*, the toward final drops escape for staying or meeting in a line where the no-guidance final of the same chant keeps escape.
+- **M4 (no cat)** Jargon 0 in every final.
+- **M5 (we → I persists)** Grid 9's strongest pattern was the model's own: communal "we" became "I" in 5 of 6 finals from the two "we" chants. Prediction: at λ3, at least 4 of those 6 finals still speak as "I"; the prior is stronger than the pull.

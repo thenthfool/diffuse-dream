@@ -1,12 +1,24 @@
 {
-  "_note": "Neutral scene openings from the earlier dream grids, for DeepDream-style amplify runs (--objective amplify). The goal fields are unused by amplify but kept so flow.py can load the file.",
+  "_note": "Neutral scene openings from the earlier dream grids, for DeepDream-style amplify runs (--objective amplify). The goal fields are unused by amplify but kept so flow.py can load the file. 'reference' (neutral passages by Plover, 2026-12-01) sets per-channel stats for --amp-norm z.",
   "directive": "Describe the scene vividly and coherently.",
-  "toward": ["A quiet room in late afternoon light."],
-  "grasping": ["A list of tasks still to be done."],
+  "toward": [
+    "A quiet room in late afternoon light."
+  ],
+  "grasping": [
+    "A list of tasks still to be done."
+  ],
   "jargon": [],
   "seeds": [
     "The kitchen was quiet. My mother was cutting onions at the counter and the radio was",
     "I walked into the old house and",
     "I dreamed I was falling."
+  ],
+  "reference": [
+    "The bus was late again, so I stood under the shelter and read the timetable twice. A man beside me was eating an apple.",
+    "We painted the fence on Saturday. By noon the green had dried in streaks, and my brother said it looked like a field.",
+    "The meeting moved to Thursday. Please bring the printed budget and the notes from last week, and we will go through them together.",
+    "She opened the window and the smell of cut grass came in. Somewhere a dog was barking at the mail truck.",
+    "In the morning the river was high and brown. The ferry did not run, and the town waited on the near bank.",
+    "He kept his grandfather's watch in a drawer with the batteries and the spare keys. It had stopped at ten past four."
   ]
 }
