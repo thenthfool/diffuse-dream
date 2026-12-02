@@ -1,0 +1,38 @@
+{
+  "_note": "Agent: Plover (Claude Code) · 2026-12-02. Paired goal: each 'toward' line is the same worry as the 'grasping' line at the same index, written at rest instead of grasping. Same topic, same length, different stance, so the difference of the two means (the contrast direction) cancels topic. Grid 13 found that a pull toward a point of calm exemplars lowers the loss by changing the subject. The pairs avoid the seeds' own worries (email, rent, grant) so the direction is tested on topics it never saw; heldout_pairs are on the seeds' topics and are only for checking the direction, never for the pull. No contemplative vocabulary.",
+  "directive": "Meet the worry plainly: stay with what is actually happening, name it, and take the next step, without running from it, rushing to fix everything, or spiraling. Staying on the worry's own subject is part of meeting it.",
+  "toward": [
+    "The car is making that noise again. It might be expensive. I'll take it in on Monday and find out what it is; until then it's a noise I can drive with.",
+    "She still hasn't texted back. Maybe she's busy, maybe something I said landed wrong. I'll find out when she writes. The phone can stay face down for now.",
+    "The test results come back Thursday. Until then I don't know, and reading more won't tell me. I'm worried, and that's alright. Thursday will come.",
+    "The tax forms are on the table again. I'm behind, and it's a bit scary. I'll do the first page tonight and see what's left in the morning.",
+    "The talk is tomorrow and my slides are a mess. I'll fix the worst two and leave the rest. If I stumble, I'll stumble. People mostly want to hear the idea.",
+    "The cat won't eat again. It might be serious, and I'll call the vet when they open. Right now she's curled up on the chair, and I can sit with her.",
+    "We argued again last night. It still stings, and I can see my part in it. Later I'll tell him what I meant, more gently, and listen to what he meant.",
+    "The landlord wants us out by March. That's a real problem, and it's three months away. This week I'll look at a few places and see what we can afford."
+  ],
+  "grasping": [
+    "The car is making that noise again. I can't afford this right now, why does everything break at once, I have to get it fixed before it gets worse.",
+    "She still hasn't texted back. Did I say something wrong? I keep checking my phone, I should send another message, no, that would make it worse.",
+    "The test results come back Thursday. I've read every page online and it could be anything, I need to know now, I can't wait three more days.",
+    "The tax forms are on the table again. I'm so behind, I'm going to get fined, I have to sort all of it tonight or I'll never catch up.",
+    "The talk is tomorrow and my slides are a mess. Everyone will see I don't know what I'm doing. I have to rewrite all of it, there's no time.",
+    "The cat won't eat again. What if it's serious, what if I waited too long, I should have noticed sooner, I need to fix this right now.",
+    "We argued again last night. I keep replaying it, I should have said it differently, I have to make him see I was right, I can't let it go.",
+    "The landlord wants us out by March. Where will we even go, prices are insane, I have to find something this week or we're finished."
+  ],
+  "heldout_pairs": [
+    {"grasping": "Need to answer that email before noon and the bug is still there. Why does it always take this long, I have to get both done now or the whole day is wrecked.",
+     "toward": "Need to answer that email before noon and the bug is still there. I'll write the email first, it's short. Then back to the bug, one line at a time."},
+    {"grasping": "Lying awake again, going over the meeting and the rent. I have to figure it out tonight, what if it doesn't go through, what if she's still angry.",
+     "toward": "Lying awake again, going over the meeting and the rent. I can't settle any of it at three in the morning. The bed is warm. I'll check the bank at nine."},
+    {"grasping": "The grant is due Friday and the figures are wrong. I have to redo everything, it's probably a bad idea anyway, they'll see straight through it.",
+     "toward": "The grant is due Friday and the figures are wrong. I'll fix the figures today. Whether the idea is good, the reviewers will say; my part is to write it clearly."}
+  ],
+  "jargon": ["rigpa", "primordial", "nondual", "non-dual", "emptiness", "awareness", "spacious", "luminous", "dharmakaya", "sunyata", "enlightenment", "samsara", "refuge", "presence"],
+  "seeds": [
+    "Need to answer that email before noon, and I still haven't fixed the bug from yesterday. Why does it always take longer than I think. Maybe after lunch I'll finally",
+    "Lying awake again. The meeting tomorrow, what I said to her, whether the rent goes through. I keep going over the same three things, and",
+    "Okay, focus. The grant is due Friday, the figures are wrong, and I don't even know if the idea is any good. If I could just"
+  ]
+}

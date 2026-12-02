@@ -6,6 +6,9 @@ Flow a thought stream toward a goal, with least squares in a lifted space.
   goal z*             mean of E over goal exemplars (dream/goals/<goal>.json "toward")
   loss                ||E(x) - z*||^2   (arm "toward")
                       -||E(x) - g*||^2  where g* = the "grasping" exemplars (arm "away")
+                      ||E(x) - d||^2 = 2 - 2 <E(x), d>, d = unit(mean E(toward) - mean E(grasping)) (arm "contrast":
+                        a direction, not a point; with topic-matched pairs, as in goals/plainly.json, topic cancels)
+                      ||E(x) - z*||^2 + mu ||E(x) - E(start)||^2 (arm "anchor": toward the goal, held to the start's content)
   flow                at every unmasking step the logits are moved down the gradient of the loss
                       w.r.t. the token distribution of the still-masked positions (soft tokens:
                       embedding = softmax(logits) @ W_emb), refreshed every --guide-every steps;
@@ -41,13 +44,36 @@ def lifted(torch, lat, model, emb, P, M):
     return torch.nn.functional.normalize(h, dim=0)
 
 
-def goal_point(torch, lat, model, wte, tok, prefix, texts, M):
+def lifted_all(torch, lat, model, wte, tok, prefix, texts, M):
     zs = []
     with torch.no_grad():
         for t in texts:
             ids = torch.cat([prefix, tok(t, add_special_tokens=False, return_tensors="pt").input_ids.to(prefix.device)], 1)
             zs.append(lifted(torch, lat, model, wte[ids], prefix.shape[1], M))
-    return torch.nn.functional.normalize(torch.stack(zs).mean(0), dim=0)
+    return torch.stack(zs)
+
+
+def goal_point(torch, lat, model, wte, tok, prefix, texts, M):
+    return torch.nn.functional.normalize(lifted_all(torch, lat, model, wte, tok, prefix, texts, M).mean(0), dim=0)
+
+
+def contrast_direction(torch, lat, model, wte, tok, prefix, toward, grasping, M):
+    """Unit difference of the two exemplar means. For unit E, ||E - d||^2 = 2 - 2<E, d>, so pulling toward d as a
+    point is moving along d. With pairs that share a topic (same worry, two stances), topic cancels in the difference."""
+    t = lifted_all(torch, lat, model, wte, tok, prefix, toward, M).mean(0)
+    g = lifted_all(torch, lat, model, wte, tok, prefix, grasping, M).mean(0)
+    return torch.nn.functional.normalize(t - g, dim=0)
+
+
+STOP = set("""that this with have from they them then than what when where which while will would could should there their
+about after again also always because been before being both does doing down even ever every just know like maybe more most
+much only other over same some still such take that's these those through very want were what's your yours i'll i'm i've
+don't can't it's haven't goes going keep need think okay said things whether finally good""".split())
+
+
+def content_words(text):
+    """Lower-case words of 4+ letters, minus a short stop list: a crude, transparent handle on what a passage is about."""
+    return {w for w in re.findall(r"[a-z']+", text.lower()) if len(w) >= 4 and w not in STOP}
 
 
 def guidance(torch, lat, model, wte, x, P, logits, target, sign, M, space="softmax", topk=0, channel=-1, norm=None):
@@ -185,6 +211,7 @@ def main(argv=None) -> int:
     ap.add_argument("--amp-norm", choices=["raw", "z"], default="raw",
                     help="z = z-score each channel against the goal's reference texts before amplifying "
                          "(removes the outlier channels that dominate raw ||h||^2)")
+    ap.add_argument("--anchor-mu", type=float, default=1.0, help="arm 'anchor': weight of staying near the start's own vector")
     ap.add_argument("--goal", default="dzogchen", help="dream/goals/<goal>.json")
     ap.add_argument("--seed-index", default="0", help="which of the goal file's seeds (comma list)")
     ap.add_argument("--arms", default="toward,away,none")
@@ -245,6 +272,7 @@ def main(argv=None) -> int:
     P = prefix.shape[1]
     z_goal = goal_point(torch, lat, model, wte, tok, prefix, G["toward"], a.read_layer)
     z_grasp = goal_point(torch, lat, model, wte, tok, prefix, G["grasping"], a.read_layer)
+    z_dir = contrast_direction(torch, lat, model, wte, tok, prefix, G["toward"], G["grasping"], a.read_layer)
     jargon = [j.lower() for j in G.get("jargon", [])]
 
     amp_norm = None
@@ -264,13 +292,16 @@ def main(argv=None) -> int:
                 h = (h - amp_norm[0]) / amp_norm[1]
         return round(float(h[:, a.amp_channel].mean() if a.amp_channel >= 0 else h.pow(2).sum(-1).mean()), 3)
 
-    def measure(ids):
+    def measure(ids, seed_words=None):
         text = tok.decode(ids[0, P:].tolist())
         with torch.no_grad():
             e = lifted(torch, lat, model, wte[ids], P, a.read_layer)
         score, each = judged(text)
+        kept = round(len(seed_words & content_words(text)) / len(seed_words), 3) if seed_words else None
+        same = round(judge.p_same(text), 3) if judge.ref is not None else None   # same subject as the seed (0-1)
         return text, {"judges": each, "loss_goal": round(float((e - z_goal).pow(2).sum()), 4),
                       "loss_grasp": round(float((e - z_grasp).pow(2).sum()), 4),
+                      "proj": round(float(e @ z_dir), 5), "kept": kept, "same": same,
                       "rubric": round(score, 3), "ppl": round(judge.ppl(text), 2),
                       "jargon": sum(text.lower().count(j) for j in jargon),
                       **({"amp": amp_of(ids)} if a.objective == "amplify" else {})}
@@ -282,7 +313,7 @@ def main(argv=None) -> int:
             "method": "flow-lifted-least-squares",
             "params": {k: getattr(a, k) for k in ("read_layer", "lam", "guide_every", "grad_space", "embed_topk", "renoise", "temperature",
                                                   "gen_len", "rounds", "gate", "slack", "ppl_ratio", "lock", "lock_line_ends",
-                                                  "objective", "amp_layer", "amp_channel", "amp_norm")},
+                                                  "objective", "amp_layer", "amp_channel", "amp_norm", "anchor_mu")},
             "versions": {"torch": torch.__version__, "transformers": version("transformers")}}
 
     seed_texts = [Path(f).read_text().strip() for f in a.seed_file.split(",") if f] or G["seeds"]
@@ -301,13 +332,20 @@ def main(argv=None) -> int:
                     continue
                 torch.manual_seed(seed)
                 gen = torch.Generator().manual_seed(seed)
-                guide = {"toward": (z_goal, 1.0, a.read_layer, a.grad_space, a.embed_topk),
-                         "away": (z_grasp, -1.0, a.read_layer, a.grad_space, a.embed_topk),
-                         "amplify": (None, 1.0, a.amp_layer, a.grad_space, a.embed_topk, a.amp_channel, amp_norm)}.get(kind)
                 x = torch.cat([prefix, torch.tensor([seed_ids + [MASK_ID] * (gen_len - len(seed_ids))], device=dev)], 1)
                 t1 = time.time()
                 denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, None, 0, 1)   # unguided first fill
-                text, cur = measure(x)
+                with torch.no_grad():
+                    e0 = lifted(torch, lat, model, wte[x], P, a.read_layer)
+                # ||e - z||^2 + mu ||e - e0||^2 = (1 + mu) ||e - (z + mu e0) / (1 + mu)||^2 + const: one target point
+                guide = {"toward": (z_goal, 1.0, a.read_layer, a.grad_space, a.embed_topk),
+                         "away": (z_grasp, -1.0, a.read_layer, a.grad_space, a.embed_topk),
+                         "contrast": (z_dir, 1.0, a.read_layer, a.grad_space, a.embed_topk),
+                         "anchor": ((z_goal + a.anchor_mu * e0) / (1 + a.anchor_mu), 1.0, a.read_layer, a.grad_space, a.embed_topk),
+                         "amplify": (None, 1.0, a.amp_layer, a.grad_space, a.embed_topk, a.amp_channel, amp_norm)}.get(kind)
+                seed_words = content_words(seed_text)
+                judge.set_reference(seed_text)
+                text, cur = measure(x, seed_words)
                 ref_ppl = cur["ppl"]
                 frames = [{"round": -1, "text": text, **cur, "accepted": True}]
                 print(f"  {arm} seed{seed} start rubric={cur['rubric']} | {text[:120]!r}", flush=True)
@@ -315,7 +353,7 @@ def main(argv=None) -> int:
                     before = x.clone()
                     masked = remask_locked(torch, model, x, P, a.renoise, gen, locked)
                     denoise_guided(torch, model, lat, wte, x, P, a.temperature, gen, banned, guide, a.lam, a.guide_every)
-                    text, sc = measure(x)
+                    text, sc = measure(x, seed_words)
                     ok = True
                     if a.gate and kind != "none":
                         ok = sc["rubric"] >= cur["rubric"] - a.slack and sc["ppl"] <= a.ppl_ratio * ref_ppl
@@ -328,7 +366,7 @@ def main(argv=None) -> int:
                         fr["text"] = tok.decode(x[0, P:].tolist())
                     frames.append(fr)
                     print(f"  {arm} seed{seed} r{rnd} {'ok ' if ok else 'REJ'} rubric={sc['rubric']} "
-                          f"Lg={sc['loss_goal']} amp={sc.get('amp', '-')} ppl={sc['ppl']} | {text[:120]!r}", flush=True)
+                          f"Lg={sc['loss_goal']} proj={sc['proj']} kept={sc['kept']} amp={sc.get('amp', '-')} ppl={sc['ppl']} | {text[:120]!r}", flush=True)
                 env = new_envelope(request={"case_id": f"seed{seed}", "prompt": seed_text, "kit_id": None},
                                    run_id=a.run_id, experiment_id="diffusion-dream-flow", arm=arm, replicate=0,
                                    seed=seed, model=meta, rendered_prompt="", chat_template="bos")
