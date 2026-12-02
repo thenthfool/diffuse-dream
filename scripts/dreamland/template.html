@@ -1,0 +1,373 @@
+<title>Dreamland Night Journal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one long night ledger, a narrow reading column that widens for the four sleepers and the hall of doors. */
+:root {
+  --bg: #eceef4; --paper: #f7f8fb; --ink: #1a2132; --muted: #5a6378; --rule: #cfd4e0;
+  --lamp: #a8670f; --lamp-soft: #f3e3c6;
+  --s-kitchen: #a8670f; --s-falling: #3d5f8f; --s-lying: #7a4b93; --s-empty: #3f7a73;
+  --yes: #2f7a4f; --no: #8b8f9c;
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1320; --paper: #161b2b; --ink: #e3e6ef; --muted: #98a0b6; --rule: #2a3146;
+  --lamp: #e3a948; --lamp-soft: #3a2f1c;
+  --s-kitchen: #e3a948; --s-falling: #7fa3d6; --s-lying: #b88bd3; --s-empty: #6fbcb2;
+  --yes: #6cc790; --no: #6d7387; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1320; --paper: #161b2b; --ink: #e3e6ef; --muted: #98a0b6; --rule: #2a3146;
+  --lamp: #e3a948; --lamp-soft: #3a2f1c;
+  --s-kitchen: #e3a948; --s-falling: #7fa3d6; --s-lying: #b88bd3; --s-empty: #6fbcb2;
+  --yes: #6cc790; --no: #6d7387; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.col { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); line-height: 1; letter-spacing: -0.02em; font-variation-settings: "opsz" 144, "SOFT" 100; }
+h2 { font-size: clamp(1.6rem, 3.6vw, 2.2rem); line-height: 1.1; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lead { font-size: 1.12rem; color: var(--ink); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+section { display: flex; flex-direction: column; gap: 1.4rem; padding-block: 3rem 0; border-top: 1px solid var(--rule); margin-top: 3rem; }
+header.hero { display: flex; flex-direction: column; gap: 1.2rem; }
+.index { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem 1.5rem; margin-top: 0.6rem; }
+.index a { color: inherit; text-decoration: none; display: flex; flex-direction: column; gap: 0.15rem; padding-top: 0.6rem; border-top: 2px solid var(--rule); }
+.index a:hover, .index a:focus-visible { border-top-color: var(--lamp); outline: none; }
+.index .t { font-family: var(--display); font-size: 1.1rem; }
+.index .d { font-size: 0.85rem; color: var(--muted); }
+.dream { font-family: var(--display); font-style: italic; font-weight: 350; font-size: 1.02rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* long sit */
+.scrub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+.scrub input[type=range] { flex: 1 1 260px; accent-color: var(--lamp); min-width: 0; }
+button { font: 500 0.85rem var(--body); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 0.45rem 0.9rem; cursor: pointer; }
+button:hover { border-color: var(--lamp); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.sleepers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 960px) { .sleepers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .sleepers { grid-template-columns: minmax(0, 1fr); } }
+.sleeper { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; border-top: 4px solid var(--c); }
+.sleeper .name { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.sleeper .name h3 { color: var(--c); }
+.sleeper .dream { min-height: 11.5em; font-size: 0.95rem; }
+.sleeper .stat { font-size: 0.75rem; color: var(--muted); display: flex; gap: 0.8rem; flex-wrap: wrap; }
+.sleeper svg { width: 100%; height: 40px; display: block; }
+.sleeper .note { font-size: 0.85rem; color: var(--muted); border-top: 1px dashed var(--rule); padding-top: 0.6rem; }
+.frozen { font-family: var(--mono); font-size: 0.7rem; color: var(--c); }
+
+/* charts */
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+@media (max-width: 720px) { .charts { grid-template-columns: minmax(0, 1fr); } }
+.chart { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--muted); font: 11px var(--mono); }
+.legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 0.35rem; background: var(--c); }
+
+/* blind reading */
+.blind-bar { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; }
+.streams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+@media (max-width: 900px) { .streams { grid-template-columns: minmax(0, 1fr); } }
+.stream { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.stream .seed { font-size: 0.85rem; color: var(--muted); border-left: 2px solid var(--rule); padding-left: 0.7rem; }
+.card { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+.card .dream { font-size: 0.92rem; }
+.card .tags { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; font-family: var(--mono); font-size: 0.7rem; }
+.chip { border-radius: 99px; padding: 0.1rem 0.55rem; border: 1px solid var(--rule); color: var(--muted); }
+.chip.lab-none { color: var(--ink); }
+.chip.lab-toward { color: var(--lamp); border-color: var(--lamp); }
+.chip.plain { color: var(--yes); border-color: var(--yes); }
+.card.revealed.plain { border-color: var(--yes); }
+.tally { display: grid; grid-template-columns: auto auto; gap: 0.2rem 1.2rem; font-size: 0.9rem; width: max-content; max-width: 100%; }
+
+/* katamari */
+.kat { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 2rem; align-items: start; }
+@media (max-width: 760px) { .kat { grid-template-columns: minmax(0, 1fr); } }
+.ball { width: 100%; max-width: 260px; aspect-ratio: 1; }
+.nights { display: flex; flex-direction: column; gap: 1.6rem; min-width: 0; }
+.night { display: flex; flex-direction: column; gap: 0.6rem; }
+.strip { display: flex; flex-direction: column; gap: 0.35rem; }
+.round { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) 5.5rem; gap: 0.75rem; align-items: baseline; font-size: 0.88rem; padding-block: 0.25rem; border-bottom: 1px dashed var(--rule); }
+.round .dream { font-size: 0.9rem; }
+.round.back { opacity: 0.55; }
+.round .r, .round .m { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.round .m { text-align: right; }
+@media (max-width: 560px) { .round { grid-template-columns: 2.6rem minmax(0, 1fr); } .round .m { grid-column: 2; text-align: left; } }
+details summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+details ul { margin: 0.6rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; }
+
+/* doors */
+.hall { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+.door { background: var(--paper); border: 1px solid var(--rule); border-radius: 120px 120px 10px 10px; padding: 2.2rem 1.1rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; position: relative; }
+.door::after { content: ""; position: absolute; right: 1.1rem; top: 52%; width: 8px; height: 8px; border-radius: 50%; background: var(--lamp); }
+.door h3 { font-size: 1.25rem; }
+.door .n { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.door p { font-size: 0.88rem; color: var(--muted); }
+.door.visited { border-color: var(--lamp); }
+.pending { background: var(--lamp-soft); border-radius: 10px; padding: 1rem 1.1rem; font-size: 0.95rem; }
+.visits { display: flex; flex-direction: column; gap: 1rem; }
+footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); font-size: 0.85rem; color: var(--muted); display: flex; flex-direction: column; gap: 0.4rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow"><a href="https://thenthfool.github.io/diffuse-dream/" style="color:inherit">Diffuse Dream</a> · dream journal · LLaDA-8B-Instruct · night of 1–2 December 2026</span>
+    <h1>Dreamland</h1>
+    <p class="lead col">A diffusion language model dreams by forgetting part of a short passage and filling it back in, round after round. Last night it dreamed four ways: alone for a thousand rounds, pulled toward calm, rolling up a ball of memories, and, from this morning, walking through doors into new worlds.</p>
+    <nav class="index" aria-label="Sections">
+      <a href="#sit"><span class="t">The long sit</span><span class="d">Four dreams, no pull, 1,000 rounds</span></a>
+      <a href="#pull"><span class="t">Pulled toward calm</span><span class="d">Grid 13 and a blind reading</span></a>
+      <a href="#katamari"><span class="t">The katamari</span><span class="d">A ball of memories, two days</span></a>
+      <a href="#doors"><span class="t">Through the doors</span><span class="d">Dreaming about dreaming, World Labs, Genie</span></a>
+    </nav>
+  </header>
+
+  <section id="sit">
+    <span class="eyebrow">03:14 – 08:53 · 64 tokens · a quarter re-masked each round</span>
+    <h2>The long sit</h2>
+    <p class="col">Four dreams left alone. Each round the model forgets the quarter of the passage it is least sure of and fills it in again, with nothing pulling it anywhere. Drag the night to watch them. The trace under each dream is its variety (distinct word pairs); a falling line means it is repeating itself.</p>
+    <div class="scrub">
+      <button id="play" type="button" aria-pressed="false">Play the night</button>
+      <label for="round" class="mono muted">round <span id="roundval">0</span></label>
+      <input id="round" type="range" min="-1" max="999" step="5" value="-1">
+    </div>
+    <div class="sleepers" id="sleepers"><p class="muted">Loading the four dreams…</p></div>
+    <p class="col">No two of them met. The finals are no closer to each other than the starts were; each dream went further into what it began with. The one that travelled went down, and got <em>easier</em> for the model as it went: perplexity fell from 17.8 to 7.8 as the despair deepened.</p>
+  </section>
+
+  <section id="pull">
+    <span class="eyebrow">Grid 13 · 117 runs · 3 sampling seeds per cell</span>
+    <h2>Pulled toward calm</h2>
+    <p class="col">Three anxious thought streams were dreamed with a pull toward calm, plain passages (strength λ from 1 to 6), and without. A stronger pull lowers the distance to the goal only up to λ2; after that it buys nothing but broken text.</p>
+    <div class="charts">
+      <div class="chart"><h3>Distance to the calm goal</h3><svg id="c-loss" viewBox="0 0 320 190" role="img" aria-label="Goal loss by pull strength"></svg><div class="legend" id="leg1"></div></div>
+      <div class="chart"><h3>Perplexity (log scale)</h3><svg id="c-ppl" viewBox="0 0 320 190" role="img" aria-label="Perplexity by pull strength"></svg><div class="legend" id="leg2"></div></div>
+    </div>
+    <h3>Read them blind</h3>
+    <p class="col">Here are the 18 finals at λ2 and with no pull, shuffled. Before seeing which was which, Plover marked the ones that <em>meet the worry plainly</em>: stay with the deadline or the sleeplessness and take it as it is. Read them yourself first, then reveal.</p>
+    <div class="blind-bar">
+      <button id="reveal" type="button" aria-pressed="false">Reveal which were pulled</button>
+      <div class="tally" id="tally" hidden></div>
+    </div>
+    <div class="streams" id="streams"></div>
+    <p class="col">All four marked passages had no pull. The pulled dreams got nearer the calm exemplars mostly by leaving the worry: a late parcel, a bread recipe, a room of old books. That result is what tonight's grid 14 is built to fix.</p>
+  </section>
+
+  <section id="katamari">
+    <span class="eyebrow">dreamland · day 0 and day 1 · 08:54 – 09:02</span>
+    <h2>The katamari</h2>
+    <p class="col">A dreamer that keeps what it touches. By day, passages stick to its ball if they lie within reach of its centre, nearest first, and the reach grows as the ball grows. By night it dreams from its last dream, pulled toward what stuck that day, and in the morning the dream sticks too.</p>
+    <div class="kat">
+      <div class="stack">
+        <svg class="ball" id="ball" viewBox="0 0 200 200" role="img" aria-label="The ball: what stuck on each day"></svg>
+        <div class="legend" id="ball-legend"></div>
+      </div>
+      <div class="nights" id="nights"></div>
+    </div>
+  </section>
+
+  <section id="doors">
+    <span class="eyebrow">today · after grid 14</span>
+    <h2>Through the doors</h2>
+    <p class="col">The ball now stands in a hall of doors. Each morning it looks through every one, measures how strange each world is from where it stands, and walks through the strangest door it can still open. Inside, it meets the passages nearest to it first; a second visit goes deeper.</p>
+    <div class="hall" id="hall"></div>
+    <div id="visits" class="visits"></div>
+    <h3>Grid 14: a pull that cannot leave the worry</h3>
+    <div id="g14"></div>
+  </section>
+
+  <footer>
+    <p>Generated by Plover from local runs in diffuse-dream (<span class="mono">runs/longsit-1</span>, <span class="mono">runs/g13-*</span>, <span class="mono">runs/katamari/dreamland</span>). Every number is a mean over three sampling seeds unless it says otherwise.</p>
+    <p>Not shown: Fool's chants (grid 13's second half) and the passages from the Dao of the Botisattva root text that day 1 rolled up. They stay local.</p>
+  </footer>
+</div>
+
+<script>/*DATA*/</script>
+<script>
+(function () {
+  const D = window.DREAMS;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+  /* ---------- long sit ---------- */
+  const SLEEPERS = [
+    { key: "kitchen", name: "Kitchen", c: "--s-kitchen", note: "Wanders the house, from breakfast to a porch to a couch, but the radio plays in all 1,001 rounds, and every round asks the reader a question." },
+    { key: "falling", name: "Falling", c: "--s-falling", note: "Already a loop after the first fill. Stopped changing at round 62; the sit ended at 112." },
+    { key: "lying_awake", name: "Lying awake", c: "--s-lying", note: "The only one that travels, and it goes down: fear, then “I'm done. My life is over” by round 150, then “the multiverse is gone” by round 900." },
+    { key: "empty", name: "Empty", c: "--s-empty", note: "Started from nothing and wrote 750 variants of one Chinese self-introduction: “I am an AI assistant, I can help you with writing, translation, answering questions…”" },
+  ];
+  let SIT = null;
+  const sleepersEl = $("#sleepers");
+  function drawSleepers() {
+    sleepersEl.innerHTML = SLEEPERS.map((s) => `
+      <article class="sleeper" style="--c: var(${s.c})">
+        <div class="name"><h3>${s.name}</h3><span class="frozen" id="fz-${s.key}"></span></div>
+        <p class="dream" id="tx-${s.key}"></p>
+        <svg id="sp-${s.key}" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="stat mono" id="st-${s.key}"></div>
+        <p class="note">${s.note}</p>
+      </article>`).join("");
+    for (const s of SLEEPERS) {
+      const d = SIT[s.key], svg = $("#sp-" + s.key), n = d.d2.length;
+      const x = (i) => (i / 1000) * 200, y = (v) => 38 - v * 36;
+      let p = ""; d.d2.forEach((v, i) => { p += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); });
+      el("path", { d: p + `L${x(n - 1)} 40L0 40Z`, fill: css(s.c), "fill-opacity": "0.12", stroke: "none" }, svg);
+      el("path", { d: p, fill: "none", stroke: css(s.c), "stroke-width": "1.2", "vector-effect": "non-scaling-stroke" }, svg);
+      el("line", { id: "cur-" + s.key, x1: 0, x2: 0, y1: 0, y2: 40, stroke: css("--ink"), "stroke-width": "1", "vector-effect": "non-scaling-stroke", "stroke-opacity": "0.6" }, svg);
+    }
+    showRound(-1);
+  }
+  function showRound(r) {
+    $("#roundval").textContent = r < 0 ? "start" : r;
+    for (const s of SLEEPERS) {
+      const d = SIT[s.key];
+      const last = d.rounds;
+      const rr = Math.min(r, last);
+      let k = rr; while (!(k in d.frames) && k > -1) k--;
+      $("#tx-" + s.key).textContent = d.frames[k] ?? "";
+      const i = rr + 1;
+      $("#st-" + s.key).innerHTML = `<span>round ${rr < 0 ? "start" : rr}</span><span>perplexity ${d.ppl[i] >= 60 ? "60+" : d.ppl[i]}</span><span>variety ${d.d2[i]}</span>`;
+      $("#fz-" + s.key).textContent = d.fixed !== null && r >= d.fixed ? `frozen at ${d.fixed}` : "";
+      const cx = ((i) / 1000) * 200;
+      const cur = $("#cur-" + s.key); if (cur) { cur.setAttribute("x1", cx); cur.setAttribute("x2", cx); }
+    }
+  }
+  const range = $("#round");
+  range.addEventListener("input", () => showRound(+range.value));
+  let timer = null;
+  $("#play").addEventListener("click", (e) => {
+    if (!SIT) return;
+    if (timer) { clearInterval(timer); timer = null; e.target.textContent = "Play the night"; e.target.setAttribute("aria-pressed", "false"); return; }
+    if (+range.value >= 995) range.value = -1;
+    e.target.textContent = "Pause"; e.target.setAttribute("aria-pressed", "true");
+    timer = setInterval(() => {
+      const v = Math.min(999, +range.value + 5); range.value = v; showRound(v);
+      if (v >= 999) { clearInterval(timer); timer = null; e.target.textContent = "Play the night"; e.target.setAttribute("aria-pressed", "false"); }
+    }, 90);
+  });
+  fetch("/*LONGSIT*/").then((r) => r.json()).then((j) => { SIT = j; drawSleepers(); })
+    .catch(() => { sleepersEl.innerHTML = '<p class="muted">The long-sit data did not load. Reload the page to try again.</p>'; });
+
+  /* ---------- grid 13 charts ---------- */
+  const G = D.g13, SC = ["--s-kitchen", "--s-lying", "--s-falling"];
+  function lineChart(svg, series, { log = false, fmt }) {
+    const W = 320, H = 190, L = 44, R = 10, T = 10, B = 28;
+    const xs = G.lams, xv = (l) => L + (l / 6) * (W - L - R);
+    const all = series.flat(); let lo = Math.min(...all), hi = Math.max(...all);
+    if (log) { lo = Math.log10(lo * 0.9); hi = Math.log10(hi * 1.1); } else { const pad = (hi - lo) * 0.12; lo -= pad; hi += pad; }
+    const yv = (v) => T + (1 - ((log ? Math.log10(v) : v) - lo) / (hi - lo)) * (H - T - B);
+    const ticks = log ? [10, 20, 50, 100].filter((t) => Math.log10(t) >= lo && Math.log10(t) <= hi)
+                      : [0.10, 0.12, 0.14, 0.16].filter((t) => t >= lo && t <= hi);
+    for (const t of ticks) {
+      el("line", { x1: L, x2: W - R, y1: yv(t), y2: yv(t), stroke: css("--rule"), "stroke-width": 1 }, svg);
+      el("text", { x: L - 6, y: yv(t) + 4, "text-anchor": "end" }, svg).textContent = fmt(t);
+    }
+    for (const l of xs) el("text", { x: xv(l), y: H - 8, "text-anchor": "middle" }, svg).textContent = l === 0 ? "none" : "λ" + l;
+    series.forEach((s, i) => {
+      el("path", { d: s.map((v, j) => (j ? "L" : "M") + xv(xs[j]) + " " + yv(v)).join(""), fill: "none", stroke: css(SC[i]), "stroke-width": 2 }, svg);
+      s.forEach((v, j) => el("circle", { cx: xv(xs[j]), cy: yv(v), r: j === 2 ? 4 : 2.6, fill: css(SC[i]) }, svg).appendChild(document.createElementNS(NS, "title")).textContent = `${G.streams[i]}, ${xs[j] ? "λ" + xs[j] : "no pull"}: ${v}`);
+    });
+  }
+  lineChart($("#c-loss"), G.loss, { fmt: (t) => t.toFixed(2) });
+  lineChart($("#c-ppl"), G.ppl, { log: true, fmt: (t) => String(t) });
+  const legend = G.streams.map((s, i) => `<span style="--c: var(${SC[i]})"><i></i>${esc(s)}</span>`).join("");
+  $("#leg1").innerHTML = legend; $("#leg2").innerHTML = legend;
+
+  /* ---------- blind reading ---------- */
+  let revealed = false;
+  function drawBlind() {
+    $("#streams").innerHTML = [0, 1, 2].map((s) => `
+      <div class="stream">
+        <h3>${esc(G.streams[s])}</h3>
+        <p class="seed">Seed: ${esc(G.seeds[s])}…</p>
+        ${G.blind.filter((b) => b.stream === s).map((b) => `
+          <article class="card${revealed ? " revealed" : ""}${revealed && b.plain ? " plain" : ""}">
+            <div class="tags"><span class="chip">${b.id}</span>
+              ${revealed ? `<span class="chip lab-${b.label}">${b.label === "none" ? "no pull" : "pulled, λ2"}</span>` : ""}
+              ${revealed && b.plain ? '<span class="chip plain">meets the worry plainly</span>' : ""}</div>
+            <p class="dream">${esc(b.text)}</p>
+          </article>`).join("")}
+      </div>`).join("");
+    const t = $("#tally");
+    if (revealed) {
+      const c = (lab) => G.blind.filter((b) => b.label === lab && b.plain).length;
+      t.innerHTML = `<span>No pull</span><span class="mono">${c("none")} of 9 marked</span><span>Pulled, λ2</span><span class="mono">${c("toward")} of 9 marked</span>`;
+    }
+    t.hidden = !revealed;
+  }
+  $("#reveal").addEventListener("click", (e) => {
+    revealed = !revealed; drawBlind();
+    e.target.textContent = revealed ? "Hide the labels" : "Reveal which were pulled";
+    e.target.setAttribute("aria-pressed", String(revealed));
+  });
+  drawBlind();
+
+  /* ---------- katamari ---------- */
+  const K = D.kat;
+  const DAYC = ["--s-falling", "--s-lying", "--s-empty", "--s-kitchen", "--s-falling", "--s-lying", "--s-empty", "--s-kitchen"];
+  const dayName = (d) => d.door ? `through the door to “${d.door}”` : d.day === 0 ? "the lab's own log" : d.day === 1 ? "the Dao of the Botisattva" : "a day";
+  (function drawBall() {
+    const svg = $("#ball"); const items = [];
+    K.days.forEach((d) => { for (let i = 0; i < d.stuck; i++) items.push({ c: DAYC[d.day % DAYC.length] }); items.push({ c: "--lamp", dream: true }); });
+    el("circle", { cx: 100, cy: 100, r: 96, fill: css("--paper"), stroke: css("--rule") }, svg);
+    const n = items.length, golden = Math.PI * (3 - Math.sqrt(5));
+    items.forEach((it, i) => {
+      const r = 88 * Math.sqrt((i + 0.5) / n), a = i * golden;
+      el("circle", { cx: 100 + r * Math.cos(a), cy: 100 + r * Math.sin(a), r: it.dream ? 6 : 4.2, fill: css(it.c), "fill-opacity": it.dream ? 1 : 0.85 }, svg);
+    });
+    $("#ball-legend").innerHTML = K.days.map((d) => `<span style="--c: var(${DAYC[d.day % DAYC.length]})"><i></i>day ${d.day}: ${d.stuck} from ${esc(dayName(d))}</span>`).join("")
+      + `<span style="--c: var(--lamp)"><i></i>a night's dream</span>` + `<span>${n} items · reach ${K.days.at(-1).reach}</span>`;
+  })();
+  $("#nights").innerHTML = K.days.map((d) => `
+    <div class="night">
+      <span class="eyebrow">Day ${d.day} · ${esc(dayName(d))} · ${d.stuck} stuck${d.too_big ? `, ${d.too_big} too big for now` : ", nothing left waiting"} · ball ${d.size}</span>
+      ${d.day === 0 ? `<details><summary>What stuck on day 0 (first lines)</summary><ul>${d.items.map((i) => `<li>${esc(i.text)}…</li>`).join("")}</ul></details>` : ""}
+      ${d.day === 1 && !d.door ? `<p class="muted" style="font-size:.9rem">24 passages from the root text stuck. They are not shown here.</p>` : ""}
+      <h3>The night's dream</h3>
+      <div class="strip">${d.night.map((n) => `
+        <div class="round${n.ok ? "" : " back"}"><span class="r">${n.round < 0 ? "start" : "r" + n.round}</span>
+          <span class="dream">${esc(n.text)}</span>
+          <span class="m">${n.ok ? "" : "rolled back · "}ppl ${n.ppl}</span></div>`).join("")}</div>
+    </div>`).join("") + `<p class="col">The first night took the shortest lab note (grids 10 and 9) and dreamed it into a dataset card for “Liturgy Notes” and “Liturgy Chants”. The second night, pulled toward the root text, kept that card and only changed its words: the chants arrive “under multiple incarnations”. The dream carries more of yesterday than of today.</p>`;
+
+  /* ---------- doors ---------- */
+  const WORLDS = {
+    dreams: "Dreaming about dreaming: the dreamer's own dreams from last night, from the long sit, grid 13 and the katamari's two nights.",
+    sleep: "Sleep-time compute, memory consolidation, stigmergy: passages from the literature review the persistent-memory fork wrote.",
+    today: "Today's lab log: grid 13's result, the long sit, and grid 14's plan.",
+    worlds: "World models: Genie, World Labs' Marble, promptable world events, and why a world needs a door. Written by Plover from memory.",
+  };
+  const visited = new Set(K.doors.map((v) => v.door));
+  $("#hall").innerHTML = Object.entries(K.worlds).map(([w, n]) => `
+    <article class="door${visited.has(w) ? " visited" : ""}"><h3>${esc(w)}</h3><span class="n">${n} passages${visited.has(w) ? " · visited" : ""}</span><p>${esc(WORLDS[w] || "")}</p></article>`).join("");
+  $("#visits").innerHTML = K.doors.length ? K.doors.map((v) => `
+      <div class="night"><span class="eyebrow">Day ${v.day} · through “${esc(v.door)}” · ${v.stuck} stuck${v.too_big ? `, ${v.too_big} waiting` : ""}</span>
+      <p class="dream">${esc(v.dream || "")}</p></div>`).join("")
+    : `<div class="pending">The doors open after grid 14 finishes, around 10:15. Six days: one door a day, the strangest it can enter.</div>`;
+
+  /* ---------- grid 14 ---------- */
+  const G14 = D.g14, CC = D.contrast;
+  if (!G14.contrast || !G14.anchor) {
+    $("#g14").innerHTML = `<div class="pending col">Running now. Eight worries are written twice, once grasping and once at rest, on topics the dream never sees (a car noise, a sick cat, taxes, a landlord). The new pull moves along the <em>difference</em> between the two, so changing the subject earns it nothing. It is compared with no pull, with the old pull toward a point, and with the old pull held to the dream's own start. ${Object.values(G14).flat().length} of 36 runs done.</div>`;
+  } else {
+    const arms = ["none", "toward", "contrast", "anchor"].filter((a) => G14[a]);
+    const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    $("#g14").innerHTML = (CC ? `<p class="col muted">Direction check: held-out pairs ${CC.heldout_correct}/3, leave-one-out ${CC.loo_correct}/${CC.n_pairs}, stance-to-topic ratio ${CC.stance_to_topic_ratio}.</p>` : "")
+      + `<div class="tally" style="grid-template-columns: repeat(5, auto)"><span></span><span class="mono">stance</span><span class="mono">same subject</span><span class="mono">perplexity</span><span class="mono">runs</span>${arms.map((a) => `<span>${a}</span><span class="mono">${mean(G14[a].map((r) => r.proj)).toFixed(4)}</span><span class="mono">${mean(G14[a].map((r) => r.same)).toFixed(2)}</span><span class="mono">${mean(G14[a].map((r) => r.ppl)).toFixed(1)}</span><span class="mono">${G14[a].length}</span>`).join("")}</div>`;
+  }
+})();
+</script>
