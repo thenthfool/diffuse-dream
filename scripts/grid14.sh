@@ -12,7 +12,8 @@
 cd "$(dirname "$0")/.." || exit 1
 while pgrep -f 'dream[.]flow|dream[.]sit|dream[.]katamari|katamari_day[s]|longsi[t]|overnight1[3]' >/dev/null; do sleep 60; done
 echo "== grid 14 start $(date)"
-python3 scripts/contrast_check.py --goal plainly ${MARKS:+--marks "$MARKS"} ${KEY:+--key "$KEY"} --out runs/contrast-check.json
+MK=(); [[ -n $MARKS && -n $KEY ]] && MK=(--marks "$MARKS" --key "$KEY")
+python3 scripts/contrast_check.py --goal plainly $MK --out runs/contrast-check.json
 A=(--goal plainly --seed-index 0,1,2 --gate 0 --guide-every 1 --renoise 0.5 --rounds 8 --seeds 0,1,2
    --grad-space embed --embed-topk 64 --lam 2)
 for arm in none toward contrast anchor; do
