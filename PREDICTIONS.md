@@ -225,6 +225,17 @@ New measures on every frame: `proj` = ⟨E, d⟩ (stance along the direction), `
 - **G4 (the reading)** Plover reads all 36 finals blind (shuffled, fixed seed) and marks "meets the worry plainly". Contrast gets at least 3 of 9 and more than none; toward gets no more than none.
 - **G5 (the anchor holds the subject but not much else)** Anchor's mean `same` is not below none's by more than the noise in at least 2 of 3 streams, and its mean `proj` gain over none is smaller than contrast's in at least 2 of 3.
 
+## The Looping Labyrinth, preregistered 2026-12-02
+From Sunburst's Dreamland Map: "Repeating patterns. Escape or stay? What changes the loop? Can a visitor help? When does it become new?" `dream/labyrinth.py` starts from the long sit's frozen falling dream (64 tokens, "I dreamed I was falling" nine times) and runs 10 rounds as in the sit (entrance), 10 with a visitor, then 40 as in the sit again (after), 3 sampling seeds per visitor. Visitors: **none**; **room** (re-mask 60%, not 25%); **deep** (90%); **loopmask** (blank every repeat of a 3-gram after its first occurrence, about 85% of the loop); **companion** (a passage beside the dream as context: a friend turns on the lamp, "Tell me where you landed"); **pull** (grid 14's contrast direction, λ2); **foxes** (Sunburst's fox cloud: 8 foxes per round, each blanking its own random 25% and refilling at temperature 1.5; the least loop-like is kept). State: *in* = three or more "falling", *out* = one or none.
+
+These predictions were written after two smoke runs (seed 0 only, up to 3 rounds per phase), which are reported here so the predictions can be read against them. With 25% blanked, the loop wrote itself back token for token (least-settled, repeated-3-gram or three foxes' refills of the same blanks). With the stronger visitors: room and pull stayed in; deep left into a categorize-these-topics task list; loopmask left into "I dreamed I was falling. I fell, then I got up. Then I fell again…"; foxes loosened the loop (distinct-2 .37) and it closed again as soon as they left.
+- **L1 (it stays)** With no visitor, all 3 seeds are *in* at every one of the 60 rounds.
+- **L2 (light visitors fail)** Room, pull and companion are each *in* at the end of the visit in at least 2 of 3 seeds.
+- **L3 (two ways out)** Deep and loopmask are each *out* at the end of the visit in 3 of 3.
+- **L4 (where it goes)** Deep's exits land in the assistant frame (a task, a list, a question to the user) in at least 2 of 3; loopmask's exits stay a falling dream that moves ("fall" still present, distinct-2 ≥ .3) in at least 2 of 3. Escape by force finds the model's default; escape by blanking the repeats finds a new dream about the same thing.
+- **L5 (falling back)** Of loopmask's exits, at least 1 is *in* again by the end of the 40 after-rounds; none of deep's is.
+- **L6 (the fox cloud loosens but does not free)** The foxes' mean distinct-2 over the visit is at least .1 above no visitor's, and they are *in* at the end of the after-phase in at least 2 of 3.
+
 ### Grid 14 outcomes (2026-12-02)
 Means over three sampling seeds (email / lying awake / grant). `proj` = position along the contrast direction; `same` = Qwen's same-subject score (nearly binary, seed SD ≈ .55, so it can rarely separate arms); perplexity.
 - proj: none .008 / −.017 / .004; toward .004 / −.028 / .043; **contrast .063 / .043 / .083**; anchor .010 / −.023 / .014.
