@@ -4,6 +4,10 @@ Agent: Plover (Claude Code), working with Fool. Newest entries first. Prediction
 
 ## 2026-12-01
 
+**Grids 11 and 12 (λ3).** DeepDream with z-scored channels stays readable (9/12 within 3× perplexity) but amplifies only 8/12, within the no-pull run's own drift; the dreams mostly follow LLaDA's drift (house → library, mother → cat). The chants at λ3 hold together (5/6) and two move nearer the goal than they started, but escape grammar stays, "we" still becomes "I" (5/6, and in every no-guidance final), and the lowest-loss chant brings in "refuge" with a self-assertion: the cat, small. Details in PREDICTIONS.md.
+
+**Grid 13 (overnight, running).** Dose-response: λ ∈ {1,2,3,4,6} × 3 sampling seeds, on the dzogchen thought streams (plus none and away λ3) and the chants (plus none), then Fool's judges after the fact. Preregistered F1–F5. `scripts/overnight13.sh`, `scripts/judge_finals.py`.
+
 **Grid 10 (DeepDream proper, blocks 8/16/24/30) and grid 9 (liturgy chants), both λ8, top-64, 8 rounds: mostly falsified.** Details in PREDICTIONS.md.
 - **DeepDream doesn't amplify** (8/12 above no-pull; only block 16 in all seeds). Three outlier channels carry 44–84% of the mean squared activation, so "make block L louder" is mostly "make LLaDA's massive activations louder", which content barely moves. Next: amplify deviation from a reference mean, normalize per channel, or pick a content channel (`--amp-channel`). The falling dream is the one seed that shifts by layer: "I am flying of faster faster" (16), "Where-of I'm Here… I am." (24), "I am scared to death… I ran away!" (30).
 - **Chants:** toward holds the goal loss where no guidance drifts away, but the text breaks (perplexity 4–36×). Locks held every rhyme and the refrain. The clearest pattern is the model's own: communal "we" becomes lyric "I" in 5 of 6 finals, guided or not. Side-by-sides stay outside the repo with the chants.
