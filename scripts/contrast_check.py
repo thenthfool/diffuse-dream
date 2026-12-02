@@ -43,6 +43,7 @@ def main(argv=None) -> int:
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
     tok = AutoTokenizer.from_pretrained(MODEL, trust_remote_code=True)
     model = AutoModel.from_pretrained(MODEL, trust_remote_code=True, dtype=torch.float16, low_cpu_mem_usage=True).to(dev).eval()
+    model.config.use_cache = False
     model.requires_grad_(False)
     core = model.model if hasattr(model, "model") else model
     wte = core.transformer.wte.weight.detach()

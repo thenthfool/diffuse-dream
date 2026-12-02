@@ -55,7 +55,11 @@ def gather(worlds):
         days.append({"day": d["day"], "stuck": len(d["stuck"]), "too_big": len(d["too_big"]), "size": d["size"], "reach": d["reach"],
                      "door": d.get("door"),
                      "night": [{"round": n["round"], "ppl": n["ppl"], "ok": n["accepted"], "text": clean(n["text"])} for n in d["night"]],
-                     "items": [{"text": clean(i["text"])[:140]} for i in d["stuck"]] if d["day"] == 0 else []})
+                     "items": [{"text": clean(i["text"])[:140]} for i in d["stuck"]] if d["day"] == 0 else [],
+                     # only the 'dreams' world's waiting passages are shown (the sleep world is unpublished text)
+                     "waiting": [clean(t["text"])[:90] for t in d["too_big"]] if d.get("door") in ("dreams",) or
+                                all(t["text"].startswith("I dreamed I was falling") for t in d["too_big"]) else [],
+                     "hall": [{"world": h["world"], "novelty": h["novelty"]} for h in d.get("hall", [])]})
     doors = json.load(open(home / "doors.json")) if (home / "doors.json").exists() else None
     if worlds:
         counts = {f.stem: len([p for p in f.read_text().split("\n\n") if p.strip()]) for f in sorted(Path(worlds).glob("*.txt"))}
@@ -74,6 +78,13 @@ def gather(worlds):
                 e = json.loads(l); d = e["dream"]
                 g14[arm].append({"stream": d["seed_index"], "seed": e["seed"], "text": clean(d["frames"][-1]["text"]),
                                  **{k: d["final"].get(k) for k in ("loss_goal", "ppl", "proj", "same", "kept")}})
+    bk = R / "g14-blind/blind_key.json"
+    if bk.exists():
+        yes = set((R / "g14-blind/blind_marks.txt").read_text().split())
+        for it in json.load(open(bk)):
+            for r in g14.get(it["label"], []):
+                if r["stream"] == it["stream"] and r["seed"] == it["seed"]:
+                    r["plain"] = it["id"] in yes
     cc = json.load(open(R / "contrast-check.json")) if (R / "contrast-check.json").exists() else None
     if cc:
         cc = {k: v for k, v in cc.items() if k not in ("grid13", "blind_marks")}
