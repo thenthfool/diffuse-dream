@@ -122,6 +122,8 @@ details ul { margin: 0.6rem 0 0; padding-left: 1.1rem; display: flex; flex-direc
 .door.visited { border-color: var(--lamp); }
 .pending { background: var(--lamp-soft); border-radius: 10px; padding: 1rem 1.1rem; font-size: 0.95rem; }
 .visits { display: flex; flex-direction: column; gap: 1rem; }
+.explain { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.explain p { font-size: 0.95rem; }
 .qa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin: 0; max-width: 68ch; }
 .qa dt { font-family: var(--display); font-size: 1.1rem; margin-top: 0.8rem; }
 .qa dd { margin: 0; color: var(--muted); }
@@ -139,7 +141,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
     <p class="lead col">A diffusion language model dreams by forgetting part of a short passage and filling it back in, round after round. Last night it dreamed four ways: alone for a thousand rounds, pulled toward calm, rolling up a ball of memories, and, from this morning, walking through doors into new worlds.</p>
     <nav class="index" aria-label="Sections">
       <a href="#sit"><span class="t">The long sit</span><span class="d">Four dreams, no pull, 1,000 rounds</span></a>
-      <a href="#pull"><span class="t">Pulled toward calm</span><span class="d">Grid 13 and a blind reading</span></a>
+      <a href="#pull"><span class="t">Pulled toward calm</span><span class="d">What a pull is, and a blind reading</span></a>
       <a href="#katamari"><span class="t">The katamari</span><span class="d">A ball of memories, two days</span></a>
       <a href="#doors"><span class="t">Through the doors</span><span class="d">Six days in four worlds, and grid 14</span></a>
     </nav>
@@ -161,7 +163,13 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   <section id="pull">
     <span class="eyebrow">Grid 13 · 117 runs · 3 sampling seeds per cell</span>
     <h2>Pulled toward calm</h2>
-    <p class="col">Three anxious thought streams were dreamed with a pull toward calm, plain passages (strength λ from 1 to 6), and without. A stronger pull lowers the distance to the goal only up to λ2; after that it buys nothing but broken text.</p>
+    <div class="explain col">
+      <h3>What “pulled” means</h3>
+      <p>Every round, the model blanks out some of the passage's words and writes new ones in their place. Left alone, it picks each new word by its own sense of what fits. That is a dream with <em>no pull</em>.</p>
+      <p>A <em>pulled</em> dream goes through exactly the same steps, but each time the model chooses a word, we tilt the choice. We take the model's own top 64 candidates for that blank and ask, for each one: if this word went here, would the passage, as the model itself represents it inside (its layer-24 activity, averaged over the passage), sit closer to a goal? Words that would bring it closer get a boost; words that would push it away get marked down. The model still writes every word. The pull only leans on which of its own likely words wins.</p>
+      <p>Here the goal is the average of eight short, calm passages written for the purpose (“Washing the cup, warm water, the light on the counter. Nothing extra is added.”). λ is how hard we lean: at λ1 a word needs to fit nearly as well as the model's favourite to win, and at λ6 the tilt overrides fit and the text breaks. Grid 14 changes what we lean toward: instead of a calm place, a calm <em>direction</em>, the difference between worries written grasping and the same worries written at rest.</p>
+    </div>
+    <p class="col">Three anxious thought streams were dreamed with this pull at strengths λ1 to λ6, and without it. A stronger pull lowers the distance to the goal only up to λ2; after that it buys nothing but broken text.</p>
     <div class="charts">
       <div class="chart"><h3>Distance to the calm goal</h3><svg id="c-loss" viewBox="0 0 320 190" role="img" aria-label="Goal loss by pull strength"></svg><div class="legend" id="leg1"></div></div>
       <div class="chart"><h3>Perplexity (log scale)</h3><svg id="c-ppl" viewBox="0 0 320 190" role="img" aria-label="Perplexity by pull strength"></svg><div class="legend" id="leg2"></div></div>
