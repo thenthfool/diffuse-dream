@@ -136,7 +136,6 @@ details ul { margin: 0.6rem 0 0; padding-left: 1.1rem; display: flex; flex-direc
 /* porch matrix + tide: the sits. These two sections break out of the reading column and use the window's width. */
 #porch, #tide { margin-inline: calc(50% - min(50vw - 24px, 1100px)); }
 .mx-block { display: flex; flex-direction: column; gap: 0.6rem; }
-.mx-block > h3 { color: var(--c); border-bottom: 2px solid var(--c); padding-bottom: 0.3rem; font-size: 1.3rem; }
 .mx-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.7rem; align-items: stretch; }
 @media (max-width: 1100px) { .mx-row { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } }
 .tile { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 0.6rem 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
@@ -289,7 +288,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
     <h2>The porch matrix</h2>
     <p class="col">Furrow's question: in the long sit, the two dreams that spoke to someone stayed alive and the two that spoke to no one froze or sank. Does something answering back keep a dream from collapsing? Four dreams, from their first words, 100 rounds each, two samples, five ways to sit: <b>alone</b>; <b>with a friend</b> who sits down nearby for the whole sit (“I'm here. Tell me what's happening.”); <b>blank the repeats</b> every round; <b>both</b>; and <b>foxes</b>, four guesses a round with a judge picking (variety for kitchen and falling, “you” and “we” for lying awake, new-and-remembered for empty).</p>
     <div class="explain col"><p><b>Read “blank the repeats” with care.</b> In the labyrinth the loop gave it dozens of repeats to blank. A dream that is not looping has only a few small ones (a doubled comma, a line break), so this arm blanked a handful of tokens, the model wrote the same ones back, and the dream stood still while still scoring high on variety. Tiles that stopped changing for 20 rounds or more are marked. A fixed version (blank the repeats, then the least-settled up to 25%) has not run yet.</p></div>
-    <div class="scrub"><button type="button" id="porch-play" aria-pressed="false">Play the sits</button><button type="button" class="mx-copy" data-name="porch">Copy summary for Discord</button><input type="range" id="porch-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="porch-rv">99</b></span></div>
+    <div class="scrub"><button type="button" id="porch-play" aria-pressed="false">Play the sits</button><span class="muted" style="font-size:.8rem">Copy for Discord:</span><button type="button" class="mx-lines" data-name="porch" title="A link and one line per sit">one line per sit</button><button type="button" class="mx-copy" data-name="porch" title="The whole matrix as a table">table</button><input type="range" id="porch-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="porch-rv">99</b></span></div>
     <p class="muted" style="font-size:.85rem">Each tile is one sit. The line is its variety (distinct-2) over the 100 rounds; the text is the dream at the chosen round, greyed when it is the same as the round before. Dashed tiles have not run yet.</p>
     <textarea id="porch-fallback" class="copyfall" readonly hidden aria-label="Text to copy"></textarea>
     <div id="porch-grid" class="stack"></div>
@@ -299,7 +298,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
     <span class="eyebrow" id="tide-eyebrow">queued after the porch matrix · idea by Furrow</span>
     <h2>The tide</h2>
     <p class="col">Furrow, from a Stobaeus fragment on a portion “greater than what was designed”: the share of the dream blanked each round is the portion. Too little and the dream calcifies; too much and it forgets itself. His rule: blank <b>more</b> when the dream is varied, <b>less</b> when it repeats. The labyrinth suggests that rule would hold a loop in place, so a second rule runs beside it: more room when the dream repeats, less when it forgets. Three ways, each from five starts (the four seeds, and the frozen falling loop itself), two samples, 100 rounds: <b>fixed</b> at 25%, <b>Furrow's rule</b>, and <b>the tide</b>.</p>
-    <div class="scrub"><button type="button" id="tide-play" aria-pressed="false">Play the sits</button><button type="button" class="mx-copy" data-name="tide">Copy summary for Discord</button><input type="range" id="tide-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="tide-rv">99</b></span></div>
+    <div class="scrub"><button type="button" id="tide-play" aria-pressed="false">Play the sits</button><span class="muted" style="font-size:.8rem">Copy for Discord:</span><button type="button" class="mx-lines" data-name="tide" title="A link and one line per sit">one line per sit</button><button type="button" class="mx-copy" data-name="tide" title="The whole matrix as a table">table</button><input type="range" id="tide-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="tide-rv">99</b></span></div>
     <p class="muted" style="font-size:.85rem">The line is variety; the amber line is the share blanked that round (5% to 90%).</p>
     <textarea id="tide-fallback" class="copyfall" readonly hidden aria-label="Text to copy"></textarea>
     <div id="tide-grid" class="stack"></div>
@@ -310,7 +309,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
       <div class="sv-title"><div><span class="eyebrow" id="sv-eb"></span><h3 id="sv-h"></h3></div><button type="button" id="sv-close">Close</button></div>
       <svg class="sv-chart" id="sv-chart" viewBox="0 0 1000 110" preserveAspectRatio="none" role="img" aria-label="Variety over the rounds; click to jump to a round"></svg>
       <div class="sv-stats" id="sv-stats"></div>
-      <div class="sv-controls"><button type="button" id="sv-key" aria-pressed="true">Turning points</button><button type="button" id="sv-all" aria-pressed="false">Every round</button><button type="button" id="sv-copy" title="Copies a Discord-sized summary (under 2,000 characters) with a link back to this dream">Copy for Discord</button><button type="button" id="sv-copy-all" title="Every turning point; may be longer than one Discord message">Copy all turning points</button><span class="muted" style="font-size:.8rem">Highlighted words are new since the dream above.</span></div>
+      <div class="sv-controls"><button type="button" id="sv-key" aria-pressed="true">Turning points</button><button type="button" id="sv-all" aria-pressed="false">Every round</button><span class="muted" style="font-size:.8rem;margin-left:.6rem">Copy for Discord:</span><button type="button" id="sv-copy-line" title="One line: seed | way | variety | loop? | you/we | the turn">one line</button><button type="button" id="sv-copy-book" title="Four lines: first fill, the round where it changed most, round 99, what moved">bookends + turn</button><button type="button" id="sv-copy" title="Turning points, under 2,000 characters, with a link back">turning points</button><button type="button" id="sv-copy-all" title="Every turning point; may be longer than one Discord message">all</button><span class="muted" style="font-size:.8rem">Highlighted words are new since the dream above.</span></div>
       <textarea id="sv-fallback" class="copyfall" readonly hidden aria-label="Text to copy"></textarea>
     </div>
     <div class="sv-body"><div class="sv-list" id="sv-list"></div></div>
@@ -554,6 +553,65 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
     copyText(t, b, $("#" + name + "-fallback"));
   }));
 
+  /* Furrow's formats: one line per sit; bookends + turn */
+  function analyze(name, key) {
+    const [, sk, a, s] = key.split("|"), S = SITS[name]; if (!S) return null;
+    const d = S.data[`${sk}|${a}|${s}`]; if (!d || !d.rows.length) return null;
+    const rows = d.rows, n = rows.length;
+    let longest = 0, cur = 0, changed = 0, turn = Math.min(1, n - 1), jump = -1;
+    for (let i = 1; i < n; i++) {
+      if (rows[i][0] === rows[i - 1][0]) { cur++; longest = Math.max(longest, cur); } else { cur = 0; changed++; }
+      const j = i > 1 ? jdist(rows[i][0], rows[i - 1][0]) : -1; if (j > jump) { jump = j; turn = i; }   // r0 (the first re-fill) is skipped: it always moves
+    }
+    const row = S.M.rows.find((r) => r.k === sk), col = S.M.cols.find((c) => c[0] === a);
+    const P = new Set(words(rows[turn - 1] ? rows[turn - 1][0] : "")), fresh = [...new Set(words(rows[turn][0]).filter((w) => !P.has(w)))];
+    const falls = (rows[n - 1][0].toLowerCase().match(/falling/g) || []).length;
+    const youwe = name === "porch" ? rows.reduce((x, q) => x + (q[2] || 0), 0) / n : null;
+    return { name, key, sk, a, s, d, rows, n, longest, changed, turn, fresh, falls, youwe, row, col };
+  }
+  const f2 = (v) => v.toFixed(2).replace(/^0/, "");
+  const lab = (i) => (i === 0 ? "first fill" : "r" + (i - 1));
+  function loopWord(z) { return z.falls >= 3 ? `yes (falling ×${z.falls})` : z.longest >= 20 ? `froze (${z.longest}r still)` : "no"; }
+  function snippet(z) {
+    const t = oneLine(z.rows[z.turn][0]), F = new Set(z.fresh);
+    const toks = t.split(/\s+/); let k = toks.findIndex((w) => words(w).some((x) => F.has(x))); if (k < 0) k = 0;
+    let out = toks.slice(Math.max(0, k - 3), k + 9).join(" "), more = k + 9 < toks.length;
+    if (out.length > 90) { out = out.slice(0, 90); more = true; }
+    return `${lab(z.turn)}: "${k > 3 ? "…" : ""}${dmd(out)}${more ? "…" : ""}"`;
+  }
+  function sitLine(z) {
+    const extra = z.name === "porch" ? `${z.youwe.toFixed(1)} you/we per round` : `blanked ${Math.round(z.rows.slice(1).reduce((x, q) => x + (q[2] || 0), 0) / (z.n - 1) * 100)}% avg`;
+    return `${z.row.n.toLowerCase()} | ${z.col[1].toLowerCase()} s${z.s} | ${f2(z.rows[0][1])}→${f2(z.rows[z.n - 1][1])} | loop: ${loopWord(z)} | ${extra} | ${snippet(z)}${z.d.done ? "" : " (running)"}`;
+  }
+  function sitBook(z) {
+    const q = (i) => `${lab(i)}: ${dmd(oneLine(z.rows[i][0]))}`;
+    return `**${z.row.n} · ${z.col[1]}** (${z.name === "porch" ? "porch matrix" : "the tide"}, sample ${z.s})\n` + "```\n" + [q(0), q(z.turn), q(z.n - 1)].map((t) => t.replace(/\\/g, "")).join("\n") +
+      `\ndelta: variety ${f2(z.rows[0][1])}→${f2(z.rows[z.n - 1][1])} · changed in ${z.changed}/${z.n - 1} · longest still ${z.longest} · loop: ${loopWord(z)}` +
+      (z.youwe != null ? ` · you/we ${z.youwe.toFixed(1)}/round` : "") + ` · new at ${lab(z.turn)}: ${z.fresh.slice(0, 8).join(", ")}\n` + "```\n" + `<${PUBLIC}#sit=${encodeURIComponent(z.key)}>`;
+  }
+  function seedLines(name, seeds) {
+    const S = SITS[name], out = [];
+    for (const r of S.M.rows) if (!seeds || seeds.includes(r.k)) for (const s of [0, 1]) for (const [a] of S.M.cols) {
+      const z = analyze(name, `${name}|${r.k}|${a}|${s}`); out.push(z ? sitLine(z) : `${r.n.toLowerCase()} | ${S.M.cols.find((c) => c[0] === a)[1].toLowerCase()} s${s} | not run yet`);
+    }
+    return out;
+  }
+  const HEAD = "seed | way | variety first→last | loop? | ";
+  $("#sv-copy-line").onclick = (e) => { const z = analyze(SV.name, SV.key); copyText(sitLine(z) + `\n<${PUBLIC}#sit=${encodeURIComponent(SV.key)}>`, e.currentTarget, $("#sv-fallback")); };
+  $("#sv-copy-book").onclick = (e) => copyText(sitBook(analyze(SV.name, SV.key)), e.currentTarget, $("#sv-fallback"));
+  document.querySelectorAll(".mx-lines").forEach((b) => b.addEventListener("click", () => {
+    const name = b.dataset.name, lines = seedLines(name);
+    const t = `**${name === "porch" ? "The porch matrix" : "The tide"}**, one line per sit · <${PUBLIC}#${name}>\n\`${HEAD}${name === "porch" ? "you/we" : "blanked"} | the biggest turn\`\n` + lines.join("\n");
+    copyText(t, b, $("#" + name + "-fallback"));
+    if (t.length > 2000) setTimeout(() => (b.textContent = `Copied · ${t.length.toLocaleString()} chars: Discord needs ${Math.ceil(t.length / 1950)} messages (or use the per-seed buttons)`), 50);
+  }));
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".mx-seed"); if (!b) return;
+    const name = b.dataset.name, row = SITS[name].M.rows.find((r) => r.k === b.dataset.seed);
+    const t = `**${row.n}** (${name === "porch" ? "porch matrix" : "the tide"}) · <${PUBLIC}#${name}>\n\`${HEAD}${name === "porch" ? "you/we" : "blanked"} | the biggest turn\`\n` + seedLines(name, [row.k]).join("\n");
+    copyText(t, b, $("#" + name + "-fallback"));
+  });
+
   /* ---------- the sits: porch matrix + tide ---------- */
   const SEEDROWS = [{ k: "kitchen", n: "Kitchen", c: "--s-kitchen" }, { k: "falling", n: "Falling", c: "--s-falling" },
     { k: "lying_awake", n: "Lying awake", c: "--s-lying" }, { k: "empty", n: "Empty", c: "--s-empty" }];
@@ -571,7 +629,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
     $("#" + name + "-eyebrow").textContent = (done >= M.total ? "finished" : done ? "running now" : $("#" + name + "-eyebrow").textContent.split(" · ")[0]) +
       ` · ${done} of ${M.total} sits` + (running ? ` · now: ${running[0].replaceAll("|", " · ").replace("_", " ")}, round ${running[1].rows.length - 2}` : "");
     grid.innerHTML = M.rows.map((r) => `
-      <div class="mx-block" style="--c: var(${r.c})"><h3>${r.n}</h3>
+      <div class="mx-block" style="--c: var(${r.c})"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem;border-bottom:2px solid var(--c);padding-bottom:.3rem"><h3 style="color:var(--c);font-size:1.3rem">${r.n}</h3><button type="button" class="mx-seed" data-name="${name}" data-seed="${r.k}" style="font-size:.75rem;padding:.25rem .6rem">copy ${r.n.toLowerCase()} for Discord</button></div>
         <div class="mx-row" style="--n:${M.cols.length}">${samples.map((s) => M.cols.map(([a, an]) => {
             const d = data[`${r.k}|${a}|${s}`];
             if (!d || !d.rows.length) return `<div class="tile wait"><b>${an}</b>sample ${s} · ${M.wait}</div>`;
