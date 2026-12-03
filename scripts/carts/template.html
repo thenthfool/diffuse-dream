@@ -40,6 +40,11 @@ iframe { width: 100%; aspect-ratio: 1; border: 0; border-radius: 6px; background
 .err { color: var(--s0); font: .8rem/1.4 ui-monospace, monospace; }
 pre { font: .74rem/1.45 ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; max-height: 420px; white-space: pre; }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
+.pad { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin: 8px 0 4px; user-select: none; -webkit-user-select: none; }
+.pad .dirs { display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 34px); gap: 4px; }
+.pad button { touch-action: none; padding: 0; font-size: 1rem; }
+.pad button.on { background: var(--fg); color: var(--card); }
+.pad .fire { width: 64px; height: 64px; border-radius: 50%; font-size: .85rem; }
 button { font: inherit; font-size: .85rem; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
 .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: .8rem; }
 .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; background: var(--c); vertical-align: -1px; }
@@ -48,6 +53,7 @@ a { color: inherit; }
 </head>
 <body>
 <header>
+  <p class="muted" style="margin:0 0 4px;font-size:.8rem"><a href="../index.html">diffuse-dream</a></p>
   <h1>Dreamed carts</h1>
   <p class="muted" style="max-width:68ch;margin:0">LLaDA dreams the code of tiny games. Each generation blanks part of a game's code and lets the model refill it, or swaps whole functions between two games, then lets the model smooth the seams. A headless judge keeps the carts that run, answer the buttons and don't freeze. Every game shares the same six functions (<code>init move step hit spawn draw</code>), so a function from one game means something in another. <span id="runinfo"></span></p>
   <div class="controls">
@@ -120,7 +126,12 @@ function select(id) {
   const p = document.getElementById("panel");
   p.innerHTML = `<h2>${esc(n.id)}</h2><div class="muted" style="font-size:.85rem">${esc(opText(n))}</div>
     <div style="margin:10px 0 4px"><iframe sandbox="allow-scripts" title="Play ${esc(n.id)}"></iframe></div>
-    <div class="muted" style="font-size:.78rem">Click the game, then ← → ↑ ↓ to move and space or Z to fire. <button type="button" id="restart">restart</button></div>
+    <div class="pad" id="pad">
+      <div class="dirs"><span></span><button type="button" data-b="2" aria-label="up">▲</button><span></span>
+        <button type="button" data-b="0" aria-label="left">◀</button><button type="button" data-b="3" aria-label="down">▼</button><button type="button" data-b="1" aria-label="right">▶</button></div>
+      <button type="button" class="fire" data-b="4">fire</button>
+    </div>
+    <div class="muted" style="font-size:.78rem">Hold the buttons, or use ← → ↑ ↓ and space or Z on the keyboard. <button type="button" id="restart">restart</button></div>
     <div class="genes">${D.genes.map((k) => `<div style="background:${geneColor(n.anc[k])}" title="closest seed: ${esc(n.anc[k][0])} (${n.anc[k][1]})">${k}<br>${n.anc[k][1] >= 0.5 ? esc(n.anc[k][0]) : "dreamed"}</div>`).join("")}</div>
     <div class="stats">${n.ok ? `runs · answers the buttons in ${Math.round(n.responds * 100)}% of frames · ${Math.round(n.alive * 100)}% distinct frames · longest still ${n.still} frames · ${n.playable ? "<b>plays</b>" : "not playable"}` : `<span class="err">broke${n.errframe >= 0 ? " at frame " + n.errframe : " before the first frame"}: ${esc(n.error || "")}</span>`}</div>
     <div class="stats">${n.parents.length ? "parents: " + n.parents.map((q) => `<a href="#${q}" data-go="${q}">${q}</a>`).join(", ") : ""}${kids.length ? " · children: " + kids.map((k) => `<a href="#${k.id}" data-go="${k.id}">${k.id}</a>${k.ok ? "" : "✕"}`).join(", ") : ""}</div>
@@ -129,8 +140,27 @@ function select(id) {
   p.querySelectorAll("[data-go]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); select(a.dataset.go); }));
   const play = () => { p.querySelector("iframe").srcdoc = player(n.src); };
   p.querySelector("#restart").onclick = play;
+  p.querySelectorAll("#pad [data-b]").forEach((b) => {
+    const i = +b.dataset.b;
+    const on = (e) => { e.preventDefault(); press(i, true); try { b.setPointerCapture(e.pointerId); } catch (_) {} };
+    const off = () => press(i, false);
+    b.addEventListener("pointerdown", on);
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => b.addEventListener(ev, off));
+  });
   play();
 }
+// Buttons and keys on this page reach the game by message, so the game need not have focus.
+const KEYMAP = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3, " ": 4, z: 4, x: 4, Z: 4, X: 4 };
+function press(i, down) {
+  const f = document.querySelector("#panel iframe");
+  if (f && f.contentWindow) f.contentWindow.postMessage({ cartBtn: i, down }, "*");
+  const b = document.querySelector(`#pad [data-b="${i}"]`);
+  if (b) b.classList.toggle("on", down);
+}
+const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+addEventListener("keydown", (e) => { if (SEL && e.key in KEYMAP && !typing(e) && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) press(KEYMAP[e.key], true); } });
+addEventListener("keyup", (e) => { if (e.key in KEYMAP) press(KEYMAP[e.key], false); });
+addEventListener("blur", () => [0, 1, 2, 3, 4].forEach((i) => press(i, false)));
 function player(src) {
   const pal = JSON.stringify(PAL);
   return `<!doctype html><html><body style="margin:0;background:#0b0b12;overflow:hidden"><canvas id="c" width="64" height="64" style="width:100vw;height:100vh;image-rendering:pixelated;display:block"></canvas>
@@ -140,6 +170,7 @@ const PAL=${pal}, KEYS={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3," ":4,z:4
 const m=Cart.makeConsole(7), cv=document.getElementById("c"), ctx=cv.getContext("2d"), img=ctx.createImageData(64,64);
 addEventListener("keydown",(e)=>{if(e.key in KEYS){m.buttons[KEYS[e.key]]=true;e.preventDefault();}});
 addEventListener("keyup",(e)=>{if(e.key in KEYS)m.buttons[KEYS[e.key]]=false;});
+addEventListener("message",(e)=>{const d=e.data;if(d&&typeof d.cartBtn==="number"&&d.cartBtn>=0&&d.cartBtn<5)m.buttons[d.cartBtn]=!!d.down;});
 let cart, f=0;
 try { cart = Cart.compile(${JSON.stringify(src).replace(/<\//g, "<\\/")}, m.api); } catch (err) { document.getElementById("e").textContent = "does not compile: " + err.message; }
 let last=0;
@@ -152,7 +183,7 @@ requestAnimationFrame(tick);
 }
 document.getElementById("showdead").onchange = draw;
 document.getElementById("legend").innerHTML = D.seeds.map((s, i) => `<span style="--c:var(--s${i % 5})">${esc(s)}</span>`).join("") + `<span style="--c:var(--dream)">dreamed (no seed close)</span>`;
-document.getElementById("runinfo").textContent = `Run ${D.run}: ${D.nodes.length} carts, ${D.nodes.filter((n) => n.playable).length} playable.`;
+document.getElementById("runinfo").textContent = `Run ${D.run}: ${D.nodes.length} carts, ${D.nodes.filter((n) => n.playable).length} playable.` + (D.note ? " " + D.note : "");
 draw();
 </script>
 </body>

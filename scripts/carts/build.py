@@ -53,6 +53,7 @@ def main(argv=None):
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--runs-dir", default=str(ROOT / "runs"))
     ap.add_argument("--out", default=str(ROOT / "docs" / "carts"))
+    ap.add_argument("--note", default="", help="a sentence shown under the intro")
     a = ap.parse_args(argv)
     run = Path(a.runs_dir) / a.run_id
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -77,7 +78,7 @@ def main(argv=None):
             "thumbs": rep.get("thumbs", []), "src": src[r["id"]], "anc": anc,
             "diff": word_diff(before(r, src), src[r["id"]]) if par and par[0] in src else html.escape(src[r["id"]]),
         })
-    data = {"run": a.run_id, "seeds": seeds, "genes": GENES, "nodes": nodes}
+    data = {"run": a.run_id, "note": a.note, "seeds": seeds, "genes": GENES, "nodes": nodes}
     tpl = (ROOT / "scripts" / "carts" / "template.html").read_text()
     (out / "index.html").write_text(tpl.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
     shutil.copy(ROOT / "carts" / "console.js", out / "console.js")
