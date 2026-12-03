@@ -88,7 +88,23 @@ def gather(worlds):
     cc = json.load(open(R / "contrast-check.json")) if (R / "contrast-check.json").exists() else None
     if cc:
         cc = {k: v for k, v in cc.items() if k not in ("grid13", "blind_marks")}
-    return sit, {"g13": g13, "kat": kat, "g14": g14, "contrast": cc}
+    lab = None
+    lp = R / "labyrinth-1/labyrinth.jsonl"
+    if lp.exists():
+        rows = [json.loads(l) for l in open(lp)]
+        fin = {(r["arm"], r["seed"]) for r in rows if r.get("final")}
+        trials = []
+        for arm, seed in sorted(fin, key=lambda k: (k[1], k[0])):
+            t = [r for r in rows if r.get("arm") == arm and r.get("seed") == seed and "text" in r]
+            ve = [r for r in t if r["phase"] == "visit"][-1]
+            trials.append({"arm": arm, "seed": seed, "falling": [r["falling"] for r in t],
+                           "visit": {"state": ve["state"], "text": clean(ve["text"])},
+                           "after": {"state": t[-1]["state"], "text": clean(t[-1]["text"])}})
+        feat = [r for r in rows if r.get("arm") == "loopmask" and r.get("seed") == 0 and "text" in r]
+        frames = [{"round": r["round"], "phase": r["phase"], "state": r["state"], "text": clean(r["text"])}
+                  for r in feat if r["round"] in (9, 10, 11, 13, 20, 30, 59)]
+        lab = {"trials": trials, "featured": frames, "of": 21}
+    return sit, {"g13": g13, "kat": kat, "g14": g14, "contrast": cc, "lab": lab}
 
 
 def main():

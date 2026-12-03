@@ -118,6 +118,15 @@ details ul { margin: 0.6rem 0 0; padding-left: 1.1rem; display: flex; flex-direc
 .visits { display: flex; flex-direction: column; gap: 1rem; }
 .explain { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.6rem; }
 .explain p { font-size: 0.95rem; }
+.feature { background: var(--paper); border: 1px solid var(--lamp); border-radius: 12px; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.feature h3 { font-size: 1.6rem; }
+.state { font-family: var(--mono); font-size: 0.7rem; border-radius: 99px; padding: 0.05rem 0.5rem; border: 1px solid var(--rule); color: var(--muted); }
+.state.out { color: var(--yes); border-color: var(--yes); }
+.state.in { color: var(--s-lying); border-color: var(--s-lying); }
+.visitors { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.visitor { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.visitor svg { width: 100%; height: 34px; display: block; }
+.visitor .dream { font-size: 0.88rem; }
 .qa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin: 0; max-width: 68ch; }
 .qa dt { font-family: var(--display); font-size: 1.1rem; margin-top: 0.8rem; }
 .qa dd { margin: 0; color: var(--muted); }
@@ -134,6 +143,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
       <a href="#sit"><span class="t">The long sit</span><span class="d">Four dreams, no pull, 1,000 rounds</span></a>
       <a href="#pull"><span class="t">Pulled toward calm</span><span class="d">What a pull is, and a blind reading</span></a>
       <a href="#katamari"><span class="t">The katamari</span><span class="d">A ball of memories, two days</span></a>
+      <a href="#labyrinth"><span class="t">The Looping Labyrinth</span><span class="d">Can a visitor help a dream out of its loop?</span></a>
       <a href="#doors"><span class="t">Through the doors</span><span class="d">Six days in four worlds, and grid 14</span></a>
     </nav>
   </header>
@@ -196,6 +206,22 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
     <div id="visits" class="visits"></div>
     <h3>Grid 14: a pull that cannot leave the worry</h3>
     <div id="g14"></div>
+  </section>
+
+  <section id="labyrinth">
+    <span class="eyebrow">running now · from Sunburst's Dreamland Map</span>
+    <h2>The Looping Labyrinth</h2>
+    <p class="col">“Repeating patterns. Escape or stay? What changes the loop? Can a visitor help?” The long sit's falling dream froze into one sentence said nine times. It froze because each round re-imagines only the words the model is least sure of, and a loop is the thing it is most sure of. Each trial starts from that loop: ten ordinary rounds, ten with a visitor, then forty more with the visitor gone.</p>
+    <article class="feature" id="pulled-up">
+      <span class="eyebrow">One dream, round by round · visitor: blank the repeats, keep the first “I dreamed I was falling.”</span>
+      <h3>Someone pulled me up</h3>
+      <div class="strip" id="feat"></div>
+      <p class="col">The loop breaks the moment its repeats are blanked, and what grows back has someone else in it: “They pulled me up.” One round later the model starts reading its own dream, in the helpful voice it was trained in: “What could this mean?” Forty rounds after the visitor has gone, the rescuer is still there and the loop has not come back.</p>
+    </article>
+    <h3>Every visitor so far</h3>
+    <p class="col muted" id="lab-status"></p>
+    <div class="visitors" id="visitors"></div>
+    <div class="pending col">Next, overnight: <b>the porch matrix</b>, designed by Furrow. Does a companion who is simply present, from the first round to the last, keep a dream from collapsing? Four dreams × alone / with a friend / blanking repeats / both / judged foxes. In the long sit, the two dreams that spoke to someone (“you”) stayed alive, and the two that spoke to no one froze or sank.</div>
   </section>
 
   <section id="questions">
@@ -390,6 +416,29 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
       return `<span class="mono">day ${v.day}</span><span>through <b>${esc(v.door)}</b>, ${v.stuck} stuck</span><span class="muted mono" style="font-size:.75rem">${esc(look)}</span>`;
     }).join("") + `</div><p class="col">The numbers are how strange each world looked from the ball that morning. The strangest world to it was its own dreams. It never chose today's lab log, the world it already resembled.</p>`
     : `<div class="pending">The doors open after grid 14 finishes, around 10:15. Six days: one door a day, the strangest it can enter.</div>`;
+
+  /* ---------- labyrinth ---------- */
+  const LAB = D.lab;
+  if (LAB) {
+    const NAMES = { none: "No visitor", room: "More room (60% blanked)", deep: "Deep (90% blanked)", loopmask: "Blank the repeats",
+      companion: "A friend at the bedside", pull: "Pulled toward calm", foxes: "The fox cloud (8 foxes a round)" };
+    const phase = (p) => ({ entrance: "before the visit", visit: "visit", after: "after" }[p]);
+    $("#feat").innerHTML = LAB.featured.map((f) => `
+      <div class="round"><span class="r">r${f.round}</span><span class="dream">${esc(f.text)}</span>
+        <span class="m"><span class="state ${f.state}">${f.state}</span> ${phase(f.phase)}</span></div>`).join("");
+    const seeds = new Set(LAB.trials.map((t) => t.seed));
+    $("#lab-status").textContent = `${LAB.trials.length} of ${LAB.of} trials finished (${[...seeds].length === 1 ? "seed 0 only" : seeds.size + " seeds"}). “in” means the dream says “falling” three or more times; “out” means once or not at all. The line is how often it says “falling” each round; the shaded band is the visit.`;
+    $("#visitors").innerHTML = LAB.trials.map((t, i) => `
+      <article class="visitor"><div class="name" style="display:flex;justify-content:space-between;gap:.5rem"><h3 style="font-size:1rem">${esc(NAMES[t.arm] || t.arm)}</h3><span class="mono muted" style="font-size:.7rem">seed ${t.seed}</span></div>
+        <svg id="lv-${i}" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="tags" style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"><span class="state ${t.visit.state}">${t.visit.state} after the visit</span><span class="state ${t.after.state}">${t.after.state} 40 rounds later</span></div>
+        <p class="dream">${esc(t.after.text.slice(0, 220))}${t.after.text.length > 220 ? "…" : ""}</p></article>`).join("");
+    LAB.trials.forEach((t, i) => {
+      const svg = $("#lv-" + i), n = t.falling.length, x = (j) => (j / (n - 1)) * 200, y = (v) => 32 - Math.min(v, 10) / 10 * 30;
+      el("rect", { x: x(10), y: 0, width: x(20) - x(10), height: 34, fill: css("--lamp"), "fill-opacity": "0.15" }, svg);
+      el("path", { d: t.falling.map((v, j) => (j ? "L" : "M") + x(j).toFixed(1) + " " + y(v).toFixed(1)).join(""), fill: "none", stroke: css("--s-lying"), "stroke-width": "1.4", "vector-effect": "non-scaling-stroke" }, svg);
+    });
+  }
 
   /* ---------- grid 14 ---------- */
   const G14 = D.g14, CC = D.contrast;
