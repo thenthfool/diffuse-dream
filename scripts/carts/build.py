@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 import sys
 sys.path.insert(0, str(ROOT))
-from dream.carts import GENES, split_genes  # noqa: E402
+from dream.carts import GENES, join_genes, merge_heads, split_genes  # noqa: E402
 
 
 def word_diff(a, b):
@@ -34,6 +34,18 @@ def word_diff(a, b):
         else:
             out.append(seg)
     return "".join(out)
+
+
+def before(r, src):
+    """What the model was handed: the parent, or for a cross the splice of the two parents' functions."""
+    par = r["parents"]
+    if r["op"] == "cross" and len(par) == 2 and r.get("take"):
+        ga, gb = split_genes(src[par[0]]), split_genes(src[par[1]])
+        child = {"head": merge_heads(ga["head"], gb["head"])}
+        for k, c in zip(GENES, r["take"]):
+            child[k] = (ga if c == "a" else gb).get(k) or (gb if c == "a" else ga).get(k, "")
+        return join_genes(child)
+    return src[par[0]]
 
 
 def main(argv=None):
@@ -63,7 +75,7 @@ def main(argv=None):
             "gene": r.get("gene"), "scale": r.get("scale"), "take": r.get("take"),
             "alive": r.get("alive"), "still": r.get("still"), "responds": r.get("responds"),
             "thumbs": rep.get("thumbs", []), "src": src[r["id"]], "anc": anc,
-            "diff": word_diff(src[par[0]], src[r["id"]]) if par and par[0] in src else html.escape(src[r["id"]]),
+            "diff": word_diff(before(r, src), src[r["id"]]) if par and par[0] in src else html.escape(src[r["id"]]),
         })
     data = {"run": a.run_id, "seeds": seeds, "genes": GENES, "nodes": nodes}
     tpl = (ROOT / "scripts" / "carts" / "template.html").read_text()

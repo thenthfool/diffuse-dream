@@ -269,6 +269,8 @@ def main(argv=None) -> int:
                 pb = rng.choices([i for i in ids_ if i != pa], [w for i, w in zip(ids_, weights) if i != pa])[0]
                 ga, gb = split_genes(src), split_genes(archive[pb]["src"])
                 take = {k: rng.choice("ab") for k in GENES}
+                if len(set(take.values())) == 1:          # a real cross takes at least one function from each
+                    take[rng.choice(GENES)] = "b" if take["init"] == "a" else "a"
                 child = {"head": merge_heads(ga["head"], gb["head"])}
                 for k in GENES:
                     child[k] = (ga if take[k] == "a" else gb).get(k) or (gb if take[k] == "a" else ga).get(k, "")

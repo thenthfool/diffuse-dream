@@ -124,7 +124,7 @@ function select(id) {
     <div class="genes">${D.genes.map((k) => `<div style="background:${geneColor(n.anc[k])}" title="closest seed: ${esc(n.anc[k][0])} (${n.anc[k][1]})">${k}<br>${n.anc[k][1] >= 0.5 ? esc(n.anc[k][0]) : "dreamed"}</div>`).join("")}</div>
     <div class="stats">${n.ok ? `runs · answers the buttons in ${Math.round(n.responds * 100)}% of frames · ${Math.round(n.alive * 100)}% distinct frames · longest still ${n.still} frames · ${n.playable ? "<b>plays</b>" : "not playable"}` : `<span class="err">broke${n.errframe >= 0 ? " at frame " + n.errframe : " before the first frame"}: ${esc(n.error || "")}</span>`}</div>
     <div class="stats">${n.parents.length ? "parents: " + n.parents.map((q) => `<a href="#${q}" data-go="${q}">${q}</a>`).join(", ") : ""}${kids.length ? " · children: " + kids.map((k) => `<a href="#${k.id}" data-go="${k.id}">${k.id}</a>${k.ok ? "" : "✕"}`).join(", ") : ""}</div>
-    <p class="muted" style="font-size:.8rem;margin:10px 0 2px">${n.parents.length ? "The code. Marked words are new since the first parent." : "The code."}</p>
+    <p class="muted" style="font-size:.8rem;margin:10px 0 2px">${n.parents.length ? "The code. Marked words are the ones the model wrote." : "The code."}</p>
     <pre>${n.diff}</pre>`;
   p.querySelectorAll("[data-go]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); select(a.dataset.go); }));
   const play = () => { p.querySelector("iframe").srcdoc = player(n.src); };
