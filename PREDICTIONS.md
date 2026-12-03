@@ -260,6 +260,15 @@ These predictions were written after two smoke runs (seed 0 only, up to 3 rounds
 - **L5 (falling back)** Of loopmask's exits, at least 1 is *in* again by the end of the 40 after-rounds; none of deep's is.
 - **L6 (the fox cloud loosens but does not free)** The foxes' mean distinct-2 over the visit is at least .1 above no visitor's, and they are *in* at the end of the after-phase in at least 2 of 3.
 
+### Looping Labyrinth outcomes (2026-12-02)
+All 21 trials (7 visitors × 3 seeds, 60 rounds each). Four of six held; the two that failed failed in the dream's favour: blanking the repeats did not quite get out during the visit, but nothing it freed fell back in.
+- **L1 holds.** No visitor: *in* at all 60 rounds in 3 of 3.
+- **L2 holds.** Room, pull and companion are *in* at the end of the visit in 3 of 3 each, and still *in* at the end. The friend at the bedside and the calm pull changed a word or two ("They dreamed I was falling", "What was it about?") and the loop closed over it.
+- **L3 half.** Deep is *out* at the end of the visit in 3 of 3. Loopmask is at the *edge* (two "falling") in 3 of 3, not *out*: the first "I dreamed I was falling." is kept by design, and the new text often says "falling" once more.
+- **L4 holds.** Deep's exits: a second-person scene ("You are walking down the street…"), a numbered list ("1. I am a B."), and the assistant ("I'm here to help you, but my knowledge cutoff…"): 2 of 3 are the assistant frame by the stated test, and the third is a writing prompt. Loopmask's dreams all still fall and move at round 59 (distinct-2 .90, .44, .87): "someone pulled me up", "I fell over and over… I fell on my face", "I was trying to catch myself, but I kept falling".
+- **L5 falsified (first half).** None of loopmask's exits went back *in* during the 40 after-rounds (2 *out*, 1 at the *edge*); none of deep's did either. Once the repeats were blanked, the new dream was as settled as the loop had been, and the sit kept it.
+- **L6 holds.** The foxes' mean distinct-2 over the visit was .70, .56, .65 against no visitor's .21, .17, .17; they were *in* again at the end in 2 of 3 (an apple falling; Bob falling into the river). In the third the dream left falling for good, into a broken mix of languages.
+
 ### Grid 14 outcomes (2026-12-02)
 Means over three sampling seeds (email / lying awake / grant). `proj` = position along the contrast direction; `same` = Qwen's same-subject score (nearly binary, seed SD ≈ .55, so it can rarely separate arms); perplexity.
 - proj: none .008 / −.017 / .004; toward .004 / −.028 / .043; **contrast .063 / .043 / .083**; anchor .010 / −.023 / .014.

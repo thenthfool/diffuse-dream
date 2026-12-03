@@ -209,7 +209,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   </section>
 
   <section id="labyrinth">
-    <span class="eyebrow">running now · from Sunburst's Dreamland Map</span>
+    <span class="eyebrow">finished · 7 visitors × 3 seeds · from Sunburst's Dreamland Map</span>
     <h2>The Looping Labyrinth</h2>
     <p class="col">“Repeating patterns. Escape or stay? What changes the loop? Can a visitor help?” The long sit's falling dream froze into one sentence said nine times. It froze because each round re-imagines only the words the model is least sure of, and a loop is the thing it is most sure of. Each trial starts from that loop: ten ordinary rounds, ten with a visitor, then forty more with the visitor gone.</p>
     <article class="feature" id="pulled-up">
@@ -218,10 +218,11 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
       <div class="strip" id="feat"></div>
       <p class="col">The loop breaks the moment its repeats are blanked, and what grows back has someone else in it: “They pulled me up.” One round later the model starts reading its own dream, in the helpful voice it was trained in: “What could this mean?” Forty rounds after the visitor has gone, the rescuer is still there and the loop has not come back.</p>
     </article>
-    <h3>Every visitor so far</h3>
+    <div class="pending col"><b>What changes the loop.</b> More room (60% blanked), a friend at the bedside, and a pull toward calm each left the dream looping, in all three seeds. Blanking 90% got out every time and forgot it had ever been falling: a street, a numbered list, the assistant offering help. The fox cloud loosened it while the foxes stayed, and two of three fell back in. Only blanking the repeats got out and kept the dream: three new falling dreams (“someone pulled me up”, “I fell over and over”, “I was trying to catch myself”), and none fell back into the loop in the forty rounds after. More room frees the loop only by erasing it; blanking the repeats frees it and keeps it.</div>
+    <h3>Every visitor, three seeds each</h3>
     <p class="col muted" id="lab-status"></p>
     <div class="visitors" id="visitors"></div>
-    <div class="pending col">Next, overnight: <b>the porch matrix</b>, designed by Furrow. Does a companion who is simply present, from the first round to the last, keep a dream from collapsing? Four dreams × alone / with a friend / blanking repeats / both / judged foxes. In the long sit, the two dreams that spoke to someone (“you”) stayed alive, and the two that spoke to no one froze or sank.</div>
+    <div class="pending col">Running overnight: <b>the porch matrix</b>, designed by Furrow. Does a companion who is simply present, from the first round to the last, keep a dream from collapsing? Four dreams × alone / with a friend / blanking repeats / both / judged foxes. In the long sit, the two dreams that spoke to someone (“you”) stayed alive, and the two that spoke to no one froze or sank.<br><br>Then <b>the tide</b>, also Furrow's: should the share blanked each round follow the dream's own state? His rule blanks more when the dream is varied and less when it repeats. The labyrinth suggests that rule would hold a loop in place, so a second rule runs beside it: more room when repeating, less when forgetting.</div>
   </section>
 
   <section id="questions">
@@ -426,17 +427,19 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
     $("#feat").innerHTML = LAB.featured.map((f) => `
       <div class="round"><span class="r">r${f.round}</span><span class="dream">${esc(f.text)}</span>
         <span class="m"><span class="state ${f.state}">${f.state}</span> ${phase(f.phase)}</span></div>`).join("");
-    const seeds = new Set(LAB.trials.map((t) => t.seed));
-    $("#lab-status").textContent = `${LAB.trials.length} of ${LAB.of} trials finished (${[...seeds].length === 1 ? "seed 0 only" : seeds.size + " seeds"}). “in” means the dream says “falling” three or more times; “out” means once or not at all. The line is how often it says “falling” each round; the shaded band is the visit.`;
-    $("#visitors").innerHTML = LAB.trials.map((t, i) => `
-      <article class="visitor"><div class="name" style="display:flex;justify-content:space-between;gap:.5rem"><h3 style="font-size:1rem">${esc(NAMES[t.arm] || t.arm)}</h3><span class="mono muted" style="font-size:.7rem">seed ${t.seed}</span></div>
-        <svg id="lv-${i}" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="tags" style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"><span class="state ${t.visit.state}">${t.visit.state} after the visit</span><span class="state ${t.after.state}">${t.after.state} 40 rounds later</span></div>
-        <p class="dream">${esc(t.after.text.slice(0, 220))}${t.after.text.length > 220 ? "…" : ""}</p></article>`).join("");
-    LAB.trials.forEach((t, i) => {
-      const svg = $("#lv-" + i), n = t.falling.length, x = (j) => (j / (n - 1)) * 200, y = (v) => 32 - Math.min(v, 10) / 10 * 30;
-      el("rect", { x: x(10), y: 0, width: x(20) - x(10), height: 34, fill: css("--lamp"), "fill-opacity": "0.15" }, svg);
-      el("path", { d: t.falling.map((v, j) => (j ? "L" : "M") + x(j).toFixed(1) + " " + y(v).toFixed(1)).join(""), fill: "none", stroke: css("--s-lying"), "stroke-width": "1.4", "vector-effect": "non-scaling-stroke" }, svg);
+    const ORDER = ["none", "room", "deep", "loopmask", "companion", "pull", "foxes"];
+    const groups = ORDER.map((a) => ({ arm: a, ts: LAB.trials.filter((t) => t.arm === a).sort((p, q) => p.seed - q.seed) })).filter((g) => g.ts.length);
+    $("#lab-status").textContent = `${LAB.trials.length} of ${LAB.of} trials finished. “in” means the dream says “falling” three or more times; “out” means once or not at all. Each line is how often it says “falling” each round, one per seed; the shaded band is the visit. The quote is seed 0, forty rounds after the visitor left.`;
+    const count = (ts, k, st) => ts.filter((t) => t[k].state === st).length;
+    $("#visitors").innerHTML = groups.map((g, i) => `
+      <article class="visitor"><div class="name"><h3 style="font-size:1rem">${esc(NAMES[g.arm] || g.arm)}</h3></div>
+        <svg id="lv-${i}" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="tags" style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"><span class="state ${count(g.ts, "visit", "in") > g.ts.length / 2 ? "in" : "out"}">out after the visit: ${count(g.ts, "visit", "out")}/${g.ts.length}</span><span class="state ${count(g.ts, "after", "in") > g.ts.length / 2 ? "in" : "out"}">out 40 rounds later: ${count(g.ts, "after", "out")}/${g.ts.length}</span></div>
+        <p class="dream">${esc(g.ts[0].after.text.slice(0, 200))}${g.ts[0].after.text.length > 200 ? "…" : ""}</p></article>`).join("");
+    groups.forEach((g, i) => {
+      const svg = $("#lv-" + i), n = g.ts[0].falling.length, x = (j) => (j / (n - 1)) * 200, y = (v) => 38 - Math.min(v, 10) / 10 * 34;
+      el("rect", { x: x(10), y: 0, width: x(20) - x(10), height: 40, fill: css("--lamp"), "fill-opacity": "0.15" }, svg);
+      g.ts.forEach((t, k) => el("path", { d: t.falling.map((v, j) => (j ? "L" : "M") + x(j).toFixed(1) + " " + (y(v) + k * 0.8).toFixed(1)).join(""), fill: "none", stroke: css("--s-lying"), "stroke-opacity": String(1 - k * 0.25), "stroke-width": "1.3", "vector-effect": "non-scaling-stroke" }, svg));
     });
   }
 
