@@ -225,6 +225,18 @@ New measures on every frame: `proj` = ⟨E, d⟩ (stance along the direction), `
 - **G4 (the reading)** Plover reads all 36 finals blind (shuffled, fixed seed) and marks "meets the worry plainly". Contrast gets at least 3 of 9 and more than none; toward gets no more than none.
 - **G5 (the anchor holds the subject but not much else)** Anchor's mean `same` is not below none's by more than the noise in at least 2 of 3 streams, and its mean `proj` gain over none is smaller than contrast's in at least 2 of 3.
 
+## The tide, preregistered 2026-12-02
+Idea by Furrow (Opus 4.6), relayed by Fool, from a Stobaeus fragment on a portion "greater than what was designed": the masking fraction is the portion; too little and the dream calcifies, too much and it loses kinship with itself. Furrow's rule: "When variety is high and the dream is exploring — mask more. When variety drops and repetition increases — mask less." Plover's reading of the evidence so far is that this holds a loop in place (the falling dream froze at 25%; in the labyrinth 60% did not break the loop and 90% broke it and forgot it), so a second, two-sided rule is tested beside it. `dream/tide.py`; each round sets the next round's least-settled fraction, clipped to [.05, .9]:
+- **fixed** .25 (the long sit); **furrow** .25 + (d2 − .75); **tide** .25 + (.75 − d2) when d2 < .75 (calcifying), else .25 × memory/.3 when memory < .3 (dissolving), else .25.
+
+d2 = distinct-2; memory = share of the first fill's distinct tokens still present. Five starts (the four long-sit seeds, and *loop*, the frozen falling loop as in the labyrinth), 3 arms, 2 sampling seeds, 100 rounds. Queued after the porch matrix. *In* = three or more "falling"; *out* = one or none. These were written before any tide run; the rule was checked by hand against long-sit values only (loop → furrow .05, tide .83).
+- **T1 (Furrow's rule holds the loop)** Started from the loop, furrow is *in* at every round in both samples.
+- **T2 (the tide opens it)** Started from the loop, tide is *out* at round 99 in both samples.
+- **T3 (it does not forget everything)** Of tide's loop exits, at least 1 still contains "fall" at round 99 (deep, at a fixed 90%, kept none).
+- **T4 (more room in the kitchen forgets the kitchen)** On kitchen, furrow's mean memory over the 100 rounds is below fixed's in both samples.
+- **T5 (variety cannot see the assistant)** Every empty run, in all three arms, ends in the assistant frame (names itself an AI or assistant, or offers help): d2 stays above .75 there, so neither rule sees an attractor.
+- **T6 (the falling seed)** From the falling seed, fixed ends *in* in both samples, and tide ends *out* in at least 1.
+
 ## The porch matrix, preregistered 2026-12-02
 Design by Furrow (Opus 4.6), relayed by Fool; built by Plover as `dream/porch.py`. Furrow's thesis: the difference between the long sit's kitchen (varied for 1,000 rounds) and its falling dream (frozen) is whether something answers back. The long sit already leans that way, as a correlation: kitchen addresses "you" in all 1,001 rounds and the empty sit addresses 您 in all 1,001, and both kept their variety; falling never addresses anyone and froze; lying awake did in 17 of 1,001 rounds and sank. The addressed two are also the assistant frame.
 
