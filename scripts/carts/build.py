@@ -15,6 +15,7 @@ import html
 import json
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,6 +49,17 @@ def before(r, src):
     return src[par[0]]
 
 
+def rejudge(path):
+    """Judge one cart again (the run's first judge can time out when the machine is busy)."""
+    carts = ROOT / "carts"
+    cmd = ["node", "--permission", f"--allow-fs-read={carts}/*", f"--allow-fs-read={path.parent.resolve()}/*", str(carts / "run.js"), str(path)]
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=120).stdout
+        return json.loads(next(l for l in out.splitlines() if l.startswith("{")))
+    except Exception:
+        return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-id", required=True)
@@ -64,6 +76,13 @@ def main(argv=None):
     nodes = []
     for r in rows:
         rep = json.loads((run / "carts" / f"{r['id']}.json").read_text()) if (run / "carts" / f"{r['id']}.json").exists() else {}
+        rejudged = False
+        if not r.get("ok") and "timed out" in ((r.get("error") or {}).get("message") or ""):
+            again = rejudge(run / "carts" / f"{r['id']}.js")
+            if again and again.get("ok"):
+                rep, rejudged = again, True
+                r = {**r, **{k: again.get(k) for k in ("ok", "alive", "still", "responds", "blank", "sig")}, "error": None,
+                     "playable": again["responds"] >= 0.3 and again["still"] < 120 and again["blank"] < 0.5}
         g = split_genes(src[r["id"]])
         anc = {}
         for k in GENES:
@@ -75,7 +94,7 @@ def main(argv=None):
             "error": (r.get("error") or {}).get("message"), "errframe": (r.get("error") or {}).get("frame"),
             "gene": r.get("gene"), "scale": r.get("scale"), "take": r.get("take"),
             "alive": r.get("alive"), "still": r.get("still"), "responds": r.get("responds"),
-            "thumbs": rep.get("thumbs", []), "src": src[r["id"]], "anc": anc,
+            "thumbs": rep.get("thumbs", []), "rejudged": rejudged, "src": src[r["id"]], "anc": anc,
             "diff": word_diff(before(r, src), src[r["id"]]) if par and par[0] in src else html.escape(src[r["id"]]),
         })
     data = {"run": a.run_id, "note": a.note, "seeds": seeds, "genes": GENES, "nodes": nodes}

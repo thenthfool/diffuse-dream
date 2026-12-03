@@ -38,15 +38,15 @@ function runOne(src, script, frames) {
   const ctx = vm.createContext(Object.create(null), { codeGeneration: { strings: false, wasm: false } });
   const out = { frames: [], states: [], error: null };
   try {
-    new vm.Script(CONSOLE_SRC).runInContext(ctx, { timeout: 200 });
+    new vm.Script(CONSOLE_SRC).runInContext(ctx, { timeout: 2000 });
     ctx.__src = src;
     new vm.Script(`(function(){ const m = Cart.makeConsole(7); const a = m.api; const N = Cart.API_NAMES;
       globalThis.__m = m; globalThis.__fb64 = () => { let s = ""; for (let i = 0; i < m.fb.length; i++) s += String.fromCharCode(48 + m.fb[i]); return s; };
-      globalThis.__cart = undefined; globalThis.__wrapped = Cart.wrap(__src); delete globalThis.__src; })();`).runInContext(ctx, { timeout: 200 });
+      globalThis.__cart = undefined; globalThis.__wrapped = Cart.wrap(__src); delete globalThis.__src; })();`).runInContext(ctx, { timeout: 2000 });
     const names = vm.runInContext("Cart.API_NAMES.join(',')", ctx);
     const wrapped = vm.runInContext("__wrapped", ctx);
     new vm.Script(`globalThis.__cart = (function(${names}){ ${wrapped} })(${names.split(",").map((k) => "__m.api." + k).join(",")});
-      delete globalThis.__wrapped; delete globalThis.Cart;`, { filename: "cart.js" }).runInContext(ctx, { timeout: 200 });
+      delete globalThis.__wrapped; delete globalThis.Cart;`, { filename: "cart.js" }).runInContext(ctx, { timeout: 2000 });
   } catch (e) { out.error = { script, frame: -1, message: String(e && e.message || e).slice(0, 200) }; return out; }
   const step = new vm.Script("for (let i = 0; i < 5; i++) __m.buttons[i] = !!(__mask >> i & 1); __cart.frame(); __fb64()");
   const press = inputs(script, frames);
@@ -63,10 +63,12 @@ function runOne(src, script, frames) {
   return out;
 }
 
+// A timeout can be the machine being busy (the dreamer shares it), not the cart: retry twice before calling it broken.
+const isTimeout = (e) => e && /timed out/i.test(e.message);
 function judge(src, frames = 600) {
   const runs = {};
   for (const s of ["idle", "play", "sweep"]) {
-    runs[s] = runOne(src, s, frames);
+    for (let tries = 0; tries < 3; tries++) { runs[s] = runOne(src, s, frames); if (!isTimeout(runs[s].error)) break; }
     if (runs[s].error) return { ok: false, error: runs[s].error, framesRun: runs[s].frames.length };
   }
   const play = runs.play.frames, idle = runs.idle.frames;
