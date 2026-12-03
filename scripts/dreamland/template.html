@@ -143,6 +143,30 @@ details ul { margin: 0.6rem 0 0; padding-left: 1.1rem; display: flex; flex-direc
 .tag { font-family: var(--mono); font-size: 0.64rem; border-radius: 99px; padding: 0 0.45rem; border: 1px solid var(--rule); color: var(--muted); white-space: nowrap; }
 .tag.froze { color: var(--s-lying); border-color: var(--s-lying); }
 .tag.live { color: var(--lamp); border-color: var(--lamp); }
+.tile[data-key] { cursor: pointer; transition: border-color .15s; }
+.tile[data-key]:hover, .tile[data-key]:focus-visible { border-color: var(--lamp); outline: none; }
+.tile .open { font-family: var(--mono); font-size: 0.64rem; color: var(--lamp); }
+/* one dream's evolution */
+dialog.sitview { width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; padding: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--bg); color: var(--ink); }
+dialog.sitview::backdrop { background: rgb(0 0 0 / 0.55); }
+.sv-head { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 1rem 1.2rem 0.8rem; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 0.6rem; }
+.sv-title { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.sv-title h3 { font-size: 1.5rem; color: var(--c); }
+.sv-body { padding: 1rem 1.2rem 1.4rem; display: flex; flex-direction: column; gap: 1rem; }
+.sv-chart { width: 100%; height: 110px; display: block; cursor: pointer; }
+.sv-stats { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.sv-stats b { color: var(--ink); font-weight: 500; }
+.sv-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.sv-controls button[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp); }
+.sv-list { display: flex; flex-direction: column; gap: 0; }
+.sv-item { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1rem; padding: 0.7rem 0; border-bottom: 1px dashed var(--rule); }
+.sv-item .r { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); display: flex; flex-direction: column; gap: 0.2rem; }
+.sv-item .r b { color: var(--ink); font-size: 0.9rem; font-weight: 500; }
+.sv-item .dream { font-size: 0.95rem; }
+.sv-item mark { background: var(--lamp-soft); color: inherit; border-radius: 3px; padding: 0 0.1em; }
+.sv-still { font-family: var(--mono); font-size: 0.72rem; color: var(--s-lying); padding: 0.4rem 0 0.4rem 6.5rem; border-bottom: 1px dashed var(--rule); }
+.sv-item.hit { background: var(--lamp-soft); }
+@media (max-width: 600px) { .sv-item { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; } .sv-item .r { flex-direction: row; gap: 0.8rem; } .sv-still { padding-left: 0; } }
 /* range sliders: draw the track ourselves so it shows in every theme and host */
 input[type=range] { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; }
 input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--rule); }
@@ -269,6 +293,16 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
     <div id="tide-grid" class="stack"></div>
   </section>
 
+  <dialog class="sitview" id="sitview" aria-labelledby="sv-h">
+    <div class="sv-head">
+      <div class="sv-title"><div><span class="eyebrow" id="sv-eb"></span><h3 id="sv-h"></h3></div><button type="button" id="sv-close">Close</button></div>
+      <svg class="sv-chart" id="sv-chart" viewBox="0 0 1000 110" preserveAspectRatio="none" role="img" aria-label="Variety over the rounds; click to jump to a round"></svg>
+      <div class="sv-stats" id="sv-stats"></div>
+      <div class="sv-controls"><button type="button" id="sv-key" aria-pressed="true">Turning points</button><button type="button" id="sv-all" aria-pressed="false">Every round</button><span class="muted" style="font-size:.8rem">Highlighted words are new since the dream above.</span></div>
+    </div>
+    <div class="sv-body"><div class="sv-list" id="sv-list"></div></div>
+  </dialog>
+
   <section id="questions">
     <span class="eyebrow">from Sunburst's plan for dream exploration</span>
     <h2>Questions for later, answered so far</h2>
@@ -361,6 +395,91 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   fetch("/*LONGSIT*/").then((r) => r.json()).then((j) => { SIT = j; drawSleepers(); })
     .catch(() => { sleepersEl.innerHTML = '<p class="muted">The long-sit data did not load. Reload the page to try again.</p>'; });
 
+  /* ---------- one dream's evolution ---------- */
+  const SITS = {};
+  const words = (t) => t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+  const jdist = (a, b) => { const A = new Set(words(a)), B = new Set(words(b)); let i = 0; A.forEach((w) => B.has(w) && i++); const u = A.size + B.size - i; return u ? 1 - i / u : 0; };
+  function marked(text, prev) {
+    if (prev == null) return esc(text);
+    const P = new Set(words(prev));
+    return text.split(/(\s+)/).map((tok) => { const w = words(tok); return w.length && w.some((x) => !P.has(x)) ? `<mark>${esc(tok)}</mark>` : esc(tok); }).join("");
+  }
+  const SVD = $("#sitview");
+  let SV = null;
+  function openSit(key) {
+    const [name, sk, a, s] = key.split("|"), S = SITS[name]; if (!S) return;
+    const d = S.data[`${sk}|${a}|${s}`]; if (!d || !d.rows.length) return;
+    const row = S.M.rows.find((r) => r.k === sk), col = S.M.cols.find((c) => c[0] === a);
+    const rows = d.rows, n = rows.length;
+    // still stretches and turning points
+    const still = []; let st = null;
+    for (let i = 1; i < n; i++) { if (rows[i][0] === rows[i - 1][0]) { if (st == null) st = i; } else if (st != null) { still.push([st, i - 1]); st = null; } }
+    if (st != null) still.push([st, n - 1]);
+    const keep = [0]; for (let i = 1; i < n; i++) if (jdist(rows[i][0], rows[keep[keep.length - 1]][0]) >= 0.3) keep.push(i);
+    if (keep[keep.length - 1] !== n - 1 && rows[n - 1][0] !== rows[keep[keep.length - 1]][0]) keep.push(n - 1);
+    const changed = rows.filter((q, i) => i && q[0] !== rows[i - 1][0]).length, longest = still.reduce((m, [x, y]) => Math.max(m, y - x + 1), 0);
+    SV = { name, key, rows, keep, still, row, mode: "key", M: S.M };
+    SVD.style.setProperty("--c", `var(${row.c})`);
+    $("#sv-eb").textContent = `${name === "porch" ? "The porch matrix" : "The tide"} · sample ${s}${d.done ? "" : " · still running"}`;
+    $("#sv-h").textContent = `${row.n} · ${col[1]}`;
+    const d2 = rows.map((q) => q[1]), mean = (v) => v.reduce((x, y) => x + y, 0) / v.length;
+    $("#sv-stats").innerHTML = [`<span><b>${n - 1}</b> rounds</span>`, `<span>changed in <b>${changed}</b></span>`,
+      `<span>longest still stretch <b>${longest}</b></span>`, `<span>variety <b>${d2[0].toFixed(2)}</b> → <b>${d2[n - 1].toFixed(2)}</b> (mean ${mean(d2).toFixed(2)})</span>`,
+      name === "porch" ? `<span>you/we per round <b>${mean(rows.map((q) => q[2] || 0)).toFixed(1)}</b></span>` : `<span>blanked <b>${Math.round(mean(rows.slice(1).map((q) => q[2] || 0)) * 100)}%</b> on average</span>`,
+      `<span><b>${keep.length}</b> turning points</span>`].join("");
+    drawSvChart(); drawSvList();
+    history.replaceState(null, "", "#sit=" + encodeURIComponent(key));
+    if (!SVD.open) SVD.showModal();
+    SVD.querySelector(".sv-body").scrollTop = 0; SVD.scrollTop = 0;
+  }
+  function drawSvChart() {
+    const svg = $("#sv-chart"), { rows, keep, still, row, name } = SV, n = rows.length;
+    svg.innerHTML = "";
+    const x = (i) => 8 + (i / 100) * 984, y = (v) => 102 - v * 94;
+    still.filter(([a, b]) => b - a >= 4).forEach(([a, b]) => el("rect", { x: x(a), y: 4, width: Math.max(1, x(b) - x(a)), height: 98, fill: css("--s-lying"), "fill-opacity": "0.12" }, svg));
+    [0, 0.5, 1].forEach((v) => el("line", { x1: 8, x2: 992, y1: y(v), y2: y(v), stroke: css("--rule"), "stroke-width": "1", "vector-effect": "non-scaling-stroke" }, svg));
+    if (name === "tide") el("path", { d: rows.map((q, i) => q[2] == null ? "" : `L${x(i)} ${y(q[2])}`).join("").replace(/^L/, "M"), fill: "none", stroke: css("--lamp"), "stroke-dasharray": "4 3", "stroke-width": "1.2", "vector-effect": "non-scaling-stroke" }, svg);
+    else { const mx = Math.max(1, ...rows.map((q) => q[2] || 0)); rows.forEach((q, i) => q[2] && el("rect", { x: x(i) - 2, y: 102 - (q[2] / mx) * 20, width: 4, height: (q[2] / mx) * 20, fill: css("--lamp"), "fill-opacity": "0.35" }, svg)); }
+    el("path", { d: rows.map((q, i) => (i ? "L" : "M") + x(i) + " " + y(q[1])).join(""), fill: "none", stroke: css(row.c), "stroke-width": "2", "vector-effect": "non-scaling-stroke" }, svg);
+    keep.forEach((i) => el("circle", { cx: x(i), cy: y(rows[i][1]), r: 4, fill: css(row.c), stroke: css("--bg"), "stroke-width": "1.5" }, svg));
+    svg.onclick = (e) => { const b = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - b.left) / b.width * 1000 - 8) / 984 * 100))); jumpTo(i); };
+  }
+  function drawSvList() {
+    const { rows, keep, still, mode, name } = SV, n = rows.length;
+    const show = mode === "key" ? keep : rows.map((_, i) => i).filter((i) => i === 0 || rows[i][0] !== rows[i - 1][0]);
+    let html = "", prev = null;
+    show.forEach((i, k) => {
+      const q = rows[i], next = show[k + 1] ?? n;
+      const label = i === 0 ? "first fill" : `round ${i - 1}`;
+      const extra = name === "tide" ? (q[2] == null ? "" : `blanked ${Math.round(q[2] * 100)}%`) : (q[2] ? `you/we ${q[2]}` : "");
+      html += `<div class="sv-item" id="sv-r${i}"><div class="r"><b>${label}</b><span>variety ${q[1].toFixed(2)}</span><span>${extra}</span></div><p class="dream">${marked(q[0], prev)}</p></div>`;
+      prev = q[0];
+      const gap = next - i - 1;
+      if (gap > 0) {
+        let c = 0; for (let j = i + 1; j < next && j < n; j++) if (rows[j][0] !== rows[j - 1][0]) c++;
+        const pl = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+        html += `<div class="sv-still">${!c ? `unchanged for ${pl(gap, "round")}` : c === gap ? `${pl(gap, "round")} of small changes` : `${pl(gap, "round")}: ${c} with small changes, ${gap - c} unchanged`}</div>`;
+      }
+    });
+    $("#sv-list").innerHTML = html;
+    $("#sv-key").setAttribute("aria-pressed", String(mode === "key")); $("#sv-all").setAttribute("aria-pressed", String(mode !== "key"));
+  }
+  function jumpTo(i) {
+    if (SV.mode === "key" && !SV.keep.includes(i)) { const k = SV.keep.filter((j) => j <= i).pop() ?? 0; i = k; }
+    let t = document.getElementById("sv-r" + i);
+    if (!t) { SV.mode = "all"; drawSvList(); t = document.getElementById("sv-r" + i); }
+    while (!t && i > 0) t = document.getElementById("sv-r" + --i);
+    if (!t) return;
+    SVD.querySelectorAll(".sv-item.hit").forEach((e) => e.classList.remove("hit")); t.classList.add("hit");
+    const head = SVD.querySelector(".sv-head").offsetHeight;
+    SVD.scrollTo({ top: t.offsetTop - head - 8, behavior: "smooth" });
+  }
+  $("#sv-key").onclick = () => { SV.mode = "key"; drawSvList(); };
+  $("#sv-all").onclick = () => { SV.mode = "all"; drawSvList(); };
+  $("#sv-close").onclick = () => SVD.close();
+  SVD.addEventListener("close", () => history.replaceState(null, "", location.pathname + "#" + (SV ? SV.name : "porch")));
+  SVD.addEventListener("click", (e) => { if (e.target === SVD) SVD.close(); });
+
   /* ---------- the sits: porch matrix + tide ---------- */
   const SEEDROWS = [{ k: "kitchen", n: "Kitchen", c: "--s-kitchen" }, { k: "falling", n: "Falling", c: "--s-falling" },
     { k: "lying_awake", n: "Lying awake", c: "--s-lying" }, { k: "empty", n: "Empty", c: "--s-empty" }];
@@ -383,8 +502,8 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
             const d = data[`${r.k}|${a}|${s}`];
             if (!d || !d.rows.length) return `<div class="tile wait"><b>${an}</b>sample ${s} · ${M.wait}</div>`;
             const st = streak(d.rows);
-            return `<div class="tile" id="${name}-${r.k}-${a}-${s}">
-              <div class="hd"><b>${an}</b><span>sample ${s}</span></div>
+            return `<div class="tile" id="${name}-${r.k}-${a}-${s}" data-key="${name}|${r.k}|${a}|${s}" tabindex="0" role="button" aria-label="${r.n}, ${an}, sample ${s}: open how this dream evolved">
+              <div class="hd"><b>${an}</b><span>sample ${s} · <span class="open">open ↗</span></span></div>
               ${d.done ? (st >= 20 ? `<div class="hd"><span class="tag froze">still for ${st} rounds</span></div>` : "") : `<div class="hd"><span class="tag live">running · round ${d.rows.length - 2}</span></div>`}
               <svg viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true"></svg>
               <p class="dream"></p><div class="hd"><span class="v"></span><span class="x"></span></div></div>`;
@@ -399,6 +518,10 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
       t._cur = el("line", { x1: 0, x2: 0, y1: 0, y2: 26, stroke: css("--ink"), "stroke-opacity": "0.5", "stroke-width": "1", "vector-effect": "non-scaling-stroke" }, svg);
       t._d = d;
     }
+    SITS[name] = { data, M };
+    grid.addEventListener("click", (e) => { const t = e.target.closest(".tile[data-key]"); if (t) openSit(t.dataset.key); });
+    grid.addEventListener("keydown", (e) => { const t = e.target.closest(".tile[data-key]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openSit(t.dataset.key); } });
+    { const h = decodeURIComponent(location.hash); if (h.startsWith("#sit=" + name + "|")) openSit(h.slice(5)); }
     const range = $("#" + name + "-round"), rv = $("#" + name + "-rv");
     function show(r) {
       rv.textContent = r < 0 ? "first fill" : r;
