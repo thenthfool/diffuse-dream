@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dreamed carts · diffuse-dream</title>
+<style>
+:root { --bg: #f7f5ef; --fg: #1d1c1a; --muted: #6b675f; --line: #d9d4c8; --card: #fffdf8; --mark: #f6d36b66; --dead: #b5aea2;
+  --s0: #d9534f; --s1: #e8973a; --s2: #3f7fd9; --s3: #4fa66a; --s4: #9a62c9; --dream: #8a8579; }
+@media (prefers-color-scheme: dark) { :root { --bg: #15151a; --fg: #ece8df; --muted: #9a958a; --line: #33323a; --card: #1d1d24; --mark: #b8901f66; --dead: #57534b; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+header { padding: 20px 24px 8px; max-width: 1400px; margin: auto; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+.muted { color: var(--muted); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 520px); gap: 20px; padding: 8px 24px 40px; max-width: 1400px; margin: auto; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+.controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 6px 0 12px; font-size: .9rem; }
+.tree { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: 6px; min-width: 76px; }
+.col h3 { font: 600 .72rem/1 ui-monospace, monospace; color: var(--muted); margin: 0 0 2px; text-align: center; }
+.tile { position: relative; width: 76px; border: 2px solid var(--line); border-radius: 6px; background: var(--card); padding: 3px; cursor: pointer; }
+.tile canvas { display: block; width: 66px; height: 66px; image-rendering: pixelated; border-radius: 3px; background: #0b0b12; }
+.tile .lab { font: .62rem/1.2 ui-monospace, monospace; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .chips { display: flex; gap: 1px; margin-top: 2px; }
+.tile .chips i { flex: 1; height: 4px; border-radius: 1px; }
+.tile.dead { opacity: .5; }
+.tile.dead canvas { filter: grayscale(1); }
+.tile.dead::after { content: "✕"; position: absolute; top: 2px; right: 6px; color: var(--s0); font-weight: 700; }
+.tile.ran:not(.playable)::after { content: "·"; position: absolute; top: -4px; right: 6px; color: var(--muted); font-size: 1.4rem; }
+.tile.sel { border-color: var(--fg); }
+.tile.anc { border-color: var(--s1); }
+.tile.kid { border-style: dashed; border-color: var(--s2); }
+.panel { position: sticky; top: 12px; align-self: start; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; max-height: calc(100vh - 24px); overflow: auto; }
+.panel h2 { margin: 0 0 2px; font-size: 1.1rem; }
+iframe { width: 100%; aspect-ratio: 1; border: 0; border-radius: 6px; background: #0b0b12; display: block; }
+.genes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 10px 0; font: .7rem/1.2 ui-monospace, monospace; }
+.genes div { border-radius: 4px; padding: 4px; color: #fff; text-align: center; }
+.stats { font: .8rem/1.5 ui-monospace, monospace; color: var(--muted); }
+.err { color: var(--s0); font: .8rem/1.4 ui-monospace, monospace; }
+pre { font: .74rem/1.45 ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; max-height: 420px; white-space: pre; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; }
+button { font: inherit; font-size: .85rem; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: .8rem; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; background: var(--c); vertical-align: -1px; }
+a { color: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dreamed carts</h1>
+  <p class="muted" style="max-width:68ch;margin:0">LLaDA dreams the code of tiny games. Each generation blanks part of a game's code and lets the model refill it, or swaps whole functions between two games, then lets the model smooth the seams. A headless judge keeps the carts that run, answer the buttons and don't freeze. Every game shares the same six functions (<code>init move step hit spawn draw</code>), so a function from one game means something in another. <span id="runinfo"></span></p>
+  <div class="controls">
+    <label><input type="checkbox" id="showdead" checked> show carts that broke</label>
+    <div class="legend" id="legend"></div>
+  </div>
+</header>
+<main>
+  <div><div class="tree" id="tree"></div></div>
+  <aside class="panel" id="panel"><p class="muted">Pick a cart.</p></aside>
+</main>
+<script>
+const D = /*DATA*/null;
+const PAL = ["#0b0b12", "#f4f1e8", "#e0464a", "#f2a93b", "#f4e04d", "#4fb06d", "#3f7fd9", "#b06ad9"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+const byId = Object.fromEntries(D.nodes.map((n) => [n.id, n]));
+const seedColor = (s) => (D.seeds.indexOf(s) >= 0 ? `var(--s${D.seeds.indexOf(s) % 5})` : "var(--dream)");
+const geneColor = ([s, r]) => (r >= 0.5 ? seedColor(s) : "var(--dream)");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let consoleSrc = "";
+fetch("console.js").then((r) => r.text()).then((t) => { consoleSrc = t; const h = decodeURIComponent(location.hash.slice(1)); select(byId[h] ? h : D.nodes[0].id); });
+
+function paint(cv, b64) {
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(64, 64), raw = atob(b64 || "");
+  for (let i = 0; i < 4096; i++) { const c = PAL[(raw.charCodeAt(i) || 0) & 7]; img.data.set([c[0], c[1], c[2], 255], i * 4); }
+  ctx.putImageData(img, 0, 0);
+}
+function opText(n) {
+  if (n.op === "seed") return "a seed game";
+  if (n.op === "cross") return `cross: ${n.parents.join(" × ")} · functions from ${n.take.split("").map((c, i) => `${D.genes[i]} ${c === "a" ? "1st" : "2nd"}`).join(", ")}`;
+  if (n.op === "mutate") return `dreamed ${n.scale === "body" ? "the whole body of" : n.scale === "line" ? "one line of" : "the names and numbers in"} ${n.gene}() of ${n.parents[0]}`;
+  return `smoothed ${n.parents[0]} only`;
+}
+function draw() {
+  const tree = document.getElementById("tree"), dead = document.getElementById("showdead").checked;
+  tree.innerHTML = "";
+  const gens = [...new Set(D.nodes.map((n) => n.gen))].sort((a, b) => a - b);
+  for (const g of gens) {
+    const col = document.createElement("div"); col.className = "col";
+    const ns = D.nodes.filter((n) => n.gen === g && (dead || n.ok));
+    col.innerHTML = `<h3>${g === 0 ? "seeds" : "gen " + g}</h3>`;
+    for (const n of ns) {
+      const t = document.createElement("div");
+      t.className = "tile" + (n.ok ? " ran" : " dead") + (n.playable ? " playable" : "");
+      t.dataset.id = n.id; t.tabIndex = 0;
+      t.title = n.ok ? (n.playable ? "plays" : "runs, but frozen, blank or deaf to the buttons") : "broke: " + (n.error || "");
+      t.innerHTML = `<canvas width="64" height="64"></canvas><div class="lab">${esc(n.id)}</div><div class="chips">${D.genes.map((k) => `<i style="background:${geneColor(n.anc[k])}"></i>`).join("")}</div>`;
+      paint(t.querySelector("canvas"), n.thumbs[2] || n.thumbs[0]);
+      t.onclick = () => select(n.id);
+      t.onkeydown = (e) => { if (e.key === "Enter") select(n.id); };
+      col.appendChild(t);
+    }
+    tree.appendChild(col);
+  }
+  if (SEL) mark(SEL);
+}
+function ancestors(id, acc = new Set()) { for (const p of byId[id].parents) if (!acc.has(p)) { acc.add(p); ancestors(p, acc); } return acc; }
+function mark(id) {
+  const anc = ancestors(id);
+  document.querySelectorAll(".tile").forEach((t) => {
+    t.classList.toggle("sel", t.dataset.id === id);
+    t.classList.toggle("anc", anc.has(t.dataset.id));
+    t.classList.toggle("kid", byId[t.dataset.id].parents.includes(id));
+  });
+}
+let SEL = null;
+function select(id) {
+  SEL = id; const n = byId[id]; mark(id);
+  history.replaceState(null, "", "#" + id);
+  const kids = D.nodes.filter((k) => k.parents.includes(id));
+  const p = document.getElementById("panel");
+  p.innerHTML = `<h2>${esc(n.id)}</h2><div class="muted" style="font-size:.85rem">${esc(opText(n))}</div>
+    <div style="margin:10px 0 4px"><iframe sandbox="allow-scripts" title="Play ${esc(n.id)}"></iframe></div>
+    <div class="muted" style="font-size:.78rem">Click the game, then ← → ↑ ↓ to move and space or Z to fire. <button type="button" id="restart">restart</button></div>
+    <div class="genes">${D.genes.map((k) => `<div style="background:${geneColor(n.anc[k])}" title="closest seed: ${esc(n.anc[k][0])} (${n.anc[k][1]})">${k}<br>${n.anc[k][1] >= 0.5 ? esc(n.anc[k][0]) : "dreamed"}</div>`).join("")}</div>
+    <div class="stats">${n.ok ? `runs · answers the buttons in ${Math.round(n.responds * 100)}% of frames · ${Math.round(n.alive * 100)}% distinct frames · longest still ${n.still} frames · ${n.playable ? "<b>plays</b>" : "not playable"}` : `<span class="err">broke${n.errframe >= 0 ? " at frame " + n.errframe : " before the first frame"}: ${esc(n.error || "")}</span>`}</div>
+    <div class="stats">${n.parents.length ? "parents: " + n.parents.map((q) => `<a href="#${q}" data-go="${q}">${q}</a>`).join(", ") : ""}${kids.length ? " · children: " + kids.map((k) => `<a href="#${k.id}" data-go="${k.id}">${k.id}</a>${k.ok ? "" : "✕"}`).join(", ") : ""}</div>
+    <p class="muted" style="font-size:.8rem;margin:10px 0 2px">${n.parents.length ? "The code. Marked words are new since the first parent." : "The code."}</p>
+    <pre>${n.diff}</pre>`;
+  p.querySelectorAll("[data-go]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); select(a.dataset.go); }));
+  const play = () => { p.querySelector("iframe").srcdoc = player(n.src); };
+  p.querySelector("#restart").onclick = play;
+  play();
+}
+function player(src) {
+  const pal = JSON.stringify(PAL);
+  return `<!doctype html><html><body style="margin:0;background:#0b0b12;overflow:hidden"><canvas id="c" width="64" height="64" style="width:100vw;height:100vh;image-rendering:pixelated;display:block"></canvas>
+<div id="e" style="position:fixed;left:8px;bottom:8px;right:8px;color:#e0464a;font:12px monospace"></div>
+<script>${consoleSrc.replace(/<\/(script)/gi, "<\\/$1")}<\/script><script>
+const PAL=${pal}, KEYS={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3," ":4,z:4,x:4,Z:4,X:4};
+const m=Cart.makeConsole(7), cv=document.getElementById("c"), ctx=cv.getContext("2d"), img=ctx.createImageData(64,64);
+addEventListener("keydown",(e)=>{if(e.key in KEYS){m.buttons[KEYS[e.key]]=true;e.preventDefault();}});
+addEventListener("keyup",(e)=>{if(e.key in KEYS)m.buttons[KEYS[e.key]]=false;});
+let cart, f=0;
+try { cart = Cart.compile(${JSON.stringify(src).replace(/<\//g, "<\\/")}, m.api); } catch (err) { document.getElementById("e").textContent = "does not compile: " + err.message; }
+let last=0;
+function tick(ts){ if(!cart) return; requestAnimationFrame(tick); if(ts-last<33) return; last=ts;
+  try { cart.frame(); f++; } catch(err){ document.getElementById("e").textContent = "broke at frame "+f+": "+err.message; cart=null; }
+  for(let i=0;i<4096;i++){const c=PAL[m.fb[i]&7];img.data[i*4]=c[0];img.data[i*4+1]=c[1];img.data[i*4+2]=c[2];img.data[i*4+3]=255;}
+  ctx.putImageData(img,0,0); }
+requestAnimationFrame(tick);
+<\/script></body></html>`;
+}
+document.getElementById("showdead").onchange = draw;
+document.getElementById("legend").innerHTML = D.seeds.map((s, i) => `<span style="--c:var(--s${i % 5})">${esc(s)}</span>`).join("") + `<span style="--c:var(--dream)">dreamed (no seed close)</span>`;
+document.getElementById("runinfo").textContent = `Run ${D.run}: ${D.nodes.length} carts, ${D.nodes.filter((n) => n.playable).length} playable.`;
+draw();
+</script>
+</body>
+</html>

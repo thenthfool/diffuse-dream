@@ -1,0 +1,76 @@
+"""Agent: Plover (Claude Code) · 2026-12-03
+Build the cart lineage browser from a dream.carts run.
+
+  python3 scripts/carts/build.py --run-id carts-1 [--out docs/carts]
+
+Writes <out>/index.html (template + data inline), <out>/console.js. For each cart: source, judge stats, thumbnails,
+parents, the operation, a word diff against its first parent (dreamed words marked), and gene ancestry: for each
+of the six functions, the seed whose same function it is closest to (difflib ratio) and how close.
+"""
+from __future__ import annotations
+
+import argparse
+import difflib
+import html
+import json
+import re
+import shutil
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(ROOT))
+from dream.carts import GENES, split_genes  # noqa: E402
+
+
+def word_diff(a, b):
+    """b as HTML with the words not in a marked."""
+    ta, tb = re.findall(r"\s+|\w+|[^\w\s]", a), re.findall(r"\s+|\w+|[^\w\s]", b)
+    out = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ta, tb, autojunk=False).get_opcodes():
+        seg = html.escape("".join(tb[j1:j2]))
+        if op in ("replace", "insert") and seg.strip():
+            out.append(f"<mark>{seg}</mark>")
+        else:
+            out.append(seg)
+    return "".join(out)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--runs-dir", default=str(ROOT / "runs"))
+    ap.add_argument("--out", default=str(ROOT / "docs" / "carts"))
+    a = ap.parse_args(argv)
+    run = Path(a.runs_dir) / a.run_id
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    rows = [json.loads(l) for l in (run / "lineage.jsonl").read_text().splitlines() if l.strip()]
+    src = {r["id"]: (run / "carts" / f"{r['id']}.js").read_text() for r in rows}
+    seeds = [r["id"] for r in rows if r["op"] == "seed"]
+    seed_genes = {s: split_genes(src[s]) for s in seeds}
+    nodes = []
+    for r in rows:
+        rep = json.loads((run / "carts" / f"{r['id']}.json").read_text()) if (run / "carts" / f"{r['id']}.json").exists() else {}
+        g = split_genes(src[r["id"]])
+        anc = {}
+        for k in GENES:
+            best = max(((difflib.SequenceMatcher(None, g.get(k, ""), seed_genes[s].get(k, ""), autojunk=False).ratio(), s) for s in seeds), default=(0, ""))
+            anc[k] = [best[1], round(best[0], 2)]
+        par = r.get("parents") or []
+        nodes.append({
+            "id": r["id"], "gen": r["gen"], "op": r["op"], "parents": par, "playable": r.get("playable", False), "ok": r.get("ok", False),
+            "error": (r.get("error") or {}).get("message"), "errframe": (r.get("error") or {}).get("frame"),
+            "gene": r.get("gene"), "scale": r.get("scale"), "take": r.get("take"),
+            "alive": r.get("alive"), "still": r.get("still"), "responds": r.get("responds"),
+            "thumbs": rep.get("thumbs", []), "src": src[r["id"]], "anc": anc,
+            "diff": word_diff(src[par[0]], src[r["id"]]) if par and par[0] in src else html.escape(src[r["id"]]),
+        })
+    data = {"run": a.run_id, "seeds": seeds, "genes": GENES, "nodes": nodes}
+    tpl = (ROOT / "scripts" / "carts" / "template.html").read_text()
+    (out / "index.html").write_text(tpl.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
+    shutil.copy(ROOT / "carts" / "console.js", out / "console.js")
+    print(out / "index.html", len(nodes), "carts,", sum(n["playable"] for n in nodes), "playable")
+
+
+if __name__ == "__main__":
+    main()

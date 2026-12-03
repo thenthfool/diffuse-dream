@@ -1,0 +1,306 @@
+"""Agent: Plover (Claude Code) · 2026-12-03 · idea by Fool: a dreamer that dreams game code
+
+LLaDA dreams the source of tiny games for our own fantasy console (carts/console.js: 64×64, 8 colours, 5 buttons).
+Every cart has the same six functions over the same shared state, so a function from one game can be put into
+another. One generation makes children from the archive by three operations:
+
+  mutate     blank a span of one gene and let the model refill it: the whole body, one line, or the small
+             atoms (numbers and names). The blank is 0.7–1.4× the original length, so code can grow or shrink.
+  cross      take each gene from one of two parents (the heads are merged), then smooth.
+  dream      no new material: smooth only.
+  smooth     (after every operation) re-mask the least-settled tokens of the whole cart, never the function
+             signatures, and refill: the homogenizing pass that makes spliced parts agree.
+
+Every child is judged headlessly (carts/run.js, in a vm context under node's permission model): it must compile
+and run 600 frames under three input scripts. Playable = ok, the buttons change the picture (responds ≥ .3),
+not frozen (no still stretch ≥ 120 frames), not blank. Playable children join the archive; parents are drawn
+with weight on novelty (mean distance of the behaviour signature to its 5 nearest in the archive).
+
+Writes runs/<run-id>/: carts/<id>.js, carts/<id>.json (judge report with thumbnails), lineage.jsonl.
+
+  python3 -m dream.carts --run-id carts-1 --generations 20 --children 8
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+import re
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CARTS = ROOT / "carts"
+GENES = ["init", "move", "step", "hit", "spawn", "draw"]
+SIG_RE = re.compile(r"^function\s+(init|move|step|hit|spawn|draw)\s*\(", re.M)
+
+MANUAL = """// A cart for a tiny fantasy console: 64x64 pixels, 8 colours (0 black, 1 white, 2 red, 3 orange, 4 yellow,
+// 5 green, 6 blue, 7 purple), 5 buttons (0 left, 1 right, 2 up, 3 down, 4 fire).
+// Shared state (already declared): p = {x,y,vx,vy,w,h,c}; things = [{x,y,vx,vy,w,h,c,k}]; score; lives; t (frame).
+// Each frame runs move(); step(); hit(); spawn(); draw(). init() runs once.
+// API: cls(c) rect(x,y,w,h,c) pset(x,y,c) num(x,y,n,c) btn(i) rnd(n) near(a,b) clamp(v,lo,hi); W = H = 64.
+"""
+
+
+def split_genes(src):
+    marks = [(m.start(), m.group(1)) for m in SIG_RE.finditer(src)]
+    out = {"head": src[: marks[0][0] if marks else len(src)]}
+    for j, (i, g) in enumerate(marks):
+        out[g] = src[i: marks[j + 1][0] if j + 1 < len(marks) else len(src)].rstrip() + "\n"
+    return out
+
+
+def join_genes(g):
+    return g.get("head", "") + "".join(g.get(k, "") for k in GENES)
+
+
+def merge_heads(a, b):
+    """Union of two heads' lines, dropping a `let/const/var NAME` already declared."""
+    seen, out = set(), []
+    for line in (a + b).splitlines():
+        m = re.match(r"\s*(?:let|const|var)\s+([A-Za-z_$][\w$]*)", line)
+        if m:
+            if m.group(1) in seen:
+                continue
+            seen.add(m.group(1))
+        if line.strip() and line not in out:
+            out.append(line)
+    return "\n".join(out) + ("\n" if out else "")
+
+
+def gene_span(src, gene):
+    """(start, end) chars of a gene within src."""
+    marks = [(m.start(), m.group(1)) for m in SIG_RE.finditer(src)]
+    for j, (i, g) in enumerate(marks):
+        if g == gene:
+            return i, (marks[j + 1][0] if j + 1 < len(marks) else len(src))
+    return None
+
+
+def mutation_spans(src, gene, scale, rng):
+    """Char spans to blank inside one gene."""
+    sp = gene_span(src, gene)
+    if not sp:
+        return []
+    a, b = sp
+    body = src[a:b]
+    if scale == "body":
+        lb, rb = body.find("{"), body.rstrip().rfind("}")
+        return [(a + lb + 1, a + rb)] if 0 <= lb < rb else []
+    if scale == "line":
+        lines, pos, cands = body.split("\n"), a, []
+        for ln in lines:
+            if ln.strip() and not SIG_RE.match(ln) and ln.strip() != "}":
+                ind = len(ln) - len(ln.lstrip())
+                cands.append((pos + ind, pos + len(ln)))
+            pos += len(ln) + 1
+        return [rng.choice(cands)] if cands else []
+    # atoms: numbers and names (not keywords or API), each with p = .35
+    kw = {"function", "const", "let", "var", "for", "of", "if", "else", "return", "true", "false", "Math", "new"}
+    spans = []
+    for m in re.finditer(r"\b(?:\d+(?:\.\d+)?|[A-Za-z_]\w*)\b", body):
+        if m.group(0) in kw or SIG_RE.match(body[max(0, m.start() - 9): m.end() + 1]):
+            continue
+        if m.start() < body.find("{"):
+            continue
+        if rng.random() < 0.35:
+            spans.append((a + m.start(), a + m.end()))
+    return spans
+
+
+def signature_lock(src):
+    spans = [(m.start(), m.end()) for m in SIG_RE.finditer(src)]
+    spans += [(m.start(), m.end()) for m in re.finditer(r"^\}", src, re.M)]
+    return spans
+
+
+def novelty(sig, others, k=5):
+    if not others:
+        return 1.0
+    d = sorted(math.dist(sig, o) for o in others)
+    return sum(d[:k]) / min(k, len(d))
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--generations", type=int, default=20)
+    ap.add_argument("--children", type=int, default=8)
+    ap.add_argument("--ops", default="mutate:5,cross:3,dream:1", help="op:weight,...")
+    ap.add_argument("--scales", default="body:1,line:3,atoms:2")
+    ap.add_argument("--smooth-frac", type=float, default=0.06, help="share of the cart re-masked by the smoothing pass")
+    ap.add_argument("--smooth-rounds", type=int, default=1)
+    ap.add_argument("--per-step", type=int, default=2, help="tokens committed per denoising step")
+    ap.add_argument("--temperature", type=float, default=0.7)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--runs-dir", default="runs")
+    from dream.llada import MODEL
+    ap.add_argument("--model", default=MODEL)
+    a = ap.parse_args(argv)
+
+    import torch
+    from dream.llada import MASK_ID, patch_transformers
+    patch_transformers()
+    from transformers import AutoModel, AutoTokenizer
+    dev = "mps" if torch.backends.mps.is_available() else ("cuda" if torch.cuda.is_available() else "cpu")
+    tok = AutoTokenizer.from_pretrained(a.model, trust_remote_code=True)
+    model = AutoModel.from_pretrained(a.model, trust_remote_code=True, dtype=torch.float16, low_cpu_mem_usage=True).to(dev).eval()
+    model.config.use_cache = False
+    model.requires_grad_(False)
+    banned = [t for t in {tok.eos_token_id, tok.convert_tokens_to_ids("<|eot_id|>")} if isinstance(t, int)]
+    prefix = tok((tok.bos_token or "") + MANUAL, add_special_tokens=False).input_ids
+    P = len(prefix)
+    rng = random.Random(a.seed)
+    gen = torch.Generator().manual_seed(a.seed)
+
+    def wpick(spec):
+        items = [(k, float(w)) for k, w in (x.split(":") for x in spec.split(","))]
+        return rng.choices([k for k, _ in items], [w for _, w in items])[0]
+
+    def fill(ids):
+        """Fill every MASK in ids (cart tokens), `per_step` most confident at a time."""
+        x = torch.tensor([prefix + ids], device=dev)
+        n = int((x[0] == MASK_ID).sum())
+        steps = 0
+        while (x[0] == MASK_ID).any():
+            masked = x[0] == MASK_ID
+            with torch.no_grad():
+                logits = model(x).logits[0].float()
+            logits[:, banned] = float("-inf")
+            u = torch.rand(logits.shape, generator=gen).to(dev).clamp(1e-10, 1)
+            x0 = (logits / a.temperature - torch.log(-torch.log(u))).argmax(-1)
+            conf = torch.softmax(logits, -1).gather(-1, x0[:, None])[:, 0]
+            conf = torch.where(masked, conf, torch.tensor(-1e9, device=dev))
+            pick = conf.topk(min(a.per_step, int(masked.sum()))).indices
+            x[0, pick] = x0[pick]
+            steps += 1
+        return x[0, P:].tolist(), n, steps
+
+    def blank(src, spans):
+        """Tokenize src, replace tokens overlapping spans by masks (each contiguous run re-sized 0.7–1.4×)."""
+        enc = tok(src, add_special_tokens=False, return_offsets_mapping=True)
+        hit = [any(s < e2 and e > s2 for s2, e2 in spans) for s, e in enc.offset_mapping]
+        out, i = [], 0
+        while i < len(hit):
+            if hit[i]:
+                j = i
+                while j < len(hit) and hit[j]:
+                    j += 1
+                out += [MASK_ID] * max(1, round((j - i) * rng.uniform(0.7, 1.4)))
+                i = j
+            else:
+                out.append(enc.input_ids[i]); i += 1
+        return out
+
+    def smooth(src):
+        for _ in range(a.smooth_rounds):
+            enc = tok(src, add_special_tokens=False, return_offsets_mapping=True)
+            lock = signature_lock(src)
+            locked = [i for i, (s, e) in enumerate(enc.offset_mapping) if any(s < e2 and e > s2 for s2, e2 in lock)]
+            x = torch.tensor([prefix + enc.input_ids], device=dev)
+            with torch.no_grad():
+                lp = torch.log_softmax(model(x).logits[0, P:].float(), -1)
+            cur = lp.gather(-1, x[0, P:, None])[:, 0] + 0.5 * torch.rand(lp.shape[0], generator=gen).to(dev)
+            if locked:
+                cur[torch.tensor(locked, device=dev)] = float("inf")
+            k = max(1, int(round(a.smooth_frac * (cur.numel() - len(locked)))))
+            ids = list(enc.input_ids)
+            for i in cur.topk(k, largest=False).indices.tolist():
+                ids[i] = MASK_ID
+            ids, _, _ = fill(ids)
+            src = tok.decode(ids)
+        return src
+
+    out = Path(a.runs_dir) / a.run_id
+    (out / "carts").mkdir(parents=True, exist_ok=True)
+    (out / "run-start.json").write_text(json.dumps({"args": vars(a), "device": dev, "manual": MANUAL, "started": time.strftime("%FT%T%z")}, indent=1))
+    lineage = out / "lineage.jsonl"
+
+    def judge(paths):
+        cmd = ["node", "--permission", f"--allow-fs-read={CARTS}/*", f"--allow-fs-read={(out / 'carts').resolve()}/*",
+               str(CARTS / "run.js"), *map(str, paths)]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=120 + 30 * len(paths))
+        reps = [json.loads(l) for l in res.stdout.splitlines() if l.startswith("{")]
+        if len(reps) != len(paths):
+            return [{"ok": False, "error": {"message": "judge crashed: " + res.stderr[-300:]}} for _ in paths]
+        return reps
+
+    def playable(r):
+        return r.get("ok") and r["responds"] >= 0.3 and r["still"] < 120 and r["blank"] < 0.5
+
+    archive = {}          # id -> {"src", "sig", "gen"}
+    rows = [json.loads(l) for l in lineage.read_text().splitlines()] if lineage.exists() else []
+    for r in rows:
+        if r.get("playable"):
+            archive[r["id"]] = {"src": (out / "carts" / f"{r['id']}.js").read_text(), "sig": r["sig"], "gen": r["gen"]}
+    start_gen = max([r["gen"] for r in rows], default=-1) + 1
+    f = lineage.open("a")
+
+    if start_gen == 0:
+        seeds = sorted((CARTS / "seeds").glob("*.js"))
+        for s in seeds:
+            (out / "carts" / f"{s.stem}.js").write_text(s.read_text())
+        reps = judge([out / "carts" / f"{s.stem}.js" for s in seeds])
+        for s, r in zip(seeds, reps):
+            (out / "carts" / f"{s.stem}.json").write_text(json.dumps(r))
+            row = {"id": s.stem, "gen": 0, "parents": [], "op": "seed", "playable": bool(playable(r)),
+                   **{k: r.get(k) for k in ("ok", "alive", "still", "responds", "blank", "sig", "error")}}
+            f.write(json.dumps(row) + "\n"); f.flush()
+            if row["playable"]:
+                archive[s.stem] = {"src": s.read_text(), "sig": r["sig"], "gen": 0}
+        print(f"seeds: {len(archive)} playable of {len(seeds)}", flush=True)
+        start_gen = 1
+
+    for g in range(start_gen, start_gen + a.generations):
+        ids_ = list(archive)
+        nov = {i: novelty(archive[i]["sig"], [archive[j]["sig"] for j in ids_ if j != i]) for i in ids_}
+        weights = [0.05 + nov[i] for i in ids_]
+        kids = []
+        for c in range(a.children):
+            cid = f"g{g:02d}c{c:02d}"
+            op = wpick(a.ops) if len(ids_) > 1 else "mutate"
+            t0 = time.time()
+            pa = rng.choices(ids_, weights)[0]
+            info = {"id": cid, "gen": g, "op": op, "parents": [pa]}
+            src = archive[pa]["src"]
+            if op == "cross":
+                pb = rng.choices([i for i in ids_ if i != pa], [w for i, w in zip(ids_, weights) if i != pa])[0]
+                ga, gb = split_genes(src), split_genes(archive[pb]["src"])
+                take = {k: rng.choice("ab") for k in GENES}
+                child = {"head": merge_heads(ga["head"], gb["head"])}
+                for k in GENES:
+                    child[k] = (ga if take[k] == "a" else gb).get(k) or (gb if take[k] == "a" else ga).get(k, "")
+                src = join_genes(child)
+                info.update(parents=[pa, pb], take="".join(take[k] for k in GENES))
+            elif op == "mutate":
+                gene, scale = rng.choice(GENES), wpick(a.scales)
+                spans = mutation_spans(src, gene, scale, rng)
+                info.update(gene=gene, scale=scale, blanked=sum(e - s for s, e in spans))
+                if spans:
+                    ids, n, steps = fill(blank(src, spans))
+                    src = tok.decode(ids)
+                    info.update(masks=n, steps=steps)
+            src = smooth(src)
+            info["secs"] = round(time.time() - t0, 1)
+            (out / "carts" / f"{cid}.js").write_text(src)
+            kids.append(info)
+        reps = judge([out / "carts" / f"{k['id']}.js" for k in kids])
+        n_play = 0
+        for k, r in zip(kids, reps):
+            (out / "carts" / f"{k['id']}.json").write_text(json.dumps(r))
+            k.update(playable=bool(playable(r)), **{x: r.get(x) for x in ("ok", "alive", "still", "responds", "blank", "sig", "error")})
+            if k["playable"]:
+                archive[k["id"]] = {"src": (out / "carts" / f"{k['id']}.js").read_text(), "sig": r["sig"], "gen": g}
+                n_play += 1
+            f.write(json.dumps(k) + "\n"); f.flush()
+        errs = [k["error"]["message"][:40] for k in kids if k.get("error")]
+        print(f"gen {g}: {n_play}/{len(kids)} playable, {sum(1 for k in kids if k.get('ok'))} run · archive {len(archive)} · "
+              f"{sum(k['secs'] for k in kids) / len(kids):.0f}s/child · errors: {errs[:3]}", flush=True)
+    f.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
