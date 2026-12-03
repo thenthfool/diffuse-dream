@@ -4,7 +4,7 @@ Build the Dreamland journal (the most recent dreams) from local runs.
 
   python3 scripts/dreamland/build.py [--worlds DIR] [--artifact-out FILE]
 
-Writes docs/dreamland.html and docs/dreamland-longsit.json for the public site. With --artifact-out, also writes
+Writes docs/dreamland.html, docs/dreamland-longsit.json and docs/dreamland-porch.json for the public site. With --artifact-out, also writes
 a body-only copy (no doctype; it fetches longsit.json beside itself) for a claude.ai artifact. Reads
 runs/longsit-1, runs/g13-dz-*, runs/g13-blind (Plover's blind key and marks), runs/katamari/dreamland,
 runs/g14-*, runs/contrast-check.json. Never reads the chant runs or the katamari's root-text items beyond day 0.
@@ -107,6 +107,23 @@ def gather(worlds):
     return sit, {"g13": g13, "kat": kat, "g14": g14, "contrast": cc, "lab": lab}
 
 
+def matrix():
+    """The porch matrix and the tide, round by round, for the sit tiles (placeholders for what has not run)."""
+    out = {"porch": {}, "tide": {}}
+    for name, path, key, extra in (("porch", R / "porch-1/porch.jsonl", "seed", lambda r: r["you"] + r["we"]),
+                                   ("tide", R / "tide-1/tide.jsonl", "start", lambda r: r["frac"])):
+        if not path.exists():
+            continue
+        for r in map(json.loads, open(path)):
+            k = f"{r[key]}|{r['arm']}|{r['sample']}"
+            d = out[name].setdefault(k, {"done": False, "rows": []})
+            if r.get("final"):
+                d["done"] = True
+            else:
+                d["rows"].append([clean(r["text"]), r["distinct2"], extra(r)])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--worlds", default="")
@@ -118,15 +135,18 @@ def main():
     body = tpl.replace("/*DATA*/", js)
     docs = ROOT / "docs"
     (docs / "dreamland-longsit.json").write_text(json.dumps(sit, ensure_ascii=False))
+    mx = matrix()
+    (docs / "dreamland-porch.json").write_text(json.dumps(mx, ensure_ascii=False))
     head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             '<style>html{color-scheme:light dark}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n')
-    pub = body.replace("/*LONGSIT*/", "dreamland-longsit.json")
+    pub = body.replace("/*LONGSIT*/", "dreamland-longsit.json").replace("/*PORCH*/", "dreamland-porch.json")
     i = pub.index("</style>") + len("</style>")
     (docs / "dreamland.html").write_text(head + pub[:i] + "\n</head>\n<body>\n" + pub[i:] + "\n</body>\n</html>\n")
     if a.artifact_out:
         out = Path(a.artifact_out)
-        out.write_text(body.replace("/*LONGSIT*/", "longsit.json"))
+        out.write_text(body.replace("/*LONGSIT*/", "longsit.json").replace("/*PORCH*/", "porch.json"))
+        (out.parent / "porch.json").write_text(json.dumps(mx, ensure_ascii=False))
         (out.parent / "longsit.json").write_text(json.dumps(sit, ensure_ascii=False))
     print("docs/dreamland.html", (docs / "dreamland.html").stat().st_size, "g14 arms", list(small["g14"]), "door visits", len(small["kat"]["doors"]))
 

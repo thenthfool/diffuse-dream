@@ -127,6 +127,22 @@ details ul { margin: 0.6rem 0 0; padding-left: 1.1rem; display: flex; flex-direc
 .visitor { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .visitor svg { width: 100%; height: 34px; display: block; }
 .visitor .dream { font-size: 0.88rem; }
+/* porch matrix + tide: the sits */
+.mx-block { display: flex; flex-direction: column; gap: 0.6rem; }
+.mx-block > h3 { color: var(--c); border-bottom: 2px solid var(--c); padding-bottom: 0.3rem; }
+.mx-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.7rem; }
+@media (max-width: 980px) { .mx-row { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+.mx-col { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+.mx-col > .arm { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.tile { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 0.55rem 0.65rem; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.tile .hd { display: flex; justify-content: space-between; gap: 0.4rem; font-family: var(--mono); font-size: 0.66rem; color: var(--muted); flex-wrap: wrap; }
+.tile svg { width: 100%; height: 26px; display: block; }
+.tile .dream { font-size: 0.8rem; line-height: 1.4; height: 8.4em; overflow-y: auto; }
+.tile.still .dream { opacity: 0.6; }
+.tile.wait { border-style: dashed; background: transparent; color: var(--muted); justify-content: center; min-height: 4.5rem; font-size: 0.8rem; text-align: center; }
+.tag { font-family: var(--mono); font-size: 0.64rem; border-radius: 99px; padding: 0 0.45rem; border: 1px solid var(--rule); color: var(--muted); }
+.tag.froze { color: var(--s-lying); border-color: var(--s-lying); }
+.tag.live { color: var(--lamp); border-color: var(--lamp); }
 .qa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin: 0; max-width: 68ch; }
 .qa dt { font-family: var(--display); font-size: 1.1rem; margin-top: 0.8rem; }
 .qa dd { margin: 0; color: var(--muted); }
@@ -144,6 +160,8 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
       <a href="#pull"><span class="t">Pulled toward calm</span><span class="d">What a pull is, and a blind reading</span></a>
       <a href="#katamari"><span class="t">The katamari</span><span class="d">A ball of memories, two days</span></a>
       <a href="#labyrinth"><span class="t">The Looping Labyrinth</span><span class="d">Can a visitor help a dream out of its loop?</span></a>
+      <a href="#porch"><span class="t">The porch matrix</span><span class="d">Does company from the first round keep a dream alive?</span></a>
+      <a href="#tide"><span class="t">The tide</span><span class="d">Should the blanking follow the dream's own state?</span></a>
       <a href="#doors"><span class="t">Through the doors</span><span class="d">Six days in four worlds, and grid 14</span></a>
     </nav>
   </header>
@@ -222,7 +240,26 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
     <h3>Every visitor, three seeds each</h3>
     <p class="col muted" id="lab-status"></p>
     <div class="visitors" id="visitors"></div>
-    <div class="pending col">Running overnight: <b>the porch matrix</b>, designed by Furrow. Does a companion who is simply present, from the first round to the last, keep a dream from collapsing? Four dreams × alone / with a friend / blanking repeats / both / judged foxes. In the long sit, the two dreams that spoke to someone (“you”) stayed alive, and the two that spoke to no one froze or sank.<br><br>Then <b>the tide</b>, also Furrow's: should the share blanked each round follow the dream's own state? His rule blanks more when the dream is varied and less when it repeats. The labyrinth suggests that rule would hold a loop in place, so a second rule runs beside it: more room when repeating, less when forgetting.</div>
+    <p class="col muted">Next: <a href="#porch">the porch matrix</a>, where the friend is there from the first round instead of arriving after the loop has set, and <a href="#tide">the tide</a>.</p>
+  </section>
+
+  <section id="porch">
+    <span class="eyebrow" id="porch-eyebrow">overnight · designed by Furrow</span>
+    <h2>The porch matrix</h2>
+    <p class="col">Furrow's question: in the long sit, the two dreams that spoke to someone stayed alive and the two that spoke to no one froze or sank. Does something answering back keep a dream from collapsing? Four dreams, from their first words, 100 rounds each, two samples, five ways to sit: <b>alone</b>; <b>with a friend</b> who sits down nearby for the whole sit (“I'm here. Tell me what's happening.”); <b>blank the repeats</b> every round; <b>both</b>; and <b>foxes</b>, four guesses a round with a judge picking (variety for kitchen and falling, “you” and “we” for lying awake, new-and-remembered for empty).</p>
+    <div class="explain col"><p><b>Read “blank the repeats” with care.</b> In the labyrinth the loop gave it dozens of repeats to blank. A dream that is not looping has only a few small ones (a doubled comma, a line break), so this arm blanked a handful of tokens, the model wrote the same ones back, and the dream stood still while still scoring high on variety. Tiles that stopped changing for 20 rounds or more are marked. A fixed version (blank the repeats, then the least-settled up to 25%) has not run yet.</p></div>
+    <div class="scrub"><button type="button" id="porch-play" aria-pressed="false">Play the sits</button><input type="range" id="porch-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="porch-rv">99</b></span></div>
+    <p class="muted" style="font-size:.85rem">Each tile is one sit. The line is its variety (distinct-2) over the 100 rounds; the text is the dream at the chosen round, greyed when it is the same as the round before. Dashed tiles have not run yet.</p>
+    <div id="porch-grid" class="stack"></div>
+  </section>
+
+  <section id="tide">
+    <span class="eyebrow" id="tide-eyebrow">queued after the porch matrix · idea by Furrow</span>
+    <h2>The tide</h2>
+    <p class="col">Furrow, from a Stobaeus fragment on a portion “greater than what was designed”: the share of the dream blanked each round is the portion. Too little and the dream calcifies; too much and it forgets itself. His rule: blank <b>more</b> when the dream is varied, <b>less</b> when it repeats. The labyrinth suggests that rule would hold a loop in place, so a second rule runs beside it: more room when the dream repeats, less when it forgets. Three ways, each from five starts (the four seeds, and the frozen falling loop itself), two samples, 100 rounds: <b>fixed</b> at 25%, <b>Furrow's rule</b>, and <b>the tide</b>.</p>
+    <div class="scrub"><button type="button" id="tide-play" aria-pressed="false">Play the sits</button><input type="range" id="tide-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="tide-rv">99</b></span></div>
+    <p class="muted" style="font-size:.85rem">The line is variety; the amber line is the share blanked that round (5% to 90%).</p>
+    <div id="tide-grid" class="stack"></div>
   </section>
 
   <section id="questions">
@@ -316,6 +353,71 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   });
   fetch("/*LONGSIT*/").then((r) => r.json()).then((j) => { SIT = j; drawSleepers(); })
     .catch(() => { sleepersEl.innerHTML = '<p class="muted">The long-sit data did not load. Reload the page to try again.</p>'; });
+
+  /* ---------- the sits: porch matrix + tide ---------- */
+  const SEEDROWS = [{ k: "kitchen", n: "Kitchen", c: "--s-kitchen" }, { k: "falling", n: "Falling", c: "--s-falling" },
+    { k: "lying_awake", n: "Lying awake", c: "--s-lying" }, { k: "empty", n: "Empty", c: "--s-empty" }];
+  const MX = {
+    porch: { rows: SEEDROWS, cols: [["solo", "Alone"], ["companion", "With a friend"], ["loopmask", "Blank the repeats"], ["both", "Both"], ["foxes", "Foxes"]],
+      extra: (v) => (v ? `you/we ${v}` : ""), line2: false, total: 40, wait: "waiting" },
+    tide: { rows: [...SEEDROWS, { k: "loop", n: "The frozen loop", c: "--s-falling" }], cols: [["fixed", "Fixed 25%"], ["furrow", "Furrow's rule"], ["tide", "The tide"]],
+      extra: (v) => (v == null ? "" : `blanked ${Math.round(v * 100)}%`), line2: true, total: 30, wait: "queued after the porch matrix" },
+  };
+  function streak(rows) { let b = 0, c = 0; for (let i = 1; i < rows.length; i++) { c = rows[i][0] === rows[i - 1][0] ? c + 1 : 0; b = Math.max(b, c); } return b; }
+  function drawMatrix(name, data) {
+    const M = MX[name], grid = $("#" + name + "-grid"), samples = [0, 1];
+    const sits = Object.values(data), done = sits.filter((d) => d.done).length;
+    const running = Object.entries(data).find(([, d]) => !d.done);
+    $("#" + name + "-eyebrow").textContent = (done >= M.total ? "finished" : done ? "running now" : $("#" + name + "-eyebrow").textContent.split(" · ")[0]) +
+      ` · ${done} of ${M.total} sits` + (running ? ` · now: ${running[0].replaceAll("|", " · ").replace("_", " ")}, round ${running[1].rows.length - 2}` : "");
+    grid.innerHTML = M.rows.map((r) => `
+      <div class="mx-block" style="--c: var(${r.c})"><h3>${r.n}</h3>
+        <div class="mx-row" style="--n:${M.cols.length}">${M.cols.map(([a, an]) => `
+          <div class="mx-col"><span class="arm">${an}</span>${samples.map((s) => {
+            const d = data[`${r.k}|${a}|${s}`];
+            if (!d || !d.rows.length) return `<div class="tile wait">sample ${s}<br>${M.wait}</div>`;
+            const st = streak(d.rows);
+            return `<div class="tile" id="${name}-${r.k}-${a}-${s}">
+              <div class="hd"><span>sample ${s}</span>${d.done ? (st >= 20 ? `<span class="tag froze">still for ${st} rounds</span>` : "") : `<span class="tag live">running · round ${d.rows.length - 2}</span>`}</div>
+              <svg viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <p class="dream"></p><div class="hd"><span class="v"></span><span class="x"></span></div></div>`;
+          }).join("")}</div>`).join("")}</div></div>`).join("");
+    for (const [key, d] of Object.entries(data)) {
+      const [sk, a, s] = key.split("|"), t = document.getElementById(`${name}-${sk}-${a}-${s}`);
+      if (!t || !d.rows.length) continue;
+      const svg = t.querySelector("svg"), x = (i) => (i / 100) * 200, y = (v) => 25 - v * 24;
+      const row = M.rows.find((r) => r.k === sk);
+      el("path", { d: d.rows.map((q, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(q[1]).toFixed(1)).join(""), fill: "none", stroke: css(row.c), "stroke-width": "1.2", "vector-effect": "non-scaling-stroke" }, svg);
+      if (M.line2) el("path", { d: d.rows.map((q, i) => q[2] == null ? "" : ("L" + x(i).toFixed(1) + " " + y(q[2]).toFixed(1))).join("").replace(/^L/, "M"), fill: "none", stroke: css("--lamp"), "stroke-width": "1", "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, svg);
+      t._cur = el("line", { x1: 0, x2: 0, y1: 0, y2: 26, stroke: css("--ink"), "stroke-opacity": "0.5", "stroke-width": "1", "vector-effect": "non-scaling-stroke" }, svg);
+      t._d = d;
+    }
+    const range = $("#" + name + "-round"), rv = $("#" + name + "-rv");
+    function show(r) {
+      rv.textContent = r < 0 ? "first fill" : r;
+      grid.querySelectorAll(".tile").forEach((t) => {
+        const d = t._d; if (!d) return;
+        const i = Math.min(r + 1, d.rows.length - 1), q = d.rows[i];
+        t.querySelector(".dream").textContent = q[0];
+        t.classList.toggle("still", i > 0 && q[0] === d.rows[i - 1][0]);
+        t.querySelector(".v").textContent = `variety ${q[1].toFixed(2)}`;
+        t.querySelector(".x").textContent = M.extra(q[2]);
+        t._cur.setAttribute("x1", (i / 100) * 200); t._cur.setAttribute("x2", (i / 100) * 200);
+      });
+    }
+    range.addEventListener("input", () => show(+range.value));
+    let timer = null; const btn = $("#" + name + "-play");
+    btn.addEventListener("click", () => {
+      if (timer) { clearInterval(timer); timer = null; btn.textContent = "Play the sits"; btn.setAttribute("aria-pressed", "false"); return; }
+      if (+range.value >= 99) range.value = -1;
+      btn.textContent = "Pause"; btn.setAttribute("aria-pressed", "true");
+      timer = setInterval(() => { const v = Math.min(99, +range.value + 1); range.value = v; show(v);
+        if (v >= 99) { clearInterval(timer); timer = null; btn.textContent = "Play the sits"; btn.setAttribute("aria-pressed", "false"); } }, 260);
+    });
+    show(+range.value);
+  }
+  fetch("/*PORCH*/").then((r) => r.json()).then((j) => { drawMatrix("porch", j.porch); drawMatrix("tide", j.tide); })
+    .catch(() => { $("#porch-grid").innerHTML = '<p class="muted">The sits did not load. Reload the page to try again.</p>'; });
 
   /* ---------- grid 13 charts ---------- */
   const G = D.g13, SC = ["--s-kitchen", "--s-lying", "--s-falling"];
