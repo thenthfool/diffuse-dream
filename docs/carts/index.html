@@ -10,10 +10,10 @@
 @media (prefers-color-scheme: dark) { :root { --bg: #15151a; --fg: #ece8df; --muted: #9a958a; --line: #33323a; --card: #1d1d24; --mark: #b8901f66; --dead: #57534b; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
-header { padding: 20px 24px 8px; max-width: 1400px; margin: auto; }
+header { padding: 0 0 8px; }
 h1 { font-size: 1.5rem; margin: 0 0 4px; }
 .muted { color: var(--muted); }
-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 520px); gap: 20px; padding: 8px 24px 40px; max-width: 1400px; margin: auto; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 520px); gap: 24px; padding: 20px 24px 40px; max-width: 1400px; margin: auto; }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
 .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 6px 0 12px; font-size: .9rem; }
 .tree { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
@@ -34,6 +34,13 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 520px)
 .panel { position: sticky; top: 12px; align-self: start; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; max-height: calc(100vh - 24px); overflow: auto; }
 .panel h2 { margin: 0 0 2px; font-size: 1.1rem; }
 iframe { width: 100%; aspect-ratio: 1; border: 0; border-radius: 6px; background: #0b0b12; display: block; }
+/* The game fits the window's height so the pad stays in view; full screen shows only the game and the pad. */
+.stage iframe { width: min(100%, max(220px, calc(100vh - 250px))); margin: 0 auto; }
+.stage .pad { width: min(100%, max(220px, calc(100vh - 250px))); margin-left: auto; margin-right: auto; }
+.stage.fs { position: fixed; inset: 0; z-index: 50; background: #0b0b12; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+.stage.fs iframe, .stage.fs .pad { width: min(calc(100vw - 32px), calc(100vh - 130px)); }
+.stage .exit { display: none; }
+.stage.fs .exit { display: inline-block; }
 .genes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 10px 0; font: .7rem/1.2 ui-monospace, monospace; }
 .genes div { border-radius: 4px; padding: 4px; color: #fff; text-align: center; }
 .stats { font: .8rem/1.5 ui-monospace, monospace; color: var(--muted); }
@@ -52,7 +59,10 @@ a { color: inherit; }
 </style>
 </head>
 <body>
-<header>
+
+<main>
+  <div>
+  <header>
   <p class="muted" style="margin:0 0 4px;font-size:.8rem"><a href="../index.html">diffuse-dream</a></p>
   <h1>Dreamed carts</h1>
   <p class="muted" style="max-width:68ch;margin:0">LLaDA dreams the code of tiny games. Each generation blanks part of a game's code and lets the model refill it, or swaps whole functions between two games, then lets the model smooth the seams. A headless judge keeps the carts that run, answer the buttons and don't freeze. Every game shares the same six functions (<code>init move step hit spawn draw</code>), so a function from one game means something in another. <span id="runinfo"></span></p>
@@ -61,8 +71,7 @@ a { color: inherit; }
     <div class="legend" id="legend"></div>
   </div>
 </header>
-<main>
-  <div><div class="tree" id="tree"></div></div>
+  <div class="tree" id="tree"></div></div>
   <aside class="panel" id="panel"><p class="muted">Pick a cart.</p></aside>
 </main>
 <script>
@@ -125,13 +134,14 @@ function select(id) {
   const kids = D.nodes.filter((k) => k.parents.includes(id));
   const p = document.getElementById("panel");
   p.innerHTML = `<h2>${esc(n.id)}</h2><div class="muted" style="font-size:.85rem">${esc(opText(n))}</div>
-    <div style="margin:10px 0 4px"><iframe sandbox="allow-scripts" title="Play ${esc(n.id)}"></iframe></div>
+    <div class="stage" id="stage"><div style="margin:10px 0 4px;width:100%"><iframe sandbox="allow-scripts" title="Play ${esc(n.id)}"></iframe></div>
     <div class="pad" id="pad">
       <div class="dirs"><span></span><button type="button" data-b="2" aria-label="up">▲</button><span></span>
         <button type="button" data-b="0" aria-label="left">◀</button><button type="button" data-b="3" aria-label="down">▼</button><button type="button" data-b="1" aria-label="right">▶</button></div>
+      <button type="button" class="exit" id="exitfs">exit full screen</button>
       <button type="button" class="fire" data-b="4">fire</button>
-    </div>
-    <div class="muted" style="font-size:.78rem">Hold the buttons, or use ← → ↑ ↓ and space or Z on the keyboard. <button type="button" id="restart">restart</button></div>
+    </div></div>
+    <div class="muted" style="font-size:.78rem">Hold the buttons, or use ← → ↑ ↓ and space or Z on the keyboard. <button type="button" id="restart">restart</button> <button type="button" id="fs">full screen</button></div>
     <div class="genes">${D.genes.map((k) => `<div style="background:${geneColor(n.anc[k])}" title="closest seed: ${esc(n.anc[k][0])} (${n.anc[k][1]})">${k}<br>${n.anc[k][1] >= 0.5 ? esc(n.anc[k][0]) : "dreamed"}</div>`).join("")}</div>
     <div class="stats">${n.ok ? `runs · answers the buttons in ${Math.round(n.responds * 100)}% of frames · ${Math.round(n.alive * 100)}% distinct frames · longest still ${n.still} frames · ${n.playable ? "<b>plays</b>" : "not playable"}` : `<span class="err">broke${n.errframe >= 0 ? " at frame " + n.errframe : " before the first frame"}: ${esc(n.error || "")}</span>`}</div>
     <div class="stats">${n.parents.length ? "parents: " + n.parents.map((q) => `<a href="#${q}" data-go="${q}">${q}</a>`).join(", ") : ""}${kids.length ? " · children: " + kids.map((k) => `<a href="#${k.id}" data-go="${k.id}">${k.id}</a>${k.ok ? "" : "✕"}`).join(", ") : ""}</div>
@@ -140,6 +150,14 @@ function select(id) {
   p.querySelectorAll("[data-go]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); select(a.dataset.go); }));
   const play = () => { p.querySelector("iframe").srcdoc = player(n.src); };
   p.querySelector("#restart").onclick = play;
+  const stage = p.querySelector("#stage");
+  // Real full screen where the browser allows it; otherwise the game fills the window.
+  p.querySelector("#fs").onclick = () => {
+    stage.classList.add("fs");
+    const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+    try { const r = req && req.call(stage); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+  };
+  p.querySelector("#exitfs").onclick = leaveFs;
   p.querySelectorAll("#pad [data-b]").forEach((b) => {
     const i = +b.dataset.b;
     const on = (e) => { e.preventDefault(); press(i, true); try { b.setPointerCapture(e.pointerId); } catch (_) {} };
@@ -161,9 +179,19 @@ const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ta
 addEventListener("keydown", (e) => { if (SEL && e.key in KEYMAP && !typing(e) && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) press(KEYMAP[e.key], true); } });
 addEventListener("keyup", (e) => { if (e.key in KEYMAP) press(KEYMAP[e.key], false); });
 addEventListener("blur", () => [0, 1, 2, 3, 4].forEach((i) => press(i, false)));
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function leaveFs() {
+  document.querySelectorAll(".stage.fs").forEach((el) => el.classList.remove("fs"));
+  if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+}
+let wasFs = false;
+const onFsChange = () => { if (wasFs && !fsEl()) leaveFs(); wasFs = !!fsEl(); };
+document.addEventListener("fullscreenchange", onFsChange);
+document.addEventListener("webkitfullscreenchange", onFsChange);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".stage.fs")) leaveFs(); });
 function player(src) {
   const pal = JSON.stringify(PAL);
-  return `<!doctype html><html><body style="margin:0;background:#0b0b12;overflow:hidden"><canvas id="c" width="64" height="64" style="width:100vw;height:100vh;image-rendering:pixelated;display:block"></canvas>
+  return `<!doctype html><html><body style="margin:0;background:#0b0b12;overflow:hidden"><canvas id="c" width="64" height="64" style="position:fixed;inset:0;margin:auto;width:100vmin;height:100vmin;image-rendering:pixelated;display:block"></canvas>
 <div id="e" style="position:fixed;left:8px;bottom:8px;right:8px;color:#e0464a;font:12px monospace"></div>
 <script>${consoleSrc.replace(/<\/(script)/gi, "<\\/$1")}<\/script><script>
 const PAL=${pal}, KEYS={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3," ":4,z:4,x:4,Z:4,X:4};
