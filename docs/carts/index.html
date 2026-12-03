@@ -165,7 +165,10 @@ function select(id) {
     b.addEventListener("pointerdown", on);
     ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => b.addEventListener(ev, off));
   });
-  play();
+  // A cart the judge stopped for running too long could hang this tab: show it, but don't start it.
+  if (/timed out|timeout/i.test(n.error || "")) {
+    p.querySelector("iframe").srcdoc = `<body style="margin:0;background:#0b0b12;color:#e0464a;font:12px monospace;display:grid;place-items:center;height:100vh;text-align:center">this cart ran forever in the judge,<br>so it does not start here</body>`;
+  } else play();
 }
 // Buttons and keys on this page reach the game by message, so the game need not have focus.
 const KEYMAP = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3, " ": 4, z: 4, x: 4, Z: 4, X: 4 };
@@ -191,7 +194,7 @@ document.addEventListener("webkitfullscreenchange", onFsChange);
 addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".stage.fs")) leaveFs(); });
 function player(src) {
   const pal = JSON.stringify(PAL);
-  return `<!doctype html><html><body style="margin:0;background:#0b0b12;overflow:hidden"><canvas id="c" width="64" height="64" style="position:fixed;inset:0;margin:auto;width:100vmin;height:100vmin;image-rendering:pixelated;display:block"></canvas>
+  return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"></head><body style="margin:0;background:#0b0b12;overflow:hidden"><canvas id="c" width="64" height="64" style="position:fixed;inset:0;margin:auto;width:100vmin;height:100vmin;image-rendering:pixelated;display:block"></canvas>
 <div id="e" style="position:fixed;left:8px;bottom:8px;right:8px;color:#e0464a;font:12px monospace"></div>
 <script>${consoleSrc.replace(/<\/(script)/gi, "<\\/$1")}<\/script><script>
 const PAL=${pal}, KEYS={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3," ":4,z:4,x:4,Z:4,X:4};
