@@ -63,6 +63,42 @@ MANUAL = """// A cart for a tiny fantasy console: 64x64 pixels, 8 colours (0 bla
 """
 
 
+def fill_masks(model, x, *, gen, temperature, per_step, banned=(), allowed=None):
+    """Fill every MASK in x (a LongTensor, batch × tokens) in place: each step samples every position (Gumbel-max at
+    `temperature`) and commits, in each row, the `per_step` masked positions the model is most confident of. With
+    `allowed` (a LongTensor of token ids), sampling is restricted to those ids (dream/soup uses it for the BFF
+    symbols). Returns the number of steps. With one row and no `allowed` this is the carts sampler unchanged."""
+    import torch
+    from dream.llada import MASK_ID
+    dev = x.device
+    steps = 0
+    while (x == MASK_ID).any():
+        masked = x == MASK_ID
+        with torch.no_grad():
+            logits = model(x).logits
+        if allowed is not None:
+            logits = logits[..., allowed]
+        logits = logits.float()
+        if x.shape[0] == 1 and allowed is None:
+            logits = logits[0]
+        if allowed is None and len(banned):
+            logits[..., banned] = float("-inf")
+        u = torch.rand(logits.shape, generator=gen).to(dev).clamp(1e-10, 1)
+        x0 = (logits / temperature - torch.log(-torch.log(u))).argmax(-1)
+        conf = torch.softmax(logits, -1).gather(-1, x0[..., None])[..., 0]
+        if allowed is not None:
+            x0 = allowed[x0]
+        x0, conf = x0.reshape(x.shape), conf.reshape(x.shape)
+        conf = torch.where(masked, conf, torch.tensor(-1e9, device=dev))
+        for b in range(x.shape[0]):
+            k = min(per_step, int(masked[b].sum()))
+            if k:
+                pick = conf[b].topk(k).indices
+                x[b, pick] = x0[b, pick]
+        steps += 1
+    return steps
+
+
 def split_genes(src):
     marks = [(m.start(), m.group(1)) for m in SIG_RE.finditer(src)]
     out = {"head": src[: marks[0][0] if marks else len(src)]}
@@ -139,10 +175,18 @@ def signature_lock(src):
     return spans
 
 
+def clip_sig(sig):
+    """Every signature term is meant to lie in [0, 1]. Reports written before the judge capped the mean-things term
+    can hold values far above 1 (a cart that never removes its things), which would make one cart look 80× as
+    novel as the rest, so the terms are clipped before any distance is taken."""
+    return [min(1.0, max(0.0, float(v))) for v in sig]
+
+
 def novelty(sig, others, k=5):
     if not others:
         return 1.0
-    d = sorted(math.dist(sig, o) for o in others)
+    sig = clip_sig(sig)
+    d = sorted(math.dist(sig, clip_sig(o)) for o in others)
     return sum(d[:k]) / min(k, len(d))
 
 
@@ -165,14 +209,27 @@ def speciate(ids, genes, reps, thr, dist=compat):
     return {r: m for r, m in out.items() if m}
 
 
-def share_out(n, scores):
-    """Split n children between species by score (largest remainder). scores: {name: score > 0}."""
-    tot = sum(scores.values()) or 1.0
-    raw = {k: n * v / tot for k, v in scores.items()}
+def share_out(n, scores, cap=None):
+    """Split n children between species by score (largest remainder). scores: {name: score > 0}. With cap, no species
+    gets more than cap children: the excess is shared out again among the rest."""
+    fixed, rest = {}, dict(scores)
+    while True:
+        m = n - sum(fixed.values())
+        tot = sum(rest.values()) or 1.0
+        raw = {k: m * v / tot for k, v in rest.items()}
+        over = [k for k, v in raw.items() if cap is not None and v > cap]
+        if not over:
+            break
+        if len(rest) <= len(over):      # too few species for the cap to hold: share the rest without it
+            cap = None; break
+        for k in over:
+            fixed[k] = cap; del rest[k]
     got = {k: int(v) for k, v in raw.items()}
-    for k in sorted(raw, key=lambda k: raw[k] - got[k], reverse=True)[: n - sum(got.values())]:
+    for k in sorted(raw, key=lambda k: raw[k] - got[k], reverse=True)[: m - sum(got.values())]:
         got[k] += 1
-    return got
+    if cap is not None:
+        got = {k: min(cap, v) for k, v in got.items()}
+    return {**fixed, **got}
 
 
 def main(argv=None) -> int:
@@ -195,6 +252,7 @@ def main(argv=None) -> int:
     ap.add_argument("--species-target", type=int, default=5, help="the threshold moves toward this many species; 0 = no speciation")
     ap.add_argument("--species-thr", type=float, default=0.25, help="starting compatibility threshold")
     ap.add_argument("--species-step", type=float, default=0.02)
+    ap.add_argument("--species-cap", type=float, default=0.0, help="most of a generation's children one species may get, as a share (0 = no cap)")
     ap.add_argument("--stagnation", type=int, default=6, help="generations without a new playable member before a species gets no children")
     ap.add_argument("--tune", type=int, default=20, help="tuning evaluations per child (carts/tune.js); 0 = no tuning")
     ap.add_argument("--tune-workers", type=int, default=4)
@@ -227,19 +285,7 @@ def main(argv=None) -> int:
         """Fill every MASK in ids (cart tokens), `per_step` most confident at a time."""
         x = torch.tensor([prefix + ids], device=dev)
         n = int((x[0] == MASK_ID).sum())
-        steps = 0
-        while (x[0] == MASK_ID).any():
-            masked = x[0] == MASK_ID
-            with torch.no_grad():
-                logits = model(x).logits[0].float()
-            logits[:, banned] = float("-inf")
-            u = torch.rand(logits.shape, generator=gen).to(dev).clamp(1e-10, 1)
-            x0 = (logits / a.temperature - torch.log(-torch.log(u))).argmax(-1)
-            conf = torch.softmax(logits, -1).gather(-1, x0[:, None])[:, 0]
-            conf = torch.where(masked, conf, torch.tensor(-1e9, device=dev))
-            pick = conf.topk(min(a.per_step, int(masked.sum()))).indices
-            x[0, pick] = x0[pick]
-            steps += 1
+        steps = fill_masks(model, x, gen=gen, temperature=a.temperature, per_step=a.per_step, banned=banned)
         return x[0, P:].tolist(), n, steps
 
     def blank(src, spans):
@@ -359,7 +405,8 @@ def main(argv=None) -> int:
             # (its members can still be the second parent of an interspecies cross)
             active = [r for r, m in species.items() if max(archive[i]["gen"] for i in m) >= g - a.stagnation] or list(species)
             alloc = {r: 0 for r in species}
-            alloc.update(share_out(a.children, {r: sum(wt[i] for i in species[r]) / len(species[r]) for r in active}))
+            alloc.update(share_out(a.children, {r: sum(wt[i] for i in species[r]) / len(species[r]) for r in active},
+                                    cap=max(1, math.ceil(a.children * a.species_cap)) if a.species_cap else None))
             slots = [r for r in species for _ in range(alloc[r])]
             nxt = thr + a.species_step * ((len(active) > a.species_target) - (len(active) < a.species_target))
             nxt = round(min(0.9, max(0.05, nxt)), 3)

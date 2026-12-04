@@ -100,7 +100,7 @@ function judge(src, frames = 600, opts = {}) {
     still,
     responds: r3(differ / play.length),
     blank: r3(blank / play.length),
-    sig: [...hist.map((h) => r3(h / tot)), r3(motion / (play.length - 1)), r3(differ / play.length), r3(mean(st.map((s) => +s.n || 0)) / 20),
+    sig: [...hist.map((h) => r3(h / tot)), r3(motion / (play.length - 1)), r3(differ / play.length), r3(Math.min(1, mean(st.map((s) => +s.n || 0)) / 20)),
           r3(Math.min(1, Math.max(0, +(st[st.length - 1] || {}).score || 0) / 100)), r3(Math.min(1, livesLost / 10))],
     thumbs: [60, 180, 300, 420, 540].filter((i) => i < play.length).map((i) => play[i].toString("base64")),
   };
