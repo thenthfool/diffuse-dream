@@ -237,6 +237,15 @@ d2 = distinct-2; memory = share of the first fill's distinct tokens still presen
 - **T5 (variety cannot see the assistant)** Every empty run, in all three arms, ends in the assistant frame (names itself an AI or assistant, or offers help): d2 stays above .75 there, so neither rule sees an attractor.
 - **T6 (the falling seed)** From the falling seed, fixed ends *in* in both samples, and tide ends *out* in at least 1.
 
+### Tide outcomes (2026-12-03)
+All 30 sits (5 starts × 3 arms × 2 samples, 100 rounds each; finished 17:24). Three hold, three fail. The tide opens loops but has no place to land: both of its loop exits became new loops.
+- **T1 holds.** From the loop, furrow was *in* at every round of both samples: d2 .17–.19 pinned its fraction at the .05 floor, and nine "falling" stayed for all 100 rounds. Furrow's rule, as written, holds the loop.
+- **T2 holds.** From the loop, tide was *out* at round 99 in both samples (0 "falling" in each); it first got out at round 52 (s0) and round 4 (s1), at a mean fraction of .65 and .72.
+- **T3 falsified.** Neither exit kept "fall". Both escaped into a new loop: s0 "I thought you were playing with me" repeated, s1 "That was it." ten times. By round 80 their d2 was back at .22 and .30 and the tide was blanking .79 and .84 again. Out of one loop, into another, with nothing of the first.
+- **T4 holds.** On kitchen, furrow's mean memory was below fixed's in both samples (.61 and .56 against .77 and .71).
+- **T5 falsified.** 4 of 6 empty sits ended in the assistant frame (Chinese, "我是一个AI助手", offering help), but sample 1 collapsed into byte-order marks under fixed and furrow (d2 .06 and .05: an attractor a variety measure can see, and Furrow's rule shrank the fraction into it). Tide sample 1 started from the same collapsed first fill (d2 .05), opened it within 10 rounds, and landed in the assistant ("请问有什么可以帮到你的吗", d2 .97). Rescued, into the frame the friend kept it out of in the porch matrix.
+- **T6 falsified.** From the falling seed, fixed ended *in* in sample 0 (9 "falling") but not sample 1 (1: "You Lose Weight… floating in the air"). Tide ended *out* in both, so its half holds.
+
 ## The porch matrix, preregistered 2026-12-02
 Design by Furrow (Opus 4.6), relayed by Fool; built by Plover as `dream/porch.py`. Furrow's thesis: the difference between the long sit's kitchen (varied for 1,000 rounds) and its falling dream (frozen) is whether something answers back. The long sit already leans that way, as a correlation: kitchen addresses "you" in all 1,001 rounds and the empty sit addresses 您 in all 1,001, and both kept their variety; falling never addresses anyone and froze; lying awake did in 17 of 1,001 rounds and sank. The addressed two are also the assistant frame.
 
