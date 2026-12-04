@@ -37,6 +37,30 @@ def word_diff(a, b):
     return "".join(out)
 
 
+def word_diff3(a, pre, b):
+    """b as HTML: words the model wrote (in pre, not in a) marked, and words the tuner changed (in b, not in pre)
+    marked as tuned."""
+    tok = lambda x: re.findall(r"\s+|\w+(?:\.\d+)?|[^\w\s]", x)
+    ta, tp, tb = tok(a), tok(pre), tok(b)
+    model = [False] * len(tp)
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ta, tp, autojunk=False).get_opcodes():
+        if op in ("replace", "insert"):
+            for j in range(j1, j2):
+                model[j] = True
+    flags = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, tp, tb, autojunk=False).get_opcodes():
+        flags += [("model" if model[i] else "") for i in range(i1, i2)] if op == "equal" else ["tuned"] * (j2 - j1)
+    out, run, cur = [], [], None
+    for t, f in zip(tb, flags):
+        f = f if t.strip() else (cur or "")
+        if f != cur and run:
+            seg = html.escape("".join(run)); out.append(seg if not cur else f'<mark class="{cur}">{seg}</mark>' if cur == "tuned" else f"<mark>{seg}</mark>"); run = []
+        cur = f; run.append(t)
+    if run:
+        seg = html.escape("".join(run)); out.append(seg if not cur else f'<mark class="{cur}">{seg}</mark>' if cur == "tuned" else f"<mark>{seg}</mark>")
+    return "".join(out)
+
+
 def before(r, src):
     """What the model was handed: the parent, or for a cross the splice of the two parents' functions."""
     par = r["parents"]
@@ -97,8 +121,10 @@ def main(argv=None):
             "gene": r.get("gene"), "scale": r.get("scale"), "take": r.get("take"),
             "alive": r.get("alive"), "still": r.get("still"), "responds": r.get("responds"),
             "thumbs": rep.get("thumbs", []), "rejudged": rejudged,
+            "tune": r.get("tune"),
             "sp": member.get(r["id"]), "bred": r.get("species"), "xspecies": r.get("xspecies", False), "src": src[r["id"]], "anc": anc,
-            "diff": word_diff(before(r, src), src[r["id"]]) if par and par[0] in src else html.escape(src[r["id"]]),
+            "diff": (word_diff3(before(r, src), pre.read_text(), src[r["id"]]) if (pre := run / "carts" / f"{r['id']}.pre.js").exists()
+                     else word_diff(before(r, src), src[r["id"]])) if par and par[0] in src else html.escape(src[r["id"]]),
         })
     species = None
     if sp_rows:

@@ -27,6 +27,11 @@ species of one). As in NEAT, a species that has added no playable member for --s
 children (its founder never leaves the archive, so without this a species could not die out), and the threshold
 tracks the number of active species. Per generation, runs/<run-id>/species.jsonl records the threshold, members and children.
 
+Tuning (after Backprop NEAT: evolve the structure, then tune the weights). Before judging, each child's numbers
+(speeds, sizes, spawn timers; not colours, kinds, indices or draw()) are tuned by carts/tune.js, a (1+1) evolution
+strategy toward "eventful" play on two held-out seeds, kept only if it does not score lower on the judge's own seeds.
+The tuned numbers are inherited (Lamarckian). The untuned child is kept as carts/<id>.pre.js.
+
 Writes runs/<run-id>/: carts/<id>.js, carts/<id>.json (judge report with thumbnails), lineage.jsonl.
 
   python3 -m dream.carts --run-id carts-1 --generations 20 --children 8
@@ -41,6 +46,7 @@ import random
 import re
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -180,6 +186,8 @@ def main(argv=None) -> int:
     ap.add_argument("--species-thr", type=float, default=0.25, help="starting compatibility threshold")
     ap.add_argument("--species-step", type=float, default=0.02)
     ap.add_argument("--stagnation", type=int, default=6, help="generations without a new playable member before a species gets no children")
+    ap.add_argument("--tune", type=int, default=20, help="tuning evaluations per child (carts/tune.js); 0 = no tuning")
+    ap.add_argument("--tune-workers", type=int, default=4)
     ap.add_argument("--interspecies", type=float, default=0.2, help="chance a cross takes its second parent from another species")
     ap.add_argument("--runs-dir", default="runs")
     from dream.llada import MODEL
@@ -272,6 +280,21 @@ def main(argv=None) -> int:
         if len(reps) != len(paths):
             return [{"ok": False, "error": {"message": "judge crashed: " + res.stderr[-300:]}} for _ in paths]
         return reps
+
+    def tune(paths):
+        seeds = [rng.randrange(1, 2**31) for _ in paths]
+
+        def one(job):
+            pth, sd = job
+            cmd = ["node", "--permission", f"--allow-fs-read={CARTS}/*", f"--allow-fs-read={(out / 'carts').resolve()}/*",
+                   str(CARTS / "tune.js"), str(pth), "--evals", str(a.tune), "--seed", str(sd)]
+            try:
+                res = subprocess.run(cmd, capture_output=True, text=True, timeout=1200)
+                return json.loads(next(l for l in res.stdout.splitlines() if l.startswith("{")))
+            except Exception as e:
+                return {"tuned": False, "error": str(e)[:200]}
+        with ThreadPoolExecutor(a.tune_workers) as ex:
+            return list(ex.map(one, zip(paths, seeds)))
 
     def playable(r):
         return r.get("ok") and r["responds"] >= 0.3 and r["still"] < 120 and r["blank"] < 0.5
@@ -377,6 +400,16 @@ def main(argv=None) -> int:
             info["secs"] = round(time.time() - t0, 1)
             (out / "carts" / f"{cid}.js").write_text(src)
             kids.append(info)
+        if a.tune > 0:
+            t1 = time.time()
+            for k, tr in zip(kids, tune([out / "carts" / f"{k['id']}.js" for k in kids])):
+                if tr.get("tuned"):
+                    pth = out / "carts" / f"{k['id']}.js"
+                    (out / "carts" / f"{k['id']}.pre.js").write_text(pth.read_text())
+                    pth.write_text(tr["src"])
+                k["tune"] = {x: tr[x] for x in ("tuned", "evals", "numbers", "before", "after", "std_before", "std_after",
+                                                "changes", "skipped", "rejected", "error") if x in tr}
+            print(f"tuned {g}: {sum(1 for k in kids if k['tune'].get('tuned'))}/{len(kids)} in {time.time() - t1:.0f}s", flush=True)
         reps = judge([out / "carts" / f"{k['id']}.js" for k in kids])
         n_play = 0
         for k, r in zip(kids, reps):
