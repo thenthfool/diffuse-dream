@@ -73,6 +73,8 @@ def main(argv=None):
     src = {r["id"]: (run / "carts" / f"{r['id']}.js").read_text() for r in rows}
     seeds = [r["id"] for r in rows if r["op"] == "seed"]
     seed_genes = {s: split_genes(src[s]) for s in seeds}
+    sp_rows = [json.loads(l) for l in (run / "species.jsonl").read_text().splitlines() if l.strip()] if (run / "species.jsonl").exists() else []
+    member = {i: sp for sp, m in (sp_rows[-1]["species"].items() if sp_rows else []) for i in m}
     nodes = []
     for r in rows:
         rep = json.loads((run / "carts" / f"{r['id']}.json").read_text()) if (run / "carts" / f"{r['id']}.json").exists() else {}
@@ -94,10 +96,17 @@ def main(argv=None):
             "error": (r.get("error") or {}).get("message"), "errframe": (r.get("error") or {}).get("frame"),
             "gene": r.get("gene"), "scale": r.get("scale"), "take": r.get("take"),
             "alive": r.get("alive"), "still": r.get("still"), "responds": r.get("responds"),
-            "thumbs": rep.get("thumbs", []), "rejudged": rejudged, "src": src[r["id"]], "anc": anc,
+            "thumbs": rep.get("thumbs", []), "rejudged": rejudged,
+            "sp": member.get(r["id"]), "bred": r.get("species"), "xspecies": r.get("xspecies", False), "src": src[r["id"]], "anc": anc,
             "diff": word_diff(before(r, src), src[r["id"]]) if par and par[0] in src else html.escape(src[r["id"]]),
         })
-    data = {"run": a.run_id, "note": a.note, "seeds": seeds, "genes": GENES, "nodes": nodes}
+    species = None
+    if sp_rows:
+        last = sp_rows[-1]
+        species = {"gen": last["gen"], "threshold": last["threshold"], "active": last.get("active", list(last["species"])),
+                   "members": last["species"], "children": last["children"],
+                   "history": [{"gen": x["gen"], "n": len(x["species"]), "active": len(x.get("active", x["species"])), "threshold": x["threshold"]} for x in sp_rows]}
+    data = {"run": a.run_id, "note": a.note, "species": species, "seeds": seeds, "genes": GENES, "nodes": nodes}
     tpl = (ROOT / "scripts" / "carts" / "template.html").read_text()
     (out / "index.html").write_text(tpl.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
     shutil.copy(ROOT / "carts" / "console.js", out / "console.js")

@@ -16,6 +16,17 @@ and run 600 frames under three input scripts. Playable = ok, the buttons change 
 not frozen (no still stretch ≥ 120 frames), not blank. Playable children join the archive; parents are drawn
 with weight on novelty (mean distance of the behaviour signature to its 5 nearest in the archive).
 
+Speciation (after NEAT, Stanley & Miikkulainen 2002). Before each generation the archive is split into species by
+code: the compatibility of two carts is the mean over the six functions of 1 − difflib ratio of the same function.
+Each species keeps its founder as representative; a cart joins the nearest representative within the threshold or
+founds a new species. The threshold moves by a small step each generation toward a target number of species. The
+generation's children are shared out between species by mean member weight (NEAT's fitness sharing: the sum of
+f / |species| is the mean, so a big species gets no more children for being big), parents come from inside the
+species, and a cross takes its second parent from another species with probability --interspecies (always, for a
+species of one). As in NEAT, a species that has added no playable member for --stagnation generations gets no
+children (its founder never leaves the archive, so without this a species could not die out), and the threshold
+tracks the number of active species. Per generation, runs/<run-id>/species.jsonl records the threshold, members and children.
+
 Writes runs/<run-id>/: carts/<id>.js, carts/<id>.json (judge report with thumbnails), lineage.jsonl.
 
   python3 -m dream.carts --run-id carts-1 --generations 20 --children 8
@@ -23,6 +34,7 @@ Writes runs/<run-id>/: carts/<id>.js, carts/<id>.json (judge report with thumbna
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import math
 import random
@@ -123,6 +135,35 @@ def novelty(sig, others, k=5):
     return sum(d[:k]) / min(k, len(d))
 
 
+def compat(ga, gb):
+    """Code distance between two carts (split into genes): mean over GENES of 1 − difflib ratio."""
+    return sum(1 - difflib.SequenceMatcher(None, ga.get(k, ""), gb.get(k, ""), autojunk=False).ratio() for k in GENES) / len(GENES)
+
+
+def speciate(ids, genes, reps, thr, dist=compat):
+    """Assign ids (in archive order) to species. reps: founder ids of existing species, oldest first. A cart joins
+    the nearest representative within thr, else founds a species. Returns {founder: [members]} with empty ones dropped."""
+    reps = [r for r in reps if r in genes]
+    out = {r: [] for r in reps}
+    for i in ids:
+        best = min(((dist(genes[i], genes[r]), r) for r in reps), default=(None, None))
+        if best[1] is not None and best[0] <= thr:
+            out[best[1]].append(i)
+        else:
+            reps.append(i); out[i] = [i]
+    return {r: m for r, m in out.items() if m}
+
+
+def share_out(n, scores):
+    """Split n children between species by score (largest remainder). scores: {name: score > 0}."""
+    tot = sum(scores.values()) or 1.0
+    raw = {k: n * v / tot for k, v in scores.items()}
+    got = {k: int(v) for k, v in raw.items()}
+    for k in sorted(raw, key=lambda k: raw[k] - got[k], reverse=True)[: n - sum(got.values())]:
+        got[k] += 1
+    return got
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-id", required=True)
@@ -135,6 +176,11 @@ def main(argv=None) -> int:
     ap.add_argument("--per-step", type=int, default=2, help="tokens committed per denoising step")
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--species-target", type=int, default=5, help="the threshold moves toward this many species; 0 = no speciation")
+    ap.add_argument("--species-thr", type=float, default=0.25, help="starting compatibility threshold")
+    ap.add_argument("--species-step", type=float, default=0.02)
+    ap.add_argument("--stagnation", type=int, default=6, help="generations without a new playable member before a species gets no children")
+    ap.add_argument("--interspecies", type=float, default=0.2, help="chance a cross takes its second parent from another species")
     ap.add_argument("--runs-dir", default="runs")
     from dream.llada import MODEL
     ap.add_argument("--model", default=MODEL)
@@ -236,7 +282,22 @@ def main(argv=None) -> int:
         if r.get("playable"):
             archive[r["id"]] = {"src": (out / "carts" / f"{r['id']}.js").read_text(), "sig": r["sig"], "gen": r["gen"]}
     start_gen = max([r["gen"] for r in rows], default=-1) + 1
+    rng = random.Random(f"{a.seed}:{start_gen}")          # a resumed run does not replay the first run's draws
+    gen = torch.Generator().manual_seed(a.seed * 1000 + start_gen)
     f = lineage.open("a")
+    species_log = out / "species.jsonl"
+    sp_rows = [json.loads(l) for l in species_log.read_text().splitlines() if l.strip()] if species_log.exists() else []
+    sp_reps = list(sp_rows[-1]["species"]) if sp_rows else []
+    thr = sp_rows[-1]["next_threshold"] if sp_rows else a.species_thr
+    split_cache, dist_cache = {}, {}
+
+    def cdist(i, j):
+        if (i, j) not in dist_cache:
+            for x in (i, j):
+                if x not in split_cache:
+                    split_cache[x] = split_genes(archive[x]["src"])
+            dist_cache[(i, j)] = compat(split_cache[i], split_cache[j])
+        return dist_cache[(i, j)]
 
     if start_gen == 0:
         seeds = sorted((CARTS / "seeds").glob("*.js"))
@@ -257,16 +318,44 @@ def main(argv=None) -> int:
         ids_ = list(archive)
         nov = {i: novelty(archive[i]["sig"], [archive[j]["sig"] for j in ids_ if j != i]) for i in ids_}
         weights = [0.05 + nov[i] for i in ids_]
+        wt = dict(zip(ids_, weights))
+        if a.species_target > 0:
+            species = speciate(ids_, {i: i for i in ids_}, sp_reps, thr, dist=cdist)
+            sp_reps = list(species)
+            # stagnation: a species with no new playable member for --stagnation generations gets no children
+            # (its members can still be the second parent of an interspecies cross)
+            active = [r for r, m in species.items() if max(archive[i]["gen"] for i in m) >= g - a.stagnation] or list(species)
+            alloc = {r: 0 for r in species}
+            alloc.update(share_out(a.children, {r: sum(wt[i] for i in species[r]) / len(species[r]) for r in active}))
+            slots = [r for r in species for _ in range(alloc[r])]
+            nxt = thr + a.species_step * ((len(active) > a.species_target) - (len(active) < a.species_target))
+            nxt = round(min(0.9, max(0.05, nxt)), 3)
+            print(f"species {g}: {len(active)} active of {len(species)} at threshold {thr} (next {nxt}) · " +
+                  ", ".join(f"{r} {len(m)}→{alloc[r]}" for r, m in species.items()), flush=True)
+            with species_log.open("a") as sf:
+                sf.write(json.dumps({"gen": g, "threshold": thr, "next_threshold": nxt, "species": species,
+                                     "active": active, "children": alloc}) + "\n")
+            thr = nxt
+        else:
+            species, slots = {"all": ids_}, ["all"] * a.children
         kids = []
         for c in range(a.children):
             cid = f"g{g:02d}c{c:02d}"
             op = wpick(a.ops) if len(ids_) > 1 else "mutate"
             t0 = time.time()
-            pa = rng.choices(ids_, weights)[0]
+            sp = slots[c]
+            members = species[sp]
+            pa = rng.choices(members, [wt[i] for i in members])[0]
             info = {"id": cid, "gen": g, "op": op, "parents": [pa]}
+            if a.species_target > 0:
+                info["species"] = sp
             src = archive[pa]["src"]
             if op == "cross":
-                pb = rng.choices([i for i in ids_ if i != pa], [w for i, w in zip(ids_, weights) if i != pa])[0]
+                pool = [i for i in members if i != pa]
+                if not pool or rng.random() < a.interspecies:
+                    pool = [i for i in ids_ if i not in members] or [i for i in ids_ if i != pa]
+                    info["xspecies"] = a.species_target > 0
+                pb = rng.choices(pool, [wt[i] for i in pool])[0]
                 ga, gb = split_genes(src), split_genes(archive[pb]["src"])
                 take = {k: rng.choice("ab") for k in GENES}
                 if len(set(take.values())) == 1:          # a real cross takes at least one function from each

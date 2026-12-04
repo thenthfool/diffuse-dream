@@ -65,9 +65,10 @@ a { color: inherit; }
   <header>
   <p class="muted" style="margin:0 0 4px;font-size:.8rem"><a href="../index.html">diffuse-dream</a></p>
   <h1>Dreamed carts</h1>
-  <p class="muted" style="max-width:68ch;margin:0">LLaDA dreams the code of tiny games. Each generation blanks part of a game's code and lets the model refill it, or swaps whole functions between two games, then lets the model smooth the seams. A headless judge keeps the carts that run, answer the buttons and don't freeze. Every game shares the same six functions (<code>init move step hit spawn draw</code>), so a function from one game means something in another. <span id="runinfo"></span></p>
+  <p class="muted" style="max-width:68ch;margin:0">LLaDA dreams the code of tiny games. Each generation blanks part of a game's code and lets the model refill it, or swaps whole functions between two games, then lets the model smooth the seams. A headless judge keeps the carts that run, answer the buttons and don't freeze. Every game shares the same six functions (<code>init move step hit spawn draw</code>), so a function from one game means something in another. <span id="spinfo"></span><span id="runinfo"></span></p>
   <div class="controls">
     <label><input type="checkbox" id="showdead" checked> show carts that broke</label>
+    <label id="spwrap" hidden>species <select id="spsel"><option value="">all</option></select></label>
     <div class="legend" id="legend"></div>
   </div>
 </header>
@@ -91,7 +92,7 @@ function paint(cv, b64) {
 }
 function opText(n) {
   if (n.op === "seed") return "a seed game";
-  if (n.op === "cross") return `cross: ${n.parents.join(" × ")} · functions from ${n.take.split("").map((c, i) => `${D.genes[i]} ${c === "a" ? "1st" : "2nd"}`).join(", ")}`;
+  if (n.op === "cross") return `cross${n.xspecies ? " between species" : ""}: ${n.parents.join(" × ")} · functions from ${n.take.split("").map((c, i) => `${D.genes[i]} ${c === "a" ? "1st" : "2nd"}`).join(", ")}`;
   if (n.op === "mutate") return `dreamed ${n.scale === "body" ? "the whole body of" : n.scale === "line" ? "one line of" : "the names and numbers in"} ${n.gene}() of ${n.parents[0]}`;
   return `smoothed ${n.parents[0]} only`;
 }
@@ -101,7 +102,8 @@ function draw() {
   const gens = [...new Set(D.nodes.map((n) => n.gen))].sort((a, b) => a - b);
   for (const g of gens) {
     const col = document.createElement("div"); col.className = "col";
-    const ns = D.nodes.filter((n) => n.gen === g && (dead || n.ok));
+    const spf = document.getElementById("spsel").value;
+    const ns = D.nodes.filter((n) => n.gen === g && (dead || n.ok) && (!spf || n.sp === spf || n.bred === spf));
     col.innerHTML = `<h3>${g === 0 ? "seeds" : "gen " + g}</h3>`;
     for (const n of ns) {
       const t = document.createElement("div");
@@ -117,6 +119,14 @@ function draw() {
     tree.appendChild(col);
   }
   if (SEL) mark(SEL);
+}
+function spLine(n) {
+  if (!D.species || !(n.sp || n.bred)) return "";
+  const S = D.species, name = n.sp || n.bred, m = S.members[name] || [];
+  const parts = [];
+  if (n.sp) parts.push(`species <a href="#" data-sp="${esc(n.sp)}">${esc(n.sp)}</a>: ${m.length} carts, named after its founder${S.active.includes(n.sp) ? `, ${S.children[n.sp] || 0} of the next generation's children` : ", stagnant (no new playable cart in 6 generations), so it gets no children"}`);
+  if (n.bred && n.bred !== n.sp) parts.push(`bred in species ${esc(n.bred)}`);
+  return `<div class="stats">${parts.join(" · ")}</div>`;
 }
 function ancestors(id, acc = new Set()) { for (const p of byId[id].parents) if (!acc.has(p)) { acc.add(p); ancestors(p, acc); } return acc; }
 function mark(id) {
@@ -144,9 +154,11 @@ function select(id) {
     <div class="muted" style="font-size:.78rem">Hold the buttons, or use ← → ↑ ↓ and space or Z on the keyboard. <button type="button" id="restart">restart</button> <button type="button" id="fs">full screen</button></div>
     <div class="genes">${D.genes.map((k) => `<div style="background:${geneColor(n.anc[k])}" title="closest seed: ${esc(n.anc[k][0])} (${n.anc[k][1]})">${k}<br>${n.anc[k][1] >= 0.5 ? esc(n.anc[k][0]) : "dreamed"}</div>`).join("")}</div>
     <div class="stats">${n.ok ? `runs · answers the buttons in ${Math.round(n.responds * 100)}% of frames · ${Math.round(n.alive * 100)}% distinct frames · longest still ${n.still} frames · ${n.playable ? "<b>plays</b>" : "not playable"}${n.rejudged ? " · judged again: the first judge ran out of time while the machine was busy, so this cart was not used as a parent" : ""}` : `<span class="err">broke${n.errframe >= 0 ? " at frame " + n.errframe : " before the first frame"}: ${esc(n.error || "")}</span>`}</div>
+    ${spLine(n)}
     <div class="stats">${n.parents.length ? "parents: " + n.parents.map((q) => `<a href="#${q}" data-go="${q}">${q}</a>`).join(", ") : ""}${kids.length ? " · children: " + kids.map((k) => `<a href="#${k.id}" data-go="${k.id}">${k.id}</a>${k.ok ? "" : "✕"}`).join(", ") : ""}</div>
     <p class="muted" style="font-size:.8rem;margin:10px 0 2px">${n.parents.length ? "The code. Marked words are the ones the model wrote." : "The code."}</p>
     <pre>${n.diff}</pre>`;
+  p.querySelectorAll("[data-sp]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); const s = document.getElementById("spsel"); s.value = a.dataset.sp; draw(); }));
   p.querySelectorAll("[data-go]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); select(a.dataset.go); }));
   const play = () => { p.querySelector("iframe").srcdoc = player(n.src); };
   p.querySelector("#restart").onclick = play;
@@ -214,6 +226,14 @@ requestAnimationFrame(tick);
 }
 document.getElementById("showdead").onchange = draw;
 document.getElementById("legend").innerHTML = D.seeds.map((s, i) => `<span style="--c:var(--s${i % 5})">${esc(s)}</span>`).join("") + `<span style="--c:var(--dream)">dreamed (no seed close)</span>`;
+if (D.species) {
+  const h = D.species.history, first = h[0].gen;
+  document.getElementById("spinfo").textContent = `From generation ${first} on, the carts are split into species by how alike their code is (after NEAT). Each species gets a share of the children by its mean novelty, not its size, so one crowded game can't take over; parents breed inside their species, and one cross in five reaches across. Now ${D.species.active.length} active species of ${Object.keys(D.species.members).length}. `;
+  const s = document.getElementById("spsel");
+  for (const [name, m] of Object.entries(D.species.members)) s.add(new Option(`${name} (${m.length}${D.species.active.includes(name) ? "" : ", stagnant"})`, name));
+  document.getElementById("spwrap").hidden = false;
+  s.onchange = draw;
+}
 document.getElementById("runinfo").textContent = `Run ${D.run}: ${D.nodes.length} carts, ${D.nodes.filter((n) => n.playable).length} playable.` + (D.note ? " " + D.note : "");
 draw();
 </script>
