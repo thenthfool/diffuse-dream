@@ -6,7 +6,8 @@
 <title>Dreamed carts · diffuse-dream</title>
 <style>
 :root { --bg: #f7f5ef; --fg: #1d1c1a; --muted: #6b675f; --line: #d9d4c8; --card: #fffdf8; --mark: #f6d36b66; --dead: #b5aea2;
-  --s0: #d9534f; --s1: #e8973a; --s2: #3f7fd9; --s3: #4fa66a; --s4: #9a62c9; --dream: #8a8579; }
+  --s0: #d9534f; --s1: #e8973a; --s2: #3f7fd9; --s3: #4fa66a; --s4: #9a62c9;
+  --s5: #2fa3a3; --s6: #c9a227; --s7: #d65fa0; --s8: #6b8e23; --s9: #5a6fb8; --dream: #8a8579; }
 @media (prefers-color-scheme: dark) { :root { --bg: #15151a; --fg: #ece8df; --muted: #9a958a; --line: #33323a; --card: #1d1d24; --mark: #b8901f66; --dead: #57534b; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
@@ -80,7 +81,7 @@ a { color: inherit; }
 const D = /*DATA*/null;
 const PAL = ["#0b0b12", "#f4f1e8", "#e0464a", "#f2a93b", "#f4e04d", "#4fb06d", "#3f7fd9", "#b06ad9"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
 const byId = Object.fromEntries(D.nodes.map((n) => [n.id, n]));
-const seedColor = (s) => (D.seeds.indexOf(s) >= 0 ? `var(--s${D.seeds.indexOf(s) % 5})` : "var(--dream)");
+const seedColor = (s) => (D.seeds.indexOf(s) >= 0 ? `var(--s${D.seeds.indexOf(s) % 10})` : "var(--dream)");
 const geneColor = ([s, r]) => (r >= 0.5 ? seedColor(s) : "var(--dream)");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 let consoleSrc = "";
@@ -233,7 +234,7 @@ requestAnimationFrame(tick);
 <\/script></body></html>`;
 }
 document.getElementById("showdead").onchange = draw;
-document.getElementById("legend").innerHTML = D.seeds.map((s, i) => `<span style="--c:var(--s${i % 5})">${esc(s)}</span>`).join("") + `<span style="--c:var(--dream)">dreamed (no seed close)</span>`;
+document.getElementById("legend").innerHTML = D.seeds.map((s, i) => `<span style="--c:var(--s${i % 10})">${esc(s)}</span>`).join("") + `<span style="--c:var(--dream)">dreamed (no seed close)</span>`;
 if (D.nodes.some((n) => n.tune)) document.getElementById("tuneinfo").textContent = "Before judging, a small search tunes each child's numbers (speeds, sizes, timers) toward eventful play on two seeds the judge doesn't use, as Backprop NEAT tunes weights after evolution picks the shape; the tuned numbers are inherited. ";
 if (D.species) {
   const h = D.species.history, first = h[0].gen;

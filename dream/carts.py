@@ -4,8 +4,9 @@ LLaDA dreams the source of tiny games for our own fantasy console (carts/console
 Every cart has the same six functions over the same shared state, so a function from one game can be put into
 another. One generation makes children from the archive by three operations:
 
-  mutate     blank a span of one gene and let the model refill it: the whole body, one line, or the small
-             atoms (numbers and names). The blank is 0.7–1.4× the original length, so code can grow or shrink.
+  mutate     blank a span of one gene and let the model refill it: the whole body, one or more lines (--lines),
+             or the small atoms (numbers and names, each with chance --atom-p). The blank is resized by a factor
+             from --grow (default 0.7–1.4× the original length), so code can grow or shrink.
   cross      take each gene from one of two parents (the heads are merged), then smooth.
   dream      no new material: smooth only.
   smooth     (after every operation) re-mask the least-settled tokens of the whole cart, never the function
@@ -97,7 +98,7 @@ def gene_span(src, gene):
     return None
 
 
-def mutation_spans(src, gene, scale, rng):
+def mutation_spans(src, gene, scale, rng, nlines=1, atom_p=0.35):
     """Char spans to blank inside one gene."""
     sp = gene_span(src, gene)
     if not sp:
@@ -114,7 +115,11 @@ def mutation_spans(src, gene, scale, rng):
                 ind = len(ln) - len(ln.lstrip())
                 cands.append((pos + ind, pos + len(ln)))
             pos += len(ln) + 1
-        return [rng.choice(cands)] if cands else []
+        if not cands:
+            return []
+        i = rng.randrange(len(cands))
+        j = min(len(cands), i + rng.randint(1, max(1, nlines)))   # 1..nlines consecutive lines, as one blank
+        return [(cands[i][0], cands[j - 1][1])]
     # atoms: numbers and names (not keywords or API), each with p = .35
     kw = {"function", "const", "let", "var", "for", "of", "if", "else", "return", "true", "false", "Math", "new"}
     spans = []
@@ -123,7 +128,7 @@ def mutation_spans(src, gene, scale, rng):
             continue
         if m.start() < body.find("{"):
             continue
-        if rng.random() < 0.35:
+        if rng.random() < atom_p:
             spans.append((a + m.start(), a + m.end()))
     return spans
 
@@ -177,6 +182,11 @@ def main(argv=None) -> int:
     ap.add_argument("--children", type=int, default=8)
     ap.add_argument("--ops", default="mutate:5,cross:3,dream:1", help="op:weight,...")
     ap.add_argument("--scales", default="body:1,line:3,atoms:2")
+    ap.add_argument("--lines", type=int, default=1, help="a line mutation blanks 1..lines consecutive lines")
+    ap.add_argument("--atom-p", type=float, default=0.35, help="chance each name or number is blanked by an atoms mutation")
+    ap.add_argument("--grow", type=lambda s: tuple(map(float, s.split(","))), default=(0.7, 1.4),
+                    help="lo,hi: each blank is resized by a factor drawn from this range, so code can shrink or grow")
+    ap.add_argument("--seed-dir", default=str(CARTS / "seeds"), help="the starting games")
     ap.add_argument("--smooth-frac", type=float, default=0.06, help="share of the cart re-masked by the smoothing pass")
     ap.add_argument("--smooth-rounds", type=int, default=1)
     ap.add_argument("--per-step", type=int, default=2, help="tokens committed per denoising step")
@@ -242,7 +252,7 @@ def main(argv=None) -> int:
                 j = i
                 while j < len(hit) and hit[j]:
                     j += 1
-                out += [MASK_ID] * max(1, round((j - i) * rng.uniform(0.7, 1.4)))
+                out += [MASK_ID] * max(1, round((j - i) * rng.uniform(*a.grow)))
                 i = j
             else:
                 out.append(enc.input_ids[i]); i += 1
@@ -323,7 +333,7 @@ def main(argv=None) -> int:
         return dist_cache[(i, j)]
 
     if start_gen == 0:
-        seeds = sorted((CARTS / "seeds").glob("*.js"))
+        seeds = sorted(Path(a.seed_dir).glob("*.js"))
         for s in seeds:
             (out / "carts" / f"{s.stem}.js").write_text(s.read_text())
         reps = judge([out / "carts" / f"{s.stem}.js" for s in seeds])
@@ -390,7 +400,7 @@ def main(argv=None) -> int:
                 info.update(parents=[pa, pb], take="".join(take[k] for k in GENES))
             elif op == "mutate":
                 gene, scale = rng.choice(GENES), wpick(a.scales)
-                spans = mutation_spans(src, gene, scale, rng)
+                spans = mutation_spans(src, gene, scale, rng, a.lines, a.atom_p)
                 info.update(gene=gene, scale=scale, blanked=sum(e - s for s, e in spans))
                 if spans:
                     ids, n, steps = fill(blank(src, spans))
