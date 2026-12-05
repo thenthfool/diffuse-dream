@@ -86,7 +86,13 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:righ
 .eq .c{display:block;margin:2px 0 0}
 .eq .c{font:.75rem var(--mono);color:var(--muted);margin-left:14px;white-space:normal}
 var{font-family:"STIX Two Math","Cambria Math",serif}
+.math .katex-display{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:10px 0 14px;overflow-x:auto;max-width:72ch}
+.math code{font:.8rem var(--mono);color:var(--muted)}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('math'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+
 </head><body>
 
 <div class="wrap">
@@ -126,25 +132,45 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
 
 <section class="math" id="math">
 <h2 class="sec-title">How it works, mathematically</h2>
-<p>A text is a sequence <var>x</var> = (<var>x</var><sub>1</sub>, …, <var>x</var><sub><var>L</var></sub>) of tokens from a vocabulary <var>V</var>, plus a special mask token ▢. LLaDA is a <b>masked diffusion model</b>. Its forward process hides each token independently with probability <var>t</var> ∈ [0, 1]:</p>
-<div class="eq"><var>q</var>(<var>x</var><sub><var>t</var></sub> | <var>x</var><sub>0</sub>) = ∏<sub><var>i</var></sub> [ (1 − <var>t</var>) · 𝟙{<var>x</var><sub><var>t</var>,<var>i</var></sub> = <var>x</var><sub>0,<var>i</var></sub>} + <var>t</var> · 𝟙{<var>x</var><sub><var>t</var>,<var>i</var></sub> = ▢} ]</div>
-<p>A transformer <var>p</var><sub>θ</sub> sees the whole partly hidden text at once and predicts every hidden token. It is trained on a bound on the log-likelihood:</p>
-<div class="eq">𝓛(θ) = − 𝔼<sub><var>t</var>, <var>x</var><sub>0</sub>, <var>x</var><sub><var>t</var></sub></sub> [ (1/<var>t</var>) Σ<sub><var>i</var> : <var>x</var><sub><var>t</var>,<var>i</var></sub> = ▢</sub> log <var>p</var><sub>θ</sub>(<var>x</var><sub>0,<var>i</var></sub> | <var>x</var><sub><var>t</var></sub>) ]</div>
-<p>To write, it starts from all masks and, over <var>T</var> steps, commits the tokens it is most confident about, where the confidence of slot <var>i</var> is <var>c</var><sub><var>i</var></sub> = max<sub><var>v</var></sub> <var>p</var><sub>θ</sub>(<var>v</var> | <var>x</var>). Unlike a left-to-right model, it can go back and rewrite any slot.</p>
+<p class="muted">Every formula below is the one the code runs; the file is named beside each.</p>
 
-<h3>Dreaming is an iterated map</h3>
-<p>A dream is what happens when we feed the model its own text. One round hides the fraction ρ of slots it is least sure of and refills them:</p>
-<div class="eq"><var>x</var><sub><var>k</var>+1</sub> = <var>D</var><sub>ρ</sub>(<var>x</var><sub><var>k</var></sub>) = Fill<sub>θ</sub>( Mask<sub>ρ</sub>(<var>x</var><sub><var>k</var></sub>) ), &nbsp; Mask<sub>ρ</sub> hides the ⌈ρ<var>L</var>⌉ slots with the lowest <var>c</var><sub><var>i</var></sub><span class="c">ρ = ¼ in the long sit</span></div>
-<p>The rounds form a Markov chain on <var>V</var><sup><var>L</var></sup>. Its behaviour is the whole subject of the site: a dream can wander, settle into a basin it never leaves, or freeze at a <b>fixed point</b> <var>D</var><sub>ρ</sub>(<var>x</var>*) = <var>x</var>* (the "falling" dream said one sentence nine times). We track it by <b>variety</b>, distinct-2: the share of adjacent word pairs that are unique. A falling trace means the dream is repeating itself. Furrow's <a href="dreamland.html#tide">tide</a> lets ρ depend on the dream itself, ρ<sub><var>k</var></sub> = ρ(<var>x</var><sub><var>k</var></sub>).</p>
+<h3>1 · The model</h3>
+<p>A passage is \(x = (x_1,\dots,x_L) \in V^L\), with a mask token \(\square \notin V\). LLaDA is a <b>masked diffusion model</b>. Its forward process hides each token independently with probability \(t \sim \mathcal U[0,1]\),</p>
+\[ q(x_t \mid x_0) = \prod_{i=1}^{L} \Big[ (1-t)\,\mathbb 1\{x_{t,i} = x_{0,i}\} + t\,\mathbb 1\{x_{t,i} = \square\} \Big], \]
+<p>and a bidirectional transformer \(p_\theta(\cdot \mid x_t)\) predicts every hidden token at once. Training minimises an upper bound on \(-\log p_\theta(x_0)\):</p>
+\[ \mathcal L(\theta) = -\,\mathbb E_{t,\,x_0,\,x_t}\Big[ \tfrac1t \sum_{i:\,x_{t,i}=\square} \log p_\theta(x_{0,i} \mid x_t) \Big]. \]
+<p><b>Filling</b> (<code>flow.denoise_guided</code>). Given logits \(z_i \in \mathbb R^{|V|}\) at each hidden slot, draw a candidate by the Gumbel-max trick at temperature \(\tau\), then commit only the candidate the model is surest of, within the current block of 32 slots:</p>
+\[ \hat x_i = \arg\max_v \big( z_{i,v}/\tau + G_{i,v} \big),\quad G_{i,v} \sim \mathrm{Gumbel}(0,1), \]
+\[ i^\star = \arg\max_{i \in \text{block},\ x_i = \square} \operatorname{softmax}(z_i)_{\hat x_i}. \]
+<p>Repeat until nothing is hidden. Call the whole procedure \(\mathrm{Fill}_\theta\).</p>
 
-<h3>Steering a dream</h3>
-<p>Three ways to push the chain. The first two edit the model's hidden states <var>h</var><sub>ℓ</sub> ∈ ℝ<sup><var>L</var>×<var>d</var></sup> at layer ℓ; the third tilts its word choices:</p>
-<div class="eq"><b>Feature push</b> (below): &nbsp; <var>h</var><sub>16</sub> ← <var>h</var><sub>16</sub> + α ‖<var>h</var><sub>16</sub>‖ <var>u</var>, &nbsp; <var>u</var> = the direction it already leans, or a random unit vector as the control</div>
-<div class="eq"><b>Latent edit</b> (<a href="dreams.html">latent dreams</a>): &nbsp; min<sub>δ</sub> ‖ <var>f</var><sub>12→24</sub>(<var>h</var><sub>12</sub> + δ) − <var>g</var><sub>24</sub> ‖² &nbsp; subject to ‖δ<sub><var>i</var></sub>‖ ≤ 0.2 ‖<var>h</var><sub>12,<var>i</var></sub>‖<span class="c"><var>g</var> = a guide text's layer-24 states</span></div>
-<div class="eq"><b>Pull</b> (<a href="dreamland.html#pull">toward calm</a>): &nbsp; log <var>p̃</var>(<var>v</var>) = log <var>p</var><sub>θ</sub>(<var>v</var>) − λ · [ <var>d</var>(<var>v</var>) − <var>d̄</var> ], &nbsp; <var>v</var> in the model's top 64<span class="c"><var>d</var>(<var>v</var>) = distance from the goal to the passage's mean layer-24 state if <var>v</var> were written; λ = 1…6</span></div>
+<h3>2 · A dream is an iterated random map</h3>
+<p>To dream, the model scores its own finished passage. The <b>settledness</b> of slot \(i\) is the log-probability the model gives the token already there, plus a little noise to break ties:</p>
+\[ s_i(x) = \log p_\theta(x_i \mid x) + \xi_i, \qquad \xi_i \sim \mathcal U[0, \tfrac12]. \]
+<p>One round hides the \(k = \operatorname{round}(\rho L)\) least settled slots and refills them (<code>latent.remask</code>, <code>sit.py</code>):</p>
+\[ x^{(n+1)} = D_\rho\big(x^{(n)}\big) = \mathrm{Fill}_\theta\big(\mathrm{Mask}_{\rho}(x^{(n)})\big), \qquad \rho = \tfrac14 \text{ in the long sit}. \]
+<p>Because Fill and the noise are random, the rounds form a <b>Markov chain on \(V^L\)</b>. What we watch is where it goes: it can wander, settle into a basin it does not leave, or reach a <b>fixed point</b>, a passage the round hands back unchanged (the falling dream said one sentence nine times). We measure the chain by its <b>variety</b>, distinct-2 over tokens:</p>
+\[ d_2(x) = \frac{\big|\{(x_i, x_{i+1}) : 1 \le i < L\}\big|}{L-1} \in (0, 1], \]
+<p>so a falling \(d_2\) means the dream is repeating itself.</p>
+<p><b>The tide</b> (<code>tide.py</code>, Furrow's idea) lets the share forgotten follow the dream. With memory \(m_n\) = share of the first fill's distinct tokens still present,</p>
+\[ \rho_{n+1} = \operatorname{clip}_{[0.05,\,0.9]} \begin{cases} \tfrac14 + (0.75 - d_2) & d_2 < 0.75 \quad\text{(calcifying: forget more)}\\ \tfrac14 \cdot m_n / 0.3 & m_n < 0.3 \quad\text{(dissolving: forget less)}\\ \tfrac14 & \text{otherwise.} \end{cases} \]
 
-<h3>The dreamer as a mutation</h3>
-<p>Because Fill<sub>θ</sub> can refill any span, it is also a mutation operator: hide part of a program and let the model rewrite it. In <a href="carts-2/">dreamed carts</a> the programs are tiny games, selected for being playable and for behaving differently from their 5 nearest neighbours (novelty), with species sharing the offspring. In <a href="soup.html">the soup</a> they are self-copying byte programs, and the question is whether Fill<sub>θ</sub> beats a random byte flip.</p>
+<h3>3 · Steering a dream</h3>
+<p>Write \(h^{\ell}_i \in \mathbb R^{d}\) for the hidden state of slot \(i\) after block \(\ell\). There are three ways to push the chain.</p>
+<p><b>Feature push</b> (the first experiment below, <code>llada.py</code>). At every sampling step, after block 16, add to each generated slot</p>
+\[ h^{16}_i \leftarrow h^{16}_i + \alpha\, \bar n\, \hat u, \qquad \bar n = \tfrac1{L}\textstyle\sum_j \lVert h^{16}_j \rVert, \]
+<p>where \(\hat u\) is either the unit vector of the 64 largest-magnitude coordinates of the current mean \(\tfrac1L\sum_j h^{16}_j\), signs kept and re-derived every step (<b>feature</b>: amplify what is already active), or a fixed random unit vector (<b>random</b>: the control).</p>
+<p><b>Latent edit</b> (<a href="dreams.html">latent dreams</a>, <code>latent.py</code>). Edit block 12, read block 24. The guide direction is \(u = \operatorname{normalize}(\bar g^{24} - \bar s^{24})\), the mean layer-24 state of the guide text minus that of the seed. Find an offset \(\delta\) that raises</p>
+\[ J(\delta) = \tfrac1L \textstyle\sum_i \big\langle h^{24}_i(h^{12} + \delta),\, u \big\rangle \quad \text{subject to} \quad \lVert \delta_i \rVert \le 0.2\, \lVert h^{12}_i \rVert, \]
+<p>by four steps of normalised, projected ascent, \(\delta_i \leftarrow \Pi_i\big(\delta_i + 0.15\,\lVert h^{12}_i\rVert\, \nabla_i J / \lVert \nabla_i J \rVert\big)\). The edit stays installed while the round hides 30% of the slots and refills them, so the model decodes its own edited latent.</p>
+<p><b>Pull</b> (<a href="dreamland.html#pull">toward calm</a>, <code>flow.guidance</code>). The passage's place in the model's mind is \(E(x) = \operatorname{normalize}\big(\tfrac1L \sum_i h^{24}_i\big)\), where each still-hidden slot is fed the soft embedding \(\bar e_i = \sum_v \operatorname{softmax}(z_i)_v\, w_v\). With goal \(g\) (the normalised mean of \(E\) over eight calm passages) and loss \(\ell = \lVert E - g \rVert^2 = 2 - 2\langle E, g\rangle\), the first-order effect of writing word \(v\) at slot \(i\) is</p>
+\[ \gamma_{i,v} = \Big\langle \frac{\partial \ell}{\partial \bar e_i},\, w_v \Big\rangle . \]
+<p>Standardise \(\gamma\) over the model's own top 64 candidates at that slot, and tilt only those:</p>
+\[ \tilde z_{i,v} = z_{i,v} - \lambda\, \frac{\gamma_{i,v} - \mu_i}{\sigma_i} \quad (v \in \text{top-64}(z_i)), \qquad \tilde z_{i,v} = z_{i,v} \ \text{otherwise}. \]
+<p>λ is in units of a standard deviation; past λ ≈ 2 it buys broken text, not calm. Grid 14 swaps the point \(g\) for a direction, \(\operatorname{normalize}(\bar E_{\text{calm}} - \bar E_{\text{grasping}})\), from the same worries written two ways.</p>
+
+<h3>4 · The dreamer as a mutation</h3>
+<p>Because \(\mathrm{Fill}_\theta\) can refill any span, \(\mathrm{Fill}_\theta \circ \mathrm{Mask}\) is also a mutation operator on programs. In <a href="carts-2/">dreamed carts</a> the programs are tiny games. A child survives if it plays, and is scored by <b>novelty</b>, the mean distance from its behaviour signature \(\sigma(c) \in [0,1]^m\) to its 5 nearest neighbours in the archive. Species share their offspring, so one lineage cannot take a whole generation. In <a href="soup.html">the soup</a> the programs are self-copying byte tapes, and the question is whether \(\mathrm{Fill}_\theta\) makes a better mutation than a random byte.</p>
 </section>
 
 <h2 class="sec-title" id="first">The first experiment: what it says when asked nothing</h2>
