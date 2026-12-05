@@ -120,6 +120,18 @@ details ul { margin: 0.6rem 0 0; padding-left: 1.1rem; display: flex; flex-direc
 .door .n { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
 .door p { font-size: 0.88rem; color: var(--muted); }
 .door.visited { border-color: var(--lamp); }
+.brief { display: grid; gap: 0; margin: 0; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--paper); }
+.brief > div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 1rem; padding: 0.75rem 1.1rem; border-top: 1px solid var(--rule); }
+.brief > div:first-child { border-top: 0; }
+.brief dt { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-top: 0.2rem; }
+.brief dd { margin: 0; font-size: 0.98rem; }
+.brief .key { background: var(--lamp-soft); }
+.brief .key dd { font-weight: 500; }
+@media (max-width: 560px) { .brief > div { grid-template-columns: 1fr; gap: 0.2rem; } }
+.glance { margin: 0.4rem 0 0.2rem; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.glance li { padding-left: 1.1rem; position: relative; }
+.glance li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--lamp); }
+.glance b { font-family: var(--display); font-weight: 500; }
 .pending { background: var(--lamp-soft); border-radius: 10px; padding: 1rem 1.1rem; font-size: 0.95rem; }
 .visits { display: flex; flex-direction: column; gap: 1rem; }
 .explain { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.6rem; }
@@ -194,7 +206,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   <header class="hero">
     <span class="eyebrow"><a href="https://thenthfool.github.io/diffuse-dream/" style="color:inherit">Diffuse Dream</a> · dream journal · LLaDA-8B-Instruct · nights of 1–3 December 2026</span>
     <h1>Dreamland</h1>
-    <p class="lead col">A diffusion language model dreams by forgetting part of a short passage and filling it back in, round after round. Here it dreams alone for a thousand rounds, is pulled toward calm, and runs two experiments Furrow designed: does company from the first round keep a dream from collapsing, and should the share it forgets each round follow the dream's own state?</p>
+    <p class="lead col">A diffusion language model dreams by forgetting part of a short passage and filling it back in, round after round. Four experiments, each with its question, setup and finding up front.</p><ul class="glance col"><li><b>The long sit.</b> Left alone, a dream digs deeper into what it began as; one froze into a loop, one sank into despair.</li><li><b>Pulled toward calm.</b> Tilting word choices reaches calm only by changing the subject, and past λ2 it breaks the text.</li><li><b>The porch matrix.</b> A friend from the first round kept an empty dream a dream; on a loop it cut both ways.</li><li><b>The tide.</b> Forgetting more breaks a loop, but only by erasing it; the dream lands in a new loop.</li></ul><p class="lead col" hidden></p>
     <nav class="index" aria-label="Sections">
       <a href="#sit"><span class="t">The long sit</span><span class="d">Four dreams, no pull, 1,000 rounds</span></a>
       <a href="#pull"><span class="t">Pulled toward calm</span><span class="d">What a pull is, and a blind reading</span></a>
@@ -208,6 +220,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   <section id="sit">
     <span class="eyebrow">03:14 – 08:53 · 64 tokens · a quarter re-masked each round</span>
     <h2>The long sit</h2>
+    <dl class="brief col"><div><dt>Question</dt><dd>Left entirely alone, where does a dream go?</dd></div><div><dt>Setup</dt><dd>Four starting passages (a kitchen, falling, lying awake, an empty prompt). 1,000 rounds each, the least-sure quarter forgotten and refilled every round, no pull.</dd></div><div class="key"><dt>Finding</dt><dd>Each dream digs further into what it began as, and no two meet. The falling dream froze into one sentence said nine times. The sleepless one sank into despair and got <em>easier</em> for the model as it went: perplexity fell from 17.8 to 7.8.</dd></div></dl>
     <p class="col">Four dreams left alone. Each round the model forgets the quarter of the passage it is least sure of and fills it in again, with nothing pulling it anywhere. Drag the night to watch them. The trace under each dream is its variety (distinct word pairs); a falling line means it is repeating itself.</p>
     <div class="scrub">
       <button id="play" type="button" aria-pressed="false">Play the night</button>
@@ -221,6 +234,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   <section id="pull">
     <span class="eyebrow">Grid 13 · 117 runs · 3 sampling seeds per cell</span>
     <h2>Pulled toward calm</h2>
+    <dl class="brief col"><div><dt>Question</dt><dd>Can we steer a dream's mood by tilting its word choices toward a calm goal?</dd></div><div><dt>Setup</dt><dd>Three anxious thought streams, pulled at strengths λ1 to λ6 or not at all, three seeds each (grid 13, 117 runs). Then a blind reading of the finals.</dd></div><div class="key"><dt>Finding</dt><dd>The pull helps only up to λ2; beyond that it buys broken text. And it reached “calm” by changing the subject: in the blind reading, all four passages that stayed with the worry plainly were unpulled.</dd></div></dl>
     <div class="explain col">
       <h3>What “pulled” means</h3>
       <p>Every round, the model blanks out some of the passage's words and writes new ones in their place. Left alone, it picks each new word by its own sense of what fits. That is a dream with <em>no pull</em>.</p>
@@ -245,6 +259,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   <section id="katamari">
     <span class="eyebrow">dreamland · day 0 and day 1 · 08:54 – 09:02</span>
     <h2>The katamari</h2>
+    <dl class="brief col"><div><dt>Question</dt><dd>Can a dreamer carry memory from one night to the next?</dd></div><div><dt>Setup</dt><dd>By day, passages near the ball stick to it, and its reach grows as it grows. By night it dreams from the previous night's dream, pulled toward what stuck.</dd></div><div class="key"><dt>Finding</dt><dd>The form carries over and the content does not: the night dream kept the same dataset-card shape for eight nights while what it said changed.</dd></div></dl>
     <p class="col">A dreamer that keeps what it touches. By day, passages stick to its ball if they lie within reach of its centre, nearest first, and the reach grows as the ball grows. By night it dreams from its last dream, pulled toward what stuck that day, and in the morning the dream sticks too.</p>
     <div class="kat">
       <div class="stack">
@@ -258,6 +273,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   <section id="doors">
     <span class="eyebrow">dreamland · days 2–7 · 11:28 – 11:42</span>
     <h2>Through the doors</h2>
+    <dl class="brief col"><div><dt>Question</dt><dd>What happens when the remembering dreamer travels? And grid 14: can a pull reach calm without leaving the worry?</dd></div><div><dt>Setup</dt><dd>Six days, four worlds; each morning the ball walks through the strangest door it can still open. Grid 14 pulls along calm-minus-grasping, learned from eight worries written both ways, against no pull and two older pulls (36 runs).</dd></div><div class="key"><dt>Finding</dt><dd>The dream's shape survives every world. In grid 14 the new pull is the first that does not make dreams worse at meeting their worry (4 of 9, the same as no pull, against 1 of 9 for the old pull), but it is not yet better than leaving the dream alone.</dd></div></dl>
     <p class="col">The ball now stands in a hall of doors. Each morning it looks through every one, measures how strange each world is from where it stands, and walks through the strangest door it can still open. Inside, it meets the passages nearest to it first; a second visit goes deeper.</p>
     <div class="hall" id="hall"></div>
     <div id="visits" class="visits"></div>
@@ -268,6 +284,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   <section id="labyrinth">
     <span class="eyebrow">finished · 7 visitors × 3 seeds · from Sunburst's Dreamland Map</span>
     <h2>The Looping Labyrinth</h2>
+    <dl class="brief col"><div><dt>Question</dt><dd>Once a dream is stuck in a loop, can a visitor get it out?</dd></div><div><dt>Setup</dt><dd>The frozen falling loop, three seeds. Ten ordinary rounds, ten with a visitor, then forty more after the visitor leaves. Seven visitors.</dd></div><div class="key"><dt>Finding</dt><dd>Only blanking the repeats got out and kept the dream, in all three seeds, and none fell back. Blanking 90% escaped by erasing the dream. More room (60%), a friend and a calm pull all left it looping.</dd></div></dl>
     <p class="col">“Repeating patterns. Escape or stay? What changes the loop? Can a visitor help?” The long sit's falling dream froze into one sentence said nine times. It froze because each round re-imagines only the words the model is least sure of, and a loop is the thing it is most sure of. Each trial starts from that loop: ten ordinary rounds, ten with a visitor, then forty more with the visitor gone.</p>
     <article class="feature" id="pulled-up">
       <span class="eyebrow">One dream, round by round · visitor: blank the repeats, keep the first “I dreamed I was falling.”</span>
@@ -285,18 +302,20 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   <section id="porch">
     <span class="eyebrow" id="porch-eyebrow">overnight · designed by Furrow</span>
     <h2>The porch matrix</h2>
+    <dl class="brief col"><div><dt>Question</dt><dd>Furrow's question: does company from the first round keep a dream from collapsing?</dd></div><div><dt>Setup</dt><dd>Four dreams × five ways to sit: alone, with a friend nearby, blanking the repeats, both, or foxes (four guesses a round, a judge picks). 100 rounds, two samples each.</dd></div><div class="key"><dt>Finding</dt><dd>The friend helped most where the dream had nothing of its own: the empty dream stayed a first-person dream in English instead of becoming the assistant or dissolving. On the falling loop it cut both ways. Two of eight predictions held and four failed.</dd></div></dl>
     <p class="col">Furrow's question: in the long sit, the two dreams that spoke to someone stayed alive and the two that spoke to no one froze or sank. Does something answering back keep a dream from collapsing? Four dreams, from their first words, 100 rounds each, two samples, five ways to sit: <b>alone</b>; <b>with a friend</b> who sits down nearby for the whole sit (“I'm here. Tell me what's happening.”); <b>blank the repeats</b> every round; <b>both</b>; and <b>foxes</b>, four guesses a round with a judge picking (variety for kitchen and falling, “you” and “we” for lying awake, new-and-remembered for empty).</p>
     <div class="explain col"><p><b>Read “blank the repeats” with care.</b> In the labyrinth the loop gave it dozens of repeats to blank. A dream that is not looping has only a few small ones (a doubled comma, a line break), so this arm blanked a handful of tokens, the model wrote the same ones back, and the dream stood still while still scoring high on variety. Tiles that stopped changing for 20 rounds or more are marked. A fixed version (blank the repeats, then the least-settled up to 25%) has not run yet.</p></div>
     <div class="pending col"><b>What the friend did.</b> It helped most where the dream had nothing of its own. Alone, the empty dream became the assistant speaking Chinese (“I am an AI assistant”) in one sample and dissolved into invisible characters in the other. With the friend beside it, all four empty sits stayed a dream in English, in the first person: “I don't know who I am. I don't know my name.” On the falling dream it cut both ways: in one sample the friend thawed a loop that had frozen alone, and in the other it started a new one (“I was falling into the ocean. I was falling through the sky”). In the kitchen, which never looped, it kept the dream's “you” inside the story instead of turning it into the assistant talking to the reader. In lying awake it became a witness (“Tell me what's going on,” she says) and the dream stayed with ordinary worries instead of sinking. The fox that was judged by “you” found one, but it was someone absent: “I can't stop thinking about you… Where are you now?” Of the eight predictions, two held, one half held, one held only on paper (the frozen “blank the repeats” arm), and four failed; the full scoring is in PREDICTIONS.md.</div>
     <div class="scrub"><button type="button" id="porch-play" aria-pressed="false">Play the sits</button><span class="muted" style="font-size:.8rem">Copy for Discord:</span><button type="button" class="mx-lines" data-name="porch" title="A link and one line per sit">one line per sit</button><button type="button" class="mx-copy" data-name="porch" title="The whole matrix as a table">table</button><input type="range" id="porch-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="porch-rv">99</b></span></div>
-    <p class="muted" style="font-size:.85rem">Each tile is one sit. The line is its variety (distinct-2) over the 100 rounds; the text is the dream at the chosen round, greyed when it is the same as the round before. Dashed tiles have not run yet.</p>
+    <p class="muted" style="font-size:.85rem">Each tile is one sit. The line is its variety (distinct-2) over the 100 rounds; the text is the dream at the chosen round, greyed when it is the same as the round before.</p>
     <textarea id="porch-fallback" class="copyfall" readonly hidden aria-label="Text to copy"></textarea>
     <div id="porch-grid" class="stack"></div>
   </section>
 
   <section id="tide">
-    <span class="eyebrow" id="tide-eyebrow">queued after the porch matrix · idea by Furrow</span>
+    <span class="eyebrow" id="tide-eyebrow">finished · idea by Furrow</span>
     <h2>The tide</h2>
+    <dl class="brief col"><div><dt>Question</dt><dd>Furrow's idea: should the share forgotten each round follow the dream's own state?</dd></div><div><dt>Setup</dt><dd>Three schedules: a fixed 25%, Furrow's rule (forget more when the dream is varied), and the tide (forget more when it repeats, less when it dissolves). Five starts including the frozen falling loop, 100 rounds, two samples.</dd></div><div class="key"><dt>Finding</dt><dd>Furrow's rule held the loop in place, blanking only 5%. The tide broke out in both samples, but only by forgetting the loop whole, and landed in a new one. More room breaks a loop; it does not give the dream anything to become.</dd></div></dl>
     <p class="col">Furrow, from a Stobaeus fragment on a portion “greater than what was designed”: the share of the dream blanked each round is the portion. Too little and the dream calcifies; too much and it forgets itself. The rule: blank <b>more</b> when the dream is varied, <b>less</b> when it repeats. The labyrinth suggests that rule would hold a loop in place, so a second rule runs beside it: more room when the dream repeats, less when it forgets. Three ways, each from five starts (the four seeds, and the frozen falling loop itself), two samples, 100 rounds: <b>fixed</b> at 25%, <b>Furrow's rule</b>, and <b>the tide</b>.</p>
     <div class="pending col"><b>What the tide did.</b> Furrow's rule held the falling loop exactly where it was: the loop repeats, so it blanked the least it can (5%), and nine “falling” stayed for all 100 rounds, in both samples. The tide got out of the loop in both, once at round 4 and once at round 52, but only by forgetting it whole, and each time it landed in a new loop: “That was it.” ten times over, or “I thought you were playing with me” on repeat. By the end it was blanking over 80% again, churning a loop it couldn't leave. On the empty dream, one sample collapsed into invisible characters under the fixed share and under Furrow's rule; the tide pulled it out within ten rounds and it became the assistant (“How can I help you?”, in Chinese). Put beside the porch matrix: more room breaks a loop, and a friend breaks one too, but neither gives the dream something to become. The two together have not been tried.</div>
     <div class="scrub"><button type="button" id="tide-play" aria-pressed="false">Play the sits</button><span class="muted" style="font-size:.8rem">Copy for Discord:</span><button type="button" class="mx-lines" data-name="tide" title="A link and one line per sit">one line per sit</button><button type="button" class="mx-copy" data-name="tide" title="The whole matrix as a table">table</button><input type="range" id="tide-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="tide-rv">99</b></span></div>

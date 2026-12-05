@@ -14,8 +14,13 @@ DOCS = Path(__file__).resolve().parents[2] / "docs"
 MORE = ("katamari", "labyrinth", "doors")
 MAIN = ("sit", "pull", "porch", "tide", "questions")
 LEAD_MAIN = ("A diffusion language model dreams by forgetting part of a short passage and filling it back in, round after round. "
-             "Here it dreams alone for a thousand rounds, is pulled toward calm, and runs two experiments Furrow designed: "
-             "does company from the first round keep a dream from collapsing, and should the share it forgets each round follow the dream's own state?")
+             "Four experiments, each with its question, setup and finding up front.</p>"
+             '<ul class="glance col">'
+             "<li><b>The long sit.</b> Left alone, a dream digs deeper into what it began as; one froze into a loop, one sank into despair.</li>"
+             "<li><b>Pulled toward calm.</b> Tilting word choices reaches calm only by changing the subject, and past λ2 it breaks the text.</li>"
+             "<li><b>The porch matrix.</b> A friend from the first round kept an empty dream a dream; on a loop it cut both ways.</li>"
+             "<li><b>The tide.</b> Forgetting more breaks a loop, but only by erasing it; the dream lands in a new loop.</li>"
+             '</ul><p class="lead col" hidden>')
 LEAD_MORE = ("Side rooms from the same nights: a dreamer that rolls up a ball of its memories, walks it through doors into new worlds, "
              "and a labyrinth where visitors try to talk a looping dream out of its loop. Rougher than the main journal, kept for the record.")
 
