@@ -148,6 +148,8 @@ def main():
         out.write_text(body.replace("/*LONGSIT*/", "longsit.json").replace("/*PORCH*/", "porch.json"))
         (out.parent / "porch.json").write_text(json.dumps(mx, ensure_ascii=False))
         (out.parent / "longsit.json").write_text(json.dumps(sit, ensure_ascii=False))
+    import subprocess, sys
+    subprocess.run([sys.executable, str(Path(__file__).parent / "split.py")], check=True)
     print("docs/dreamland.html", (docs / "dreamland.html").stat().st_size, "g14 arms", list(small["g14"]), "door visits", len(small["kat"]["doors"]))
 
 

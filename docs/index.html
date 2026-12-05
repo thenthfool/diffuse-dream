@@ -63,16 +63,39 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:righ
 .q{border-left:3px solid var(--accent);padding:4px 0 4px 14px}
 .q p{margin:0 0 6px}
 @media (prefers-reduced-motion: reduce){.tok{transition:none}}
+.hero{padding:8px 0 28px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.hero h1{font-size:2.6rem;margin:6px 0 10px}
+.hero .lead{font-size:1.05rem;color:var(--muted);max-width:62ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin:22px 0 14px}
+.card{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .k{font:500 .7rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.card .t{font:600 1.15rem var(--display)}
+.card .d{font-size:.9rem;color:var(--muted)}
+.card.lead1{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--panel)),var(--panel))}
+.also{font-size:.88rem;color:var(--muted)}.also a{color:var(--accent)}
+.sec-title{font:600 1.5rem var(--display);margin:8px 0 8px}
 </style>
 </head><body>
 
 <div class="wrap">
-<header>
-  <div class="eyebrow">diffuse-dream · preliminary, work in progress · LLaDA-8B</div>
-  <p style="margin:.4rem 0 1rem"><b>New:</b> <a href="soup.html">The soup</a>: a primordial soup of tiny self-copying programs, with the dreamer as one of its mutations. It knows the language from a manual, but its fills broke the copiers more often than random bytes did, and the soup's ecology came out the same either way. · <a href="carts/">Dreamed carts</a>: the dreamer writes the code of tiny games, splices functions between them, and you can play every version. A <a href="carts-2/">second run</a> starts from fifteen games in different genres (mazes, towers, gardens, shooters and more) and blanks much more of the code each time; new generations appear every hour or so. · <a href="dreamland.html">Dreamland</a>: a night journal of the latest dreams (a thousand-round sit, a pull toward calm read blind, a dreamer that rolls up its memories and walks through doors, and two experiments Furrow designed: whether company from the first round keeps a dream alive, and whether the share it forgets each round should follow the dream's own state). · <a href="dreams.html">Latent dreams</a>: the model edits its own hidden states toward a guide text, round by round. · <a href="typical.html">Typical dreams, from anywhere</a>: six common dreams × six kinds of starting text. · <a href="reflection.html">How the idea evolved</a>: a reflection for Furrow, with the two best examples.</p>
-  <h1>What a diffusion model says when asked nothing</h1>
-  <p>LLaDA writes all 64 answer slots at once. It starts with every slot masked and, over 64 steps, fills in the one slot it is most confident about. We gave it an empty user turn and let it answer. To make it "dream", we add a push to its internal state at layer 16 on every step: either along the direction it is already leaning (<b>feature</b>), or along a fixed random direction of the same size (<b>random</b>, the control). α is the strength of the push, relative to the size of the state.</p>
+<header class="hero">
+  <div class="eyebrow">diffuse-dream · LLaDA-8B, a diffusion language model · work in progress</div>
+  <h1>Diffuse Dream</h1>
+  <p class="lead">A diffusion language model writes every word at once and can rewrite any of them. Leave it alone, let it forget and refill its own text round after round, and it dreams. These are the experiments so far.</p>
+  <div class="cards">
+    <a class="card lead1" href="dreamland.html"><span class="k">Night journal</span><span class="t">Dreamland</span><span class="d">A thousand-round sit, a pull toward calm read blind, and two experiments Furrow designed: does company keep a dream alive, and should forgetting follow the dream's own state?</span></a>
+    <a class="card" href="carts-2/"><span class="k">Playable</span><span class="t">Dreamed carts</span><span class="d">The dreamer rewrites the code of tiny games and splices them together. Play every generation.</span></a>
+    <a class="card" href="soup.html"><span class="k">Artificial life</span><span class="t">The soup</span><span class="d">A primordial soup of self-copying programs, with the dreamer as one of its mutations. Does it beat chance?</span></a>
+    <a class="card" href="dreams.html"><span class="k">Latent edits</span><span class="t">Latent dreams</span><span class="d">The model edits its own hidden states toward a guide text, round by round.</span></a>
+    <a class="card" href="typical.html"><span class="k">Survey</span><span class="t">Typical dreams</span><span class="d">Six common dreams, each started from six kinds of text.</span></a>
+    <a class="card" href="https://foolzone.com/play/cliques-on-the-sphere/large/"><span class="k">Solver demo ↗</span><span class="t">Cliques on the sphere</span><span class="d">An interactive solver demo.</span></a>
+  </div>
+  <p class="also">Also: <a href="carts/">the first carts run</a> · <a href="dreamland-more.html">more dreams</a> (the katamari, the doors, the looping labyrinth) · <a href="reflection.html">how the idea evolved</a>, a reflection for Furrow.</p>
 </header>
+
+<h2 class="sec-title">The first experiment: what it says when asked nothing</h2>
+<p>LLaDA writes all 64 answer slots at once. It starts with every slot masked and, over 64 steps, fills in the one slot it is most confident about. We gave it an empty user turn and let it answer. To make it "dream", we add a push to its internal state at layer 16 on every step: either along the direction it is already leaning (<b>feature</b>), or along a fixed random direction of the same size (<b>random</b>, the control). α is the strength of the push, relative to the size of the state.</p>
 
 <section class="panel" aria-label="Denoising replay">
   <h2>Replay a sample</h2>

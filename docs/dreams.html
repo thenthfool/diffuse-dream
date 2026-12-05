@@ -1,26 +1,33 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Diffuse Dream: latent dreams</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&family=Newsreader:opsz@6..72&family=Space+Grotesk:wght@600&display=swap">
 <style>
-:root{--bg:#faf8f4;--fg:#1d1b18;--mute:#6d675e;--card:#fff;--line:#e4dfd6;--acc:#2b5d8a;--hl:#fbe3a6}
-@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e9e6e0;--mute:#9a958c;--card:#1f2226;--line:#33373c;--acc:#8cb8e0;--hl:#5a4a1c}}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Georgia,serif}
-main{max-width:1100px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
-h1{font-size:2rem;margin:.2rem 0}h2{font-size:1.25rem;margin:2.5rem 0 .3rem}
-.sub,.meta{color:var(--mute);font:14px/1.5 system-ui,sans-serif}
-.how{font:15px/1.6 system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem 1.25rem}
-.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem;margin-top:.75rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
-.card h3{font:600 13px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--acc);margin:0 0 .5rem}
-.txt{white-space:pre-wrap;min-height:9em}
-.txt span.n{background:var(--hl);border-radius:2px}
-.ctl{display:flex;align-items:center;gap:.75rem;font:14px system-ui,sans-serif;margin-top:.75rem}
+:root{--bg:#f5f7f8;--fg:#17212b;--mute:#5b6876;--card:#fff;--line:#d9e0e6;--acc:#0f766e;--hl:color-mix(in srgb,#f59e0b 30%,transparent);
+--display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--serif:"Newsreader",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151b;--fg:#e4eaef;--mute:#93a1ae;--card:#162029;--line:#26323d;--acc:#2dd4bf;--hl:color-mix(in srgb,#f59e0b 32%,transparent);color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
+main{max-width:1060px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+.crumbs{font:500 .75rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.crumbs a{color:var(--acc);text-decoration:none}
+h1{font:600 2.5rem/1.1 var(--display);margin:.5rem 0 .6rem}
+h2{font:600 1.45rem var(--display);margin:0 0 .3rem;text-transform:capitalize}
+.sub{color:var(--mute);font-size:1.02rem;max-width:66ch;margin:0 0 1.2rem}
+.meta{color:var(--mute);font:.8rem/1.6 var(--mono);margin:0 0 .4rem}
+.how{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:1rem 1.25rem;max-width:80ch}
+#demos>section{margin-top:2.2rem;padding-top:1.8rem;border-top:1px solid var(--line)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem;margin-top:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.2rem;box-shadow:0 1px 2px rgb(0 0 0/.04)}
+.card h3{font:500 .72rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--acc);margin:0 0 .6rem}
+.txt{white-space:pre-wrap;min-height:9em;font:16.5px/1.65 var(--serif)}
+.txt span.n{background:var(--hl);border-radius:3px;padding:0 1px}
+.ctl{display:flex;align-items:center;gap:.75rem;font:.85rem var(--mono);margin-top:.8rem}
 input[type=range]{flex:1;accent-color:var(--acc)}
-button{font:14px system-ui;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:.3rem .7rem;cursor:pointer}
-details{margin-top:.6rem;font:14px/1.6 system-ui,sans-serif}details .txt{font:15px/1.6 Georgia,serif}
+button{font:600 .85rem var(--body);border:0;background:var(--fg);color:var(--bg);border-radius:6px;padding:.35rem .8rem;cursor:pointer;min-width:2.6rem}
+details{margin-top:.6rem;font-size:.85rem}details summary{color:var(--acc);cursor:pointer}details .txt{min-height:0;margin-top:.4rem}
 a{color:var(--acc)}
 </style></head><body><main>
-<p class="sub"><a href="./">← Diffuse Dream</a> · <a href="typical.html">Typical dreams</a></p>
+<p class="crumbs"><a href="./">← Diffuse Dream</a> · <a href="typical.html">Typical dreams</a> · <a href="dreamland.html">Dreamland</a></p>
 <h1>Latent dreams</h1>
 <p class="sub">LLaDA-8B-Base, a masked diffusion language model, dreaming by editing its own hidden states. Preliminary: one seed per demo, every run shown, failures included. Base often emits “Human:/Assistant:” scraps; it has seen chat data.</p>
 <div class="how">

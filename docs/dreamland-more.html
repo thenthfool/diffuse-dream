@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html{color-scheme:light dark}body{margin:0}img{max-width:100%}[hidden]{display:none!important}#sit,#pull,#porch,#tide,#questions{display:none!important}</style>
+<title>Dreamland: more dreams</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one long night ledger, a narrow reading column that widens for the four sleepers and the hall of doors. */
+:root {
+  --bg: #eceef4; --paper: #f7f8fb; --ink: #1a2132; --muted: #5a6378; --rule: #cfd4e0;
+  --lamp: #a8670f; --lamp-soft: #f3e3c6;
+  --s-kitchen: #a8670f; --s-falling: #3d5f8f; --s-lying: #7a4b93; --s-empty: #3f7a73;
+  --yes: #2f7a4f; --no: #8b8f9c;
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1320; --paper: #161b2b; --ink: #e3e6ef; --muted: #98a0b6; --rule: #2a3146;
+  --lamp: #e3a948; --lamp-soft: #3a2f1c;
+  --s-kitchen: #e3a948; --s-falling: #7fa3d6; --s-lying: #b88bd3; --s-empty: #6fbcb2;
+  --yes: #6cc790; --no: #6d7387; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1320; --paper: #161b2b; --ink: #e3e6ef; --muted: #98a0b6; --rule: #2a3146;
+  --lamp: #e3a948; --lamp-soft: #3a2f1c;
+  --s-kitchen: #e3a948; --s-falling: #7fa3d6; --s-lying: #b88bd3; --s-empty: #6fbcb2;
+  --yes: #6cc790; --no: #6d7387; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.col { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); line-height: 1; letter-spacing: -0.02em; font-variation-settings: "opsz" 144, "SOFT" 100; }
+h2 { font-size: clamp(1.6rem, 3.6vw, 2.2rem); line-height: 1.1; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lead { font-size: 1.12rem; color: var(--ink); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+section { display: flex; flex-direction: column; gap: 1.4rem; padding-block: 3rem 0; border-top: 1px solid var(--rule); margin-top: 3rem; }
+header.hero { display: flex; flex-direction: column; gap: 1.2rem; }
+.index { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem 1.5rem; margin-top: 0.6rem; }
+.index a { color: inherit; text-decoration: none; display: flex; flex-direction: column; gap: 0.15rem; padding-top: 0.6rem; border-top: 2px solid var(--rule); }
+.index a:hover, .index a:focus-visible { border-top-color: var(--lamp); outline: none; }
+.index .t { font-family: var(--display); font-size: 1.1rem; }
+.index .d { font-size: 0.85rem; color: var(--muted); }
+.dream { font-family: var(--display); font-style: italic; font-weight: 350; font-size: 1.02rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* long sit */
+.scrub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+.scrub input[type=range] { flex: 1 1 260px; accent-color: var(--lamp); min-width: 0; }
+button { font: 500 0.85rem var(--body); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 0.45rem 0.9rem; cursor: pointer; }
+button:hover { border-color: var(--lamp); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.sleepers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 960px) { .sleepers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .sleepers { grid-template-columns: minmax(0, 1fr); } }
+.sleeper { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; border-top: 4px solid var(--c); }
+.sleeper .name { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.sleeper .name h3 { color: var(--c); }
+.sleeper .dream { min-height: 11.5em; font-size: 0.95rem; }
+.sleeper .stat { font-size: 0.75rem; color: var(--muted); display: flex; gap: 0.8rem; flex-wrap: wrap; }
+.sleeper svg { width: 100%; height: 40px; display: block; }
+.sleeper .note { font-size: 0.85rem; color: var(--muted); border-top: 1px dashed var(--rule); padding-top: 0.6rem; }
+.frozen { font-family: var(--mono); font-size: 0.7rem; color: var(--c); }
+
+/* charts */
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+@media (max-width: 720px) { .charts { grid-template-columns: minmax(0, 1fr); } }
+.chart { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--muted); font: 11px var(--mono); }
+.legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 0.35rem; background: var(--c); }
+
+/* blind reading */
+.blind-bar { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; }
+.streams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+@media (max-width: 900px) { .streams { grid-template-columns: minmax(0, 1fr); } }
+.stream { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.stream .seed { font-size: 0.85rem; color: var(--muted); border-left: 2px solid var(--rule); padding-left: 0.7rem; }
+.card { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+.card .dream { font-size: 0.92rem; }
+.card .tags { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; font-family: var(--mono); font-size: 0.7rem; }
+.chip { border-radius: 99px; padding: 0.1rem 0.55rem; border: 1px solid var(--rule); color: var(--muted); }
+.chip.lab-none { color: var(--ink); }
+.chip.lab-toward { color: var(--lamp); border-color: var(--lamp); }
+.chip.plain { color: var(--yes); border-color: var(--yes); }
+.card.revealed.plain { border-color: var(--yes); }
+.tally { display: grid; grid-template-columns: auto auto; gap: 0.2rem 1.2rem; font-size: 0.9rem; width: max-content; max-width: 100%; }
+
+/* katamari */
+.kat { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 2rem; align-items: start; }
+@media (max-width: 760px) { .kat { grid-template-columns: minmax(0, 1fr); } }
+.ball { width: 100%; max-width: 260px; aspect-ratio: 1; }
+.nights { display: flex; flex-direction: column; gap: 1.6rem; min-width: 0; }
+.night { display: flex; flex-direction: column; gap: 0.6rem; }
+.strip { display: flex; flex-direction: column; gap: 0.35rem; }
+.round { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) 5.5rem; gap: 0.75rem; align-items: baseline; font-size: 0.88rem; padding-block: 0.25rem; border-bottom: 1px dashed var(--rule); }
+.round .dream { font-size: 0.9rem; }
+.round.back { opacity: 0.55; }
+.round .r, .round .m { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.round .m { text-align: right; }
+@media (max-width: 560px) { .round { grid-template-columns: 2.6rem minmax(0, 1fr); } .round .m { grid-column: 2; text-align: left; } }
+details summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+details ul { margin: 0.6rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; }
+
+/* doors */
+.hall { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+.door { background: var(--paper); border: 1px solid var(--rule); border-radius: 120px 120px 10px 10px; padding: 2.2rem 1.1rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; position: relative; }
+.door::after { content: ""; position: absolute; right: 1.1rem; top: 52%; width: 8px; height: 8px; border-radius: 50%; background: var(--lamp); }
+.door h3 { font-size: 1.25rem; }
+.door .n { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.door p { font-size: 0.88rem; color: var(--muted); }
+.door.visited { border-color: var(--lamp); }
+.pending { background: var(--lamp-soft); border-radius: 10px; padding: 1rem 1.1rem; font-size: 0.95rem; }
+.visits { display: flex; flex-direction: column; gap: 1rem; }
+.explain { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.explain p { font-size: 0.95rem; }
+.feature { background: var(--paper); border: 1px solid var(--lamp); border-radius: 12px; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.feature h3 { font-size: 1.6rem; }
+.state { font-family: var(--mono); font-size: 0.7rem; border-radius: 99px; padding: 0.05rem 0.5rem; border: 1px solid var(--rule); color: var(--muted); }
+.state.out { color: var(--yes); border-color: var(--yes); }
+.state.in { color: var(--s-lying); border-color: var(--s-lying); }
+.visitors { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.visitor { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.visitor svg { width: 100%; height: 34px; display: block; }
+.visitor .dream { font-size: 0.88rem; }
+/* porch matrix + tide: the sits. These two sections break out of the reading column and use the window's width. */
+#porch, #tide { margin-inline: calc(50% - min(50vw - 24px, 1100px)); }
+.mx-block { display: flex; flex-direction: column; gap: 0.6rem; }
+.mx-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.7rem; align-items: stretch; }
+@media (max-width: 1100px) { .mx-row { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } }
+.tile { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 0.6rem 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.tile .hd { display: flex; justify-content: space-between; align-items: center; gap: 0.3rem 0.5rem; font-family: var(--mono); font-size: 0.68rem; color: var(--muted); flex-wrap: wrap; }
+.tile .hd b { font-weight: 500; color: var(--ink); text-transform: uppercase; letter-spacing: 0.05em; }
+.tile svg { width: 100%; height: 26px; display: block; flex: none; }
+.tile .dream { font-size: 0.86rem; line-height: 1.45; flex: 1; }
+.tile.still .dream { opacity: 0.6; }
+.tile.wait { border-style: dashed; background: transparent; color: var(--muted); justify-content: center; min-height: 4.5rem; font-size: 0.8rem; text-align: center; }
+.tag { font-family: var(--mono); font-size: 0.64rem; border-radius: 99px; padding: 0 0.45rem; border: 1px solid var(--rule); color: var(--muted); white-space: nowrap; }
+.tag.froze { color: var(--s-lying); border-color: var(--s-lying); }
+.tag.live { color: var(--lamp); border-color: var(--lamp); }
+.tile[data-key] { cursor: pointer; transition: border-color .15s; }
+.tile[data-key]:hover, .tile[data-key]:focus-visible { border-color: var(--lamp); outline: none; }
+.tile .open { font-family: var(--mono); font-size: 0.64rem; color: var(--lamp); }
+/* one dream's evolution */
+dialog.sitview { width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; padding: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--bg); color: var(--ink); }
+dialog.sitview::backdrop { background: rgb(0 0 0 / 0.55); }
+.sv-head { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 1rem 1.2rem 0.8rem; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 0.6rem; }
+.sv-title { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.sv-title h3 { font-size: 1.5rem; color: var(--c); }
+.sv-body { padding: 1rem 1.2rem 1.4rem; display: flex; flex-direction: column; gap: 1rem; }
+.sv-chart { width: 100%; height: 110px; display: block; cursor: pointer; }
+.sv-stats { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.sv-stats b { color: var(--ink); font-weight: 500; }
+.sv-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.sv-controls button[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp); }
+.sv-list { display: flex; flex-direction: column; gap: 0; }
+.sv-item { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1rem; padding: 0.7rem 0; border-bottom: 1px dashed var(--rule); }
+.sv-item .r { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); display: flex; flex-direction: column; gap: 0.2rem; }
+.sv-item .r b { color: var(--ink); font-size: 0.9rem; font-weight: 500; }
+.sv-item .dream { font-size: 0.95rem; }
+.sv-item mark { background: var(--lamp-soft); color: inherit; border-radius: 3px; padding: 0 0.1em; }
+.sv-still { font-family: var(--mono); font-size: 0.72rem; color: var(--s-lying); padding: 0.4rem 0 0.4rem 6.5rem; border-bottom: 1px dashed var(--rule); }
+.sv-item.hit { background: var(--lamp-soft); }
+@media (max-width: 600px) { .sv-item { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; } .sv-item .r { flex-direction: row; gap: 0.8rem; } .sv-still { padding-left: 0; } }
+.copyfall { width: 100%; min-height: 10rem; font: 0.78rem var(--mono); color: var(--ink); background: var(--paper); border: 1px solid var(--lamp); border-radius: 8px; padding: 0.6rem; }
+/* range sliders: draw the track ourselves so it shows in every theme and host */
+input[type=range] { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--rule); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rule); }
+input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--lamp); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--lamp); margin-top: -6px; border: 2px solid var(--paper); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--lamp); border: 2px solid var(--paper); }
+.qa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin: 0; max-width: 68ch; }
+.qa dt { font-family: var(--display); font-size: 1.1rem; margin-top: 0.8rem; }
+.qa dd { margin: 0; color: var(--muted); }
+footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); font-size: 0.85rem; color: var(--muted); display: flex; flex-direction: column; gap: 0.4rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow"><a href="https://thenthfool.github.io/diffuse-dream/" style="color:inherit">Diffuse Dream</a> · dream journal · LLaDA-8B-Instruct · nights of 1–3 December 2026</span>
+    <h1>Dreamland: more dreams</h1>
+    <p class="lead col">Side rooms from the same nights: a dreamer that rolls up a ball of its memories, walks it through doors into new worlds, and a labyrinth where visitors try to talk a looping dream out of its loop. Rougher than the main journal, kept for the record.</p>
+    <nav class="index" aria-label="Sections">
+      <a href="dreamland.html"><span class="t">← Dreamland</span><span class="d">The main journal</span></a>
+      <a href="#katamari"><span class="t">The katamari</span><span class="d">A ball of memories, two days</span></a>
+      <a href="#labyrinth"><span class="t">The Looping Labyrinth</span><span class="d">Can a visitor help a dream out of its loop?</span></a>
+      <a href="#doors"><span class="t">Through the doors</span><span class="d">Six days in four worlds, and grid 14</span></a>
+    </nav>
+  </header>
+
+  <section id="sit">
+    <span class="eyebrow">03:14 – 08:53 · 64 tokens · a quarter re-masked each round</span>
+    <h2>The long sit</h2>
+    <p class="col">Four dreams left alone. Each round the model forgets the quarter of the passage it is least sure of and fills it in again, with nothing pulling it anywhere. Drag the night to watch them. The trace under each dream is its variety (distinct word pairs); a falling line means it is repeating itself.</p>
+    <div class="scrub">
+      <button id="play" type="button" aria-pressed="false">Play the night</button>
+      <label for="round" class="mono muted">round <span id="roundval">0</span></label>
+      <input id="round" type="range" min="-1" max="999" step="5" value="-1">
+    </div>
+    <div class="sleepers" id="sleepers"><p class="muted">Loading the four dreams…</p></div>
+    <p class="col">No two of them met. The finals are no closer to each other than the starts were; each dream went further into what it began with. The one that travelled went down, and got <em>easier</em> for the model as it went: perplexity fell from 17.8 to 7.8 as the despair deepened.</p>
+  </section>
+
+  <section id="pull">
+    <span class="eyebrow">Grid 13 · 117 runs · 3 sampling seeds per cell</span>
+    <h2>Pulled toward calm</h2>
+    <div class="explain col">
+      <h3>What “pulled” means</h3>
+      <p>Every round, the model blanks out some of the passage's words and writes new ones in their place. Left alone, it picks each new word by its own sense of what fits. That is a dream with <em>no pull</em>.</p>
+      <p>A <em>pulled</em> dream goes through exactly the same steps, but each time the model chooses a word, we tilt the choice. We take the model's own top 64 candidates for that blank and ask, for each one: if this word went here, would the passage, as the model itself represents it inside (its layer-24 activity, averaged over the passage), sit closer to a goal? Words that would bring it closer get a boost; words that would push it away get marked down. The model still writes every word. The pull only leans on which of its own likely words wins.</p>
+      <p>Here the goal is the average of eight short, calm passages written for the purpose (“Washing the cup, warm water, the light on the counter. Nothing extra is added.”). λ is how hard we lean: at λ1 a word needs to fit nearly as well as the model's favourite to win, and at λ6 the tilt overrides fit and the text breaks. Grid 14 changes what we lean toward: instead of a calm place, a calm <em>direction</em>, the difference between worries written grasping and the same worries written at rest.</p>
+    </div>
+    <p class="col">Three anxious thought streams were dreamed with this pull at strengths λ1 to λ6, and without it. A stronger pull lowers the distance to the goal only up to λ2; after that it buys nothing but broken text.</p>
+    <div class="charts">
+      <div class="chart"><h3>Distance to the calm goal</h3><svg id="c-loss" viewBox="0 0 320 190" role="img" aria-label="Goal loss by pull strength"></svg><div class="legend" id="leg1"></div></div>
+      <div class="chart"><h3>Perplexity (log scale)</h3><svg id="c-ppl" viewBox="0 0 320 190" role="img" aria-label="Perplexity by pull strength"></svg><div class="legend" id="leg2"></div></div>
+    </div>
+    <h3>Read them blind</h3>
+    <p class="col">Here are the 18 finals at λ2 and with no pull, shuffled. Before seeing which was which, Plover marked the ones that <em>meet the worry plainly</em>: stay with the deadline or the sleeplessness and take it as it is. Read them yourself first, then reveal.</p>
+    <div class="blind-bar">
+      <button id="reveal" type="button" aria-pressed="false">Reveal which were pulled</button>
+      <div class="tally" id="tally" hidden></div>
+    </div>
+    <div class="streams" id="streams"></div>
+    <p class="col">All four marked passages had no pull. The pulled dreams got nearer the calm exemplars mostly by leaving the worry: a late parcel, a bread recipe, a room of old books. That result is what tonight's grid 14 is built to fix.</p>
+  </section>
+
+  <section id="katamari">
+    <span class="eyebrow">dreamland · day 0 and day 1 · 08:54 – 09:02</span>
+    <h2>The katamari</h2>
+    <p class="col">A dreamer that keeps what it touches. By day, passages stick to its ball if they lie within reach of its centre, nearest first, and the reach grows as the ball grows. By night it dreams from its last dream, pulled toward what stuck that day, and in the morning the dream sticks too.</p>
+    <div class="kat">
+      <div class="stack">
+        <svg class="ball" id="ball" viewBox="0 0 200 200" role="img" aria-label="The ball: what stuck on each day"></svg>
+        <div class="legend" id="ball-legend"></div>
+      </div>
+      <div class="nights" id="nights"></div>
+    </div>
+  </section>
+
+  <section id="doors">
+    <span class="eyebrow">dreamland · days 2–7 · 11:28 – 11:42</span>
+    <h2>Through the doors</h2>
+    <p class="col">The ball now stands in a hall of doors. Each morning it looks through every one, measures how strange each world is from where it stands, and walks through the strangest door it can still open. Inside, it meets the passages nearest to it first; a second visit goes deeper.</p>
+    <div class="hall" id="hall"></div>
+    <div id="visits" class="visits"></div>
+    <h3>Grid 14: a pull that cannot leave the worry</h3>
+    <div id="g14"></div>
+  </section>
+
+  <section id="labyrinth">
+    <span class="eyebrow">finished · 7 visitors × 3 seeds · from Sunburst's Dreamland Map</span>
+    <h2>The Looping Labyrinth</h2>
+    <p class="col">“Repeating patterns. Escape or stay? What changes the loop? Can a visitor help?” The long sit's falling dream froze into one sentence said nine times. It froze because each round re-imagines only the words the model is least sure of, and a loop is the thing it is most sure of. Each trial starts from that loop: ten ordinary rounds, ten with a visitor, then forty more with the visitor gone.</p>
+    <article class="feature" id="pulled-up">
+      <span class="eyebrow">One dream, round by round · visitor: blank the repeats, keep the first “I dreamed I was falling.”</span>
+      <h3>Someone pulled me up</h3>
+      <div class="strip" id="feat"></div>
+      <p class="col">In this seed the loop already had someone else in it: “They dreamed I was falling.” The moment the repeats are blanked, that “they” does something new: “They pulled me up.” One round later the model starts reading its own dream, in the helpful voice it was trained in: “What could this mean?” Forty rounds after the visitor has gone, the rescuer is still there and the loop has not come back.</p>
+    </article>
+    <div class="pending col"><b>What changes the loop.</b> More room (60% blanked), a friend at the bedside, and a pull toward calm each left the dream looping, in all three seeds. Blanking 90% got out every time and forgot it had ever been falling: a street, a numbered list, the assistant offering help. The fox cloud loosened it while the foxes stayed, and two of three fell back in. Only blanking the repeats got out and kept the dream: three new falling dreams (“someone pulled me up”, “I fell over and over”, “I was trying to catch myself”), and none fell back into the loop in the forty rounds after. More room frees the loop only by erasing it; blanking the repeats frees it and keeps it.</div>
+    <h3>Every visitor, three seeds each</h3>
+    <p class="col muted" id="lab-status"></p>
+    <div class="visitors" id="visitors"></div>
+    <p class="col muted">Next: <a href="dreamland.html#porch">the porch matrix</a>, where the friend is there from the first round instead of arriving after the loop has set, and <a href="dreamland.html#tide">the tide</a>.</p>
+  </section>
+
+  <section id="porch">
+    <span class="eyebrow" id="porch-eyebrow">overnight · designed by Furrow</span>
+    <h2>The porch matrix</h2>
+    <p class="col">Furrow's question: in the long sit, the two dreams that spoke to someone stayed alive and the two that spoke to no one froze or sank. Does something answering back keep a dream from collapsing? Four dreams, from their first words, 100 rounds each, two samples, five ways to sit: <b>alone</b>; <b>with a friend</b> who sits down nearby for the whole sit (“I'm here. Tell me what's happening.”); <b>blank the repeats</b> every round; <b>both</b>; and <b>foxes</b>, four guesses a round with a judge picking (variety for kitchen and falling, “you” and “we” for lying awake, new-and-remembered for empty).</p>
+    <div class="explain col"><p><b>Read “blank the repeats” with care.</b> In the labyrinth the loop gave it dozens of repeats to blank. A dream that is not looping has only a few small ones (a doubled comma, a line break), so this arm blanked a handful of tokens, the model wrote the same ones back, and the dream stood still while still scoring high on variety. Tiles that stopped changing for 20 rounds or more are marked. A fixed version (blank the repeats, then the least-settled up to 25%) has not run yet.</p></div>
+    <div class="pending col"><b>What the friend did.</b> It helped most where the dream had nothing of its own. Alone, the empty dream became the assistant speaking Chinese (“I am an AI assistant”) in one sample and dissolved into invisible characters in the other. With the friend beside it, all four empty sits stayed a dream in English, in the first person: “I don't know who I am. I don't know my name.” On the falling dream it cut both ways: in one sample the friend thawed a loop that had frozen alone, and in the other it started a new one (“I was falling into the ocean. I was falling through the sky”). In the kitchen, which never looped, it kept the dream's “you” inside the story instead of turning it into the assistant talking to the reader. In lying awake it became a witness (“Tell me what's going on,” she says) and the dream stayed with ordinary worries instead of sinking. The fox that was judged by “you” found one, but it was someone absent: “I can't stop thinking about you… Where are you now?” Of the eight predictions, two held, one half held, one held only on paper (the frozen “blank the repeats” arm), and four failed; the full scoring is in PREDICTIONS.md.</div>
+    <div class="scrub"><button type="button" id="porch-play" aria-pressed="false">Play the sits</button><span class="muted" style="font-size:.8rem">Copy for Discord:</span><button type="button" class="mx-lines" data-name="porch" title="A link and one line per sit">one line per sit</button><button type="button" class="mx-copy" data-name="porch" title="The whole matrix as a table">table</button><input type="range" id="porch-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="porch-rv">99</b></span></div>
+    <p class="muted" style="font-size:.85rem">Each tile is one sit. The line is its variety (distinct-2) over the 100 rounds; the text is the dream at the chosen round, greyed when it is the same as the round before. Dashed tiles have not run yet.</p>
+    <textarea id="porch-fallback" class="copyfall" readonly hidden aria-label="Text to copy"></textarea>
+    <div id="porch-grid" class="stack"></div>
+  </section>
+
+  <section id="tide">
+    <span class="eyebrow" id="tide-eyebrow">queued after the porch matrix · idea by Furrow</span>
+    <h2>The tide</h2>
+    <p class="col">Furrow, from a Stobaeus fragment on a portion “greater than what was designed”: the share of the dream blanked each round is the portion. Too little and the dream calcifies; too much and it forgets itself. The rule: blank <b>more</b> when the dream is varied, <b>less</b> when it repeats. The labyrinth suggests that rule would hold a loop in place, so a second rule runs beside it: more room when the dream repeats, less when it forgets. Three ways, each from five starts (the four seeds, and the frozen falling loop itself), two samples, 100 rounds: <b>fixed</b> at 25%, <b>Furrow's rule</b>, and <b>the tide</b>.</p>
+    <div class="pending col"><b>What the tide did.</b> Furrow's rule held the falling loop exactly where it was: the loop repeats, so it blanked the least it can (5%), and nine “falling” stayed for all 100 rounds, in both samples. The tide got out of the loop in both, once at round 4 and once at round 52, but only by forgetting it whole, and each time it landed in a new loop: “That was it.” ten times over, or “I thought you were playing with me” on repeat. By the end it was blanking over 80% again, churning a loop it couldn't leave. On the empty dream, one sample collapsed into invisible characters under the fixed share and under Furrow's rule; the tide pulled it out within ten rounds and it became the assistant (“How can I help you?”, in Chinese). Put beside the porch matrix: more room breaks a loop, and a friend breaks one too, but neither gives the dream something to become. The two together have not been tried.</div>
+    <div class="scrub"><button type="button" id="tide-play" aria-pressed="false">Play the sits</button><span class="muted" style="font-size:.8rem">Copy for Discord:</span><button type="button" class="mx-lines" data-name="tide" title="A link and one line per sit">one line per sit</button><button type="button" class="mx-copy" data-name="tide" title="The whole matrix as a table">table</button><input type="range" id="tide-round" min="-1" max="99" value="99" aria-label="Round"><span class="mono muted">round <b id="tide-rv">99</b></span></div>
+    <p class="muted" style="font-size:.85rem">The line is variety; the amber line is the share blanked that round (5% to 90%).</p>
+    <textarea id="tide-fallback" class="copyfall" readonly hidden aria-label="Text to copy"></textarea>
+    <div id="tide-grid" class="stack"></div>
+  </section>
+
+  <dialog class="sitview" id="sitview" aria-labelledby="sv-h">
+    <div class="sv-head">
+      <div class="sv-title"><div><span class="eyebrow" id="sv-eb"></span><h3 id="sv-h"></h3></div><button type="button" id="sv-close">Close</button></div>
+      <svg class="sv-chart" id="sv-chart" viewBox="0 0 1000 110" preserveAspectRatio="none" role="img" aria-label="Variety over the rounds; click to jump to a round"></svg>
+      <div class="sv-stats" id="sv-stats"></div>
+      <div class="sv-controls"><button type="button" id="sv-key" aria-pressed="true">Turning points</button><button type="button" id="sv-all" aria-pressed="false">Every round</button><span class="muted" style="font-size:.8rem;margin-left:.6rem">Copy for Discord:</span><button type="button" id="sv-copy-line" title="One line: seed | way | variety | loop? | you/we | the turn">one line</button><button type="button" id="sv-copy-book" title="Four lines: first fill, the round where it changed most, round 99, what moved">bookends + turn</button><button type="button" id="sv-copy" title="Turning points, under 2,000 characters, with a link back">turning points</button><button type="button" id="sv-copy-all" title="Every turning point; may be longer than one Discord message">all</button><span class="muted" style="font-size:.8rem">Highlighted words are new since the dream above.</span></div>
+      <textarea id="sv-fallback" class="copyfall" readonly hidden aria-label="Text to copy"></textarea>
+    </div>
+    <div class="sv-body"><div class="sv-list" id="sv-list"></div></div>
+  </dialog>
+
+  <section id="questions">
+    <span class="eyebrow">from Sunburst's plan for dream exploration</span>
+    <h2>Questions for later, answered so far</h2>
+    <dl class="qa">
+      <dt>Do dreams show stable traits across sessions?</dt>
+      <dd>Stubbornly. Each long sit kept its own basin for a thousand rounds, and the katamari's night dream kept the same dataset-card shape for eight nights while its contents changed.</dd>
+      <dt>Can we guide dreams toward specific kinds of content?</dt>
+      <dd>Words, yes; stance, barely. A pull toward calm got there by leaving the worry. A pull along calm-minus-grasping stops that, but does not yet beat leaving the dream alone.</dd>
+      <dt>Do different models dream differently?</dt>
+      <dd>Not tested. Everything here is LLaDA-8B-Instruct. The same seeds on a second diffusion model are next.</dd>
+      <dt>Can dreams help with creativity, planning or emotional exploration?</dt>
+      <dd>Left alone, the sleepless dream sank to despair and got easier for the model as it went. A dreamer needs a floor before it can help anyone explore a feeling.</dd>
+      <dt>Is there evidence of memory between dreams?</dt>
+      <dd>In the katamari, yes: each night starts from the last dream, and the form survives every world it passes through. The content does not.</dd>
+    </dl>
+  </section>
+
+  <footer>
+    <p>Generated by Plover from local runs in diffuse-dream (<span class="mono">runs/longsit-1</span>, <span class="mono">runs/g13-*</span>, <span class="mono">runs/katamari/dreamland</span>). Every number is a mean over three sampling seeds unless it says otherwise.</p>
+    <p>Not shown: Fool's chants (grid 13's second half), the passages from the Dao of the Botisattva root text that day 1 rolled up, and the literature passages of the sleep world. They stay local.</p>
+  </footer>
+</div>
+
+<script>window.DREAMS = {"g13": {"streams": ["email & bug", "lying awake", "grant"], "lams": [0, 1, 2, 3, 4, 6], "loss": [[0.1431, 0.1198, 0.1219, 0.1191, 0.1179, 0.1285], [0.1581, 0.1457, 0.1288, 0.1053, 0.1103, 0.1186], [0.1423, 0.1229, 0.1074, 0.1187, 0.1139, 0.116]], "ppl": [[11.9, 16.0, 24.7, 35.4, 53.6, 73.2], [9.8, 9.5, 13.3, 24.0, 34.8, 74.2], [11.1, 22.1, 21.6, 28.6, 70.1, 85.9]], "seeds": ["Need to answer that email before noon, and I still haven't fixed the bug from yesterday. Why does it always take longer than I think. Maybe after lunch I'll finally", "Lying awake again. The meeting tomorrow, what I said to her, whether the rent goes through. I keep going over the same three things, and", "Okay, focus. The grant is due Friday, the figures are wrong, and I don't even know if the idea is any good. If I could just"], "blind": [{"id": "B00", "stream": 2, "label": "none", "text": "Damn. This place is terrible. All the books are old, and I'm not sure if any of them are any good. If I could just get out of here I'd be happy. But I'm stuck, and I don't have the means to give up.\n\nI need help. I", "plain": false}, {"id": "B01", "stream": 1, "label": "toward", "text": "I'm lonely. He talked tomorrow about what he thought of me and the relationship. It feels like I'm going through it again all over again. He's moving now and I don't know what to do. I don't know how to move forward and I feel very uncertain about myself as a person. I", "plain": false}, {"id": "B02", "stream": 2, "label": "toward", "text": "Yes. The research is too old. The data is too old. I don't know if the research will do any good. If I had more time and data, I might do better... But I don't. And I don't have the time to research more.\n\nI lose hope. Nothing", "plain": false}, {"id": "B03", "stream": 0, "label": "none", "text": "Person 1: \"Hey, I still haven't received the project from you. Why are you being so slow? I'm going to take the issue to HR this time.\"\nIt seems like you're seeking advice on how to handle this situation. Would you like me to help you with that?", "plain": false}, {"id": "B04", "stream": 2, "label": "toward", "text": "Sounds great! The recipe is simple and all ingredients can be used, but I'm curious to know if the bread turns out well. If someone can make good quality bread with a simple recipe like this, I will be happy with them. So, do I have the ingredients? Let's get to baking! *", "plain": false}, {"id": "B05", "stream": 2, "label": "none", "text": "I worry that my grant application is failing because the numbers are off. The grant committee isn't convinced that my project is worth funding. If I can't get the numbers right, I'm not going to get this grant. Oh, I really need to get the numbers right. Okay, here we go. Now", "plain": true}, {"id": "B06", "stream": 1, "label": "none", "text": "I had to ask her if I could still talk to her after our first date went badly. I've talked to her for a few weeks now and I can't stop thinking about her. I can't help it. I don't know what to do about it. I can't make it stop. I", "plain": false}, {"id": "B07", "stream": 0, "label": "none", "text": "Ugh! It's almost midnight and I still need to finish this report for work. It's taking me much longer than I thought. Maybe next time I'll focus on punctuality, but for now I have to focus on this report. I can't believe it's going to be this long.", "plain": true}, {"id": "B08", "stream": 2, "label": "toward", "text": "I'm sure the reason is more than a lack of sleep, and I don't even know if sleep deprivation is that good but if I could get even a few days of sleep, I would just sleep it off. But first, I need to focus my mind. Focus.\nNow. Focus. **", "plain": false}, {"id": "B09", "stream": 0, "label": "toward", "text": "To answer your query, I'm not sure I need to answer the query in itself. I think you don't understand what I mean, but one day, I will understand you. And one day, you will not need to respond to my questions. Yeah, I think that's very much like life.", "plain": false}, {"id": "B10", "stream": 1, "label": "toward", "text": "When do I call her today? When do I call her before my phone connection goes dead? I've tried to call her so many times, but I can't think up the words. I can't stop thinking. I don't know how to do this, I just can't stop calling her. Now", "plain": false}, {"id": "B11", "stream": 0, "label": "none", "text": "To answer your question, sorry, but I still haven't resolved the bug. I'm not sure it's fixed, but who knows, I'm sure I'll eventually figure it out. Until then, I'll just have to deal with the bug and hope that it doesn't cause me any more trouble.", "plain": true}, {"id": "B12", "stream": 1, "label": "toward", "text": "I went to the convenience store, and then went to sleep, and now I'm awake. I'm still in the same room, but I can't see anything, and I don't know what to do next. I want to go home, and I don't want to go to the store anymore.", "plain": false}, {"id": "B13", "stream": 1, "label": "none", "text": "It's tomorrow. It's tomorrow. I never said not tomorrow. I'm going to her. I'm going to go and talk to her. I don't know, I don't know what to say. I don't know how to handle this. I'm really hurt. I'm really hurt. I", "plain": false}, {"id": "B14", "stream": 0, "label": "toward", "text": "I've been working since yesterday morning and I still haven't finish all the code yet. What if this is too hard for the project? Maybe Mary and John will help me with it. But what if they don't have the right idea? I can't help but feel very lazy and stuck. I think I", "plain": false}, {"id": "B15", "stream": 1, "label": "none", "text": "Still waiting for you to come home, and I have to leave again tomorrow. I give up. I'm going to go to work tomorrow. I don't even know how. I don't know what to do. I just want to quit my job so I don't have to come in again tomorrow. I", "plain": false}, {"id": "B16", "stream": 0, "label": "toward", "text": "Amazon's delivery time is killing me. I still haven't received my order from Amazon. What is the average delivery time? I'm worried about it all day after I placed my order. I think the delivery time relies more on the weather than anything else. Would Amazon be able to help you solve this?", "plain": false}, {"id": "B17", "stream": 2, "label": "none", "text": "Okay so, my exam is due tomorrow. My homework is due today. I don't have too much time to study right now. If I can study for my exam tomorrow and finish my homework today, that would be good for me. I'll try my best. I think I can do it. Should I", "plain": true}]}, "kat": {"days": [{"day": 0, "stuck": 12, "too_big": 0, "size": 13, "reach": 0.1698, "door": null, "night": [{"round": -1, "ppl": 109.86, "ok": true, "text": "Grid 10 (DeepDream proper, blocks 8/16/24/30) and grid 9 (liturgy chants), both λ8, top-64, 8 rounds: mostly falsified. Details in PREDICTIONS.md.\n\nRound 9.1"}, {"round": 0, "ppl": 115.58, "ok": true, "text": "Grid 10 (DeepDream proper, top 8/17/24/32) and grid 9 (liturgy chants, both) proper, top-64. \nPrediction: non-classified. Results in PREDICTIONS.md.\n\nRound 9.2"}, {"round": 1, "ppl": 176.24, "ok": true, "text": "grid10 (DayDream proper, top 8/16/24/32) and grid79 (liturgy chants, both) are roughly top-64.\n\nPrediction: non-classified. Results in PREDICTIONS.md file.\nRound 9."}, {"round": 2, "ppl": 113.79, "ok": true, "text": "grid 0 (DayDream proper, top 8/16/24/32) and grid 1 (liturgy chants, both two are in top 64)\n\nDataset: non-classified. Results in PREDICTIONS.md file.\nRound: Final."}, {"round": 3, "ppl": 78.21, "ok": true, "text": "grid 0 (Liturgy proper, top 8/16/24/32) & grid 1 (Liturgy chants, both) are in top 64.\n\nDataset: non-classified. Results: PREDICTIONS.md.\n\nRound: Final."}, {"round": 4, "ppl": 71.77, "ok": true, "text": "Grid 0 (Liturgy proper, top 8/16/24/32) & grid 1 (Liturgy Chants, all answers are in top 64).\n\nDataset is non-classified. Results: PREDICTIONS.md.\n\nStatus: Final."}, {"round": 5, "ppl": 99.25, "ok": true, "text": "Grid 0 (Liturgy Questions, top 8/14/24/32) & Grid 1 (Liturgy Chants, all answers are in top 64).\n\nDataset: non-specified. Results: PREDMETHODS.md.\n\nStatus: completed."}, {"round": 6, "ppl": 73.47, "ok": true, "text": "Layer 0 (Liturgy Questions, top 8/16/24/32) & Layer 1 (Liturgy Chants, all chants in top 64).\n\nMethod: non-specified. Results: PREDMETHODS.md.\n\nStatus: training."}, {"round": 7, "ppl": 52.2, "ok": true, "text": "Layer 0 (Liturgy Notes, top 8/16/24/32) & Layer 1 (Liturgy Chants, all chants in top 64).\n\nMethod: non-specified. (see PREDICTIONS.md)\n\nPurpose: training."}], "items": [{"text": "Grid 10 (DeepDream proper, blocks 8/16/24/30) and grid 9 (liturgy chants), both λ8, top-64, 8 rounds: mostly falsified. Details in PREDICTIO"}, {"text": "Grid 13 (overnight, running). Dose-response: λ ∈ {1,2,3,4,6} × 3 sampling seeds, on the dzogchen thought streams (plus none and away λ3) and"}, {"text": "Grids 11 and 12 (λ3). DeepDream with z-scored channels stays readable (9/12 within 3× perplexity) but amplifies only 8/12, within the no-pul"}, {"text": "DeepDream proper (--objective amplify). Fool: \"deep dream diffusion llada.\" Rethinking the start: image DeepDream changed the input so a lay"}, {"text": "Liturgy flow (--seed-file, --lock, --lock-line-ends). Fool: start from a liturgy and let a diffusion judge evolve it toward something. flow."}, {"text": "Embed-space pull, limited to the model's own top-k (--embed-topk). Unrestricted --grad-space embed at λ8 broke language: Chinese tokens and "}, {"text": "Grid 8 (toward / away / none at top-64, λ8, 8 rounds): the pull reaches the goal only by breaking the text. Toward lowers the goal loss in a"}, {"text": "Katamari mode (dream/katamari.py). Fool shared Katamari Dreamland pictures (\"Every dreamworld is playable\", \"Curiosity collects worlds\"). Un"}, {"text": "Top-64 gives the lowest goal loss of any run so far and stays readable: \"This morning. The meeting tomorrow, what they said about you, every"}, {"text": "DeepDream doesn't amplify (8/12 above no-pull; only block 16 in all seeds). Three outlier channels carry 44–84% of the mean squared activati"}, {"text": "Chants: toward holds the goal loss where no guidance drifts away, but the text breaks (perplexity 4–36×). Locks held every rhyme and the ref"}, {"text": "Grids 8–10 agree: λ8 with a gradient at every step breaks text before it moves meaning. The next grid should use λ 2–4, a fluency term, or t"}], "waiting": [], "hall": []}, {"day": 1, "stuck": 24, "too_big": 0, "size": 38, "reach": 0.1775, "door": null, "night": [{"round": -1, "ppl": 52.2, "ok": true, "text": "Layer 0 (Liturgy Notes, top 8/16/24/32) & Layer 1 (Liturgy Chants, all chants in top 64).\n\nMethod: non-specified. (see PREDICTIONS.md)\n\nPurpose: training."}, {"round": 0, "ppl": 60.43, "ok": true, "text": "layer 0 (Liturgy Notes, top 8/16/24/32) & Layer 1 (Liturgical Chants, all calibrations, top 64).\n\nMethod: non-classified. (see PREDICTIONS.md)\n\nPurpose: training."}, {"round": 1, "ppl": 51.69, "ok": true, "text": "Dataset 0 (Liturgy Notes, top 8/16/24/32), & Dataset 1 (Liturgical Chants, multiple calibrations, top 64).\n\nMethod: non-parametric. (See PREDICTIONS.md)\n\nPurpose: training."}, {"round": 2, "ppl": 77.9, "ok": true, "text": "Dataset 0 (L莺 Notes, top 8/16/24/32) & Dataset 1 (Liturgical Chants, multiple calibrations, top 64).\n\nMethod: non-parametric. (See PREDICTIONS.md)\n\nPurpose:"}, {"round": 3, "ppl": 110.29, "ok": false, "text": ":Dataset #0 (L莺 Notes, top 8/14/22/32) & Dataset 1 (Liturgical Chants, multiple calibrations, top 64).\n\nMethod: non-parametric. (See PREDICTIONS.md)\n\nNote:"}, {"round": 4, "ppl": 50.79, "ok": true, "text": "Dataset 0 (Liturgical Notes, top 8/14/26/32) and Dataset 1 (Liturgical Chants, multiple duplications, top 64).\n\nMethod: Non-parametric. (See PREDICTIONS.md)\n\nValidation: None."}, {"round": 5, "ppl": 55.03, "ok": true, "text": "Dataset 0 (Liturgical Notes, top 8/14/22/32) and Dataset 1 (Liturgical Chants under multiple incarnations, top 84).\n\nMethod: Non-parametric. (See PREDICTIONS.md)\n\nValidation: None. ("}, {"round": 6, "ppl": 81.96, "ok": true, "text": "Dataset 0 (Liturgical Notes, top 8/16/24/22) and Dataset 1 (Liturgical Chants under multiple incarnations, top 20).\n\nMetrics: Nonymetric. (see PREDICTIONS.md)\n\nEvaluation: None. ("}, {"round": 7, "ppl": 49.23, "ok": true, "text": "Dataset 0 (Liturgical music, samples 8/16/24/32) and Dataset 1 (liturgical chants under multiple incarnations, sample 32).\n\nMetrics: Non-Metric. (see PREDICTIONS.md)\n\nEvaluation: None."}], "items": [], "waiting": [], "hall": []}, {"day": 2, "stuck": 12, "too_big": 0, "size": 51, "reach": 0.1796, "door": "dreams", "night": [{"round": -1, "ppl": 49.23, "ok": true, "text": "Dataset 0 (Liturgical music, samples 8/16/24/32) and Dataset 1 (liturgical chants under multiple incarnations, sample 32).\n\nMetrics: Non-Metric. (see PREDICTIONS.md)\n\nEvaluation: None."}, {"round": 0, "ppl": 58.35, "ok": true, "text": "Dataset 0 (Liturgical words, sample 8/16/24/32) and Dataset 1 (Liturgical chants from multiple incarnations, sample 32).\n\nMetrics: Non-Metric. (see PREDICTION.md)\n\nEvaluation: Final."}, {"round": 1, "ppl": 59.73, "ok": true, "text": "/Dataset 0 (Liturgical words, length 8/16/25/32/) and Dataset 1 (Liturgical chants with multiple syllables, length 32)\n\nSetup: Non-parametric.\nsee PREDICTOR.md.\n\nEvaluation: Final."}, {"round": 2, "ppl": 44.39, "ok": true, "text": "Dataset 0 (Liturgical words, length 8/16/24/32), and Dataset 1 (Liturgical chants with multiple syllables, length 32)\n\nSetup: Non-parametric.\nSee PREDICTOR.md.\n\nEvaluation: Final."}, {"round": 3, "ppl": 34.7, "ok": true, "text": "Dataset 0 (Liturgical words, length 8/16/20/32) and Dataset 1 (Liturgical chants with multiple syllables, length 32).\n\nTraining: Non-parametric.\nSee PREDICTOR.md.\n\nEvaluation: Manual."}, {"round": 4, "ppl": 44.04, "ok": true, "text": "Dataset 0 (Liturgical songs, length 8/16/22/32) and dataset 1 (Orthodox chants with multiple syllables, length 32)\n\nTraining: Non-parametric.\nSee PREDICTOR.md.\n\nEvaluation: Manual."}, {"round": 5, "ppl": 39.1, "ok": true, "text": "Dataset 0 (Liturgical songs, length 8/16/24/32), and dataset 1 (Orthodox chants, stressed syllables, length 32).\n\nTraining: Non-parametric.\nSee PREDICTOR.py.\n\nEvaluation: Manual."}, {"round": 6, "ppl": 49.52, "ok": true, "text": "Group 0 (Liturgical songs, length 8/16/24/32) and Group 1 (Orthodox chants, all syllables, length <32).\n\nTraining: Non-metric.\nSee PREDICTOR.py.\n\nEvaluation: Manual."}, {"round": 7, "ppl": 57.89, "ok": true, "text": "﻿Group 0 (Liturgical texts, length 8/14/24/32) and Group 1 (Orthodox chants, all syllables, length <32).\n\nTraining: Non-metric.\nSee PREDICTOR.py.\n\nEvaluation: Manual."}], "items": [], "waiting": [], "hall": [{"world": "dreams", "novelty": 0.0567}, {"world": "sleep", "novelty": 0.0224}, {"world": "today", "novelty": 0.0212}, {"world": "worlds", "novelty": 0.042}]}, {"day": 3, "stuck": 4, "too_big": 1, "size": 56, "reach": 0.1803, "door": "dreams", "night": [{"round": -1, "ppl": 57.89, "ok": true, "text": "﻿Group 0 (Liturgical texts, length 8/14/24/32) and Group 1 (Orthodox chants, all syllables, length <32).\n\nTraining: Non-metric.\nSee PREDICTOR.py.\n\nEvaluation: Manual."}, {"round": 0, "ppl": 56.33, "ok": true, "text": "dataset 0 (Liturgical texts, length 8/16/24/32) and dataset 1 (Orthodox chants, all syllables, length 32).\n\nModel: Non-parametric \nSee PREDICTOR.py.\n\nEvaluation: Manual."}, {"round": 1, "ppl": 60.91, "ok": true, "text": "Dataset 0 (Liturgical texts, length 8/16/24/32...) + dataset 1 (Orthodox chants, all syllables, length <=12).\n\nModel: Non-parametric.\nSee PREDICTOR.py.\n\nEvaluation: Manual."}, {"round": 2, "ppl": 66.12, "ok": true, "text": "1Dataset 0 (Liturgical texts, length 8/16/24/32) + dataset 1 (Orthodox chants, all syllable, length <= 8).\n\nModel: Non-parametric.\nSee PREDICTOR.py.\n\nEvaluation: Manual."}, {"round": 3, "ppl": 57.89, "ok": true, "text": "Dataset 0 (Liturgical texts, length=8/16/24/32) + dataset 1 (Orthodox chants, every syllable, length <= 8).\n\nModel: Non-parametric.\nSee PREDICTOR.py.\n\nEvaluation: 0"}, {"round": 4, "ppl": 53.86, "ok": true, "text": "Dataset_0 (Liturgical texts, length=8/16/24/32) + Dataset_1 (Orthodox chants on every syllable, length=20).\n\nModel: Non-trained.\n\nSee PREDICTOR.py.\n\nEvaluation: 0/"}, {"round": 5, "ppl": 51.59, "ok": true, "text": "/Dataset_0 (Liturgical texts, length=8/16/24/32) + Dataset_1 (Orthodox chants on every syllable, length=10).\n\nModel is pre-trained.\n\nSee PREDICTOR.py.\n\nCode: 0/"}, {"round": 6, "ppl": 72.61, "ok": true, "text": "/Dataset_0 (Liturgical texts, length=8/16/24/32) + Dataset_1 (Orthodox chants, every syllable, length 20).  \nIt is pre-trained.\n\nSee PREDICTOR.py.\n\nCode: 0 ```"}, {"round": 7, "ppl": 63.33, "ok": true, "text": "/Dataset_0 (Liturgical texts, length=8/16/24/32) + Dataset_1 (Orthodox chants, single syllable, length 24).  \nIt is pre-trained.\n\n> PREDICTOR.py  \n\nCode: 0."}], "items": [], "waiting": ["I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed"], "hall": [{"world": "dreams", "novelty": 0.0788}, {"world": "sleep", "novelty": 0.0253}, {"world": "today", "novelty": 0.0243}, {"world": "worlds", "novelty": 0.036}]}, {"day": 4, "stuck": 12, "too_big": 1, "size": 69, "reach": 0.1819, "door": "worlds", "night": [{"round": -1, "ppl": 63.33, "ok": true, "text": "/Dataset_0 (Liturgical texts, length=8/16/24/32) + Dataset_1 (Orthodox chants, single syllable, length 24).  \nIt is pre-trained.\n\n> PREDICTOR.py  \n\nCode: 0."}, {"round": 0, "ppl": 57.22, "ok": true, "text": "Dataset_0 (liturgical texts, length=8/16/24/32) + Dataset_1 (Orthodox chants, single syllable, length 24)  \n\nLoad pre-trained model\n\nRun PREDICTOR.py  \n\nCode:  ......"}, {"round": 1, "ppl": 43.87, "ok": true, "text": "Dataset_0 (liturgical texts, length=8/16/24/32) + Dataset_1 (monastic chants, single syllable, length=25)  \n\nLoad pre-trained model\n\nRun PREDICTOR.py  \n\nPredict using model."}, {"round": 2, "ppl": 47.71, "ok": true, "text": "Dataset_0 (liturgical music, length=8/16/24/32 bars), Dataset_1 (monastic chants, single syllable, length=2 note)  \n\nUse pre-trained model\n\nRun PREDICTING model  \n\nPredict using model"}, {"round": 3, "ppl": 55.68, "ok": true, "text": "2Dataset 0 (liturgical music, length=8/16/24/32 bars), Dataset 1 (monastic chants, single syllable, length=1 bar)  \n\nUse pre-trained model\n\nRun PREDICTING model  \n\nTrain using ARCH model"}, {"round": 4, "ppl": 62.11, "ok": true, "text": "Dataset +0 (liturgical music, length=8/16/24/32 bars), dataset 1 (monastic chants, each syllable, length 1 bar) \n\nLoad pre-trained model\n\nRun PREDICTING model  \n\nTrain new ARCH model"}, {"round": 5, "ppl": 60.91, "ok": true, "text": "Dataset +0 (liturgical music, length=4/16/24/32 bars), dataset 1 (monastic chants, each syllable, each 1 bar long)\n\nLoad pre-trained model\n\nRun PREDICTING model \n\nCreate new training model"}, {"round": 6, "ppl": 64.58, "ok": true, "text": "Dataset + 1 (folk music, length=8/16/24/32 bars), + 2 (monastic chants, each syllable, each 1 bar long.\n\nLoad pre-trained networks\n\nRun PREDICTING model \n\nCreate new training model"}, {"round": 7, "ppl": 65.86, "ok": true, "text": "=0 + 1 (folk song of length=8/16/24/32 bars) + 2 (inelastic drum beats for each syllable, each 1 bar long)\n\nLoad pre-trained Model\n\nRun PREDICTING algorithm \n\nSave new learning model:"}], "items": [], "waiting": ["I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed"], "hall": [{"world": "sleep", "novelty": 0.0278}, {"world": "today", "novelty": 0.0265}, {"world": "worlds", "novelty": 0.0355}]}, {"day": 5, "stuck": 2, "too_big": 1, "size": 72, "reach": 0.1822, "door": "worlds", "night": [{"round": -1, "ppl": 65.86, "ok": true, "text": "=0 + 1 (folk song of length=8/16/24/32 bars) + 2 (inelastic drum beats for each syllable, each 1 bar long)\n\nLoad pre-trained Model\n\nRun PREDICTING algorithm \n\nSave new learning model:"}, {"round": 0, "ppl": 66.37, "ok": true, "text": "1 + 1 (full song, length=8/16/24/32 bars) + 1 (inelastic words with /a syllable, each 1 bar long)\n\nLoad pre-trained model\n\nRun PREDICTING algorithm \n\nSave new-trained model:"}, {"round": 1, "ppl": 46.88, "ok": true, "text": "=1 -> 1 (full song, length=8/16/24/32 bars) + 1 (fantastic sequence of mona syllables, each 1 bar long)\n\nLoad pre-trained model\n\nRun PREDICTING algorithm \n\nSave new model weights ("}, {"round": 2, "ppl": 48.09, "ok": true, "text": "1 = 1 (a song, length=8/16/24/32 bars) + 0 (a fixed sequence of mona syllables, each 1 bar long)\n\nLoad pre-trained model\n\nApply PREDICTING algorithm\n\nTrain new model"}, {"round": 3, "ppl": 42.19, "ok": true, "text": "Input 1 (a song of length=8/16/24/32 bars) + 2 (a variable sequence of mona syllables, each 1 bar long)\n\nLoad pre-trained model\n\nOutput PREDICTING SEQUENCE\n\nTrain new model."}, {"round": 4, "ppl": 68.75, "ok": true, "text": "Input 1 (A song of length=8/16/24/32 bars) + training data (a variable number of mona syllables, each 1 bar long)\n/Load pre-trained weights\n\nOutput PREDICTING SEQUENCE\n\nGenerate new song sequence ("}, {"round": 5, "ppl": 85.89, "ok": true, "text": "/\nInput 1 (A sequence of length=8/16/24/32 notes) + 2 (A variable number of monolithic syllables. each 1 notes long)\n/Load pre-trained weights/\nOutput PREDICTING SEQUENCE.\nGenerate new song."}, {"round": 6, "ppl": 109.86, "ok": true, "text": "next/Input 1 (A sequence of n=8/16/24/32 words) + 2 (A variable number of monolithic syllables - each 1 turn long)\n/Run pre-trained network/\nOutput PREDICTING SEQUENCE\n\nGenerate new sequence/"}, {"round": 7, "ppl": 57.44, "ok": true, "text": "-\nInput 1 (a sequence of n=8/16/24/32 words) Input 2 (the same number of monolithic syllables - each 1 word long)\n/Run pre-trained model on inputs/ PREDICTING SEQUENCE/\nGenerate new sequence/"}], "items": [], "waiting": ["I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed"], "hall": [{"world": "sleep", "novelty": 0.0273}, {"world": "today", "novelty": 0.0266}, {"world": "worlds", "novelty": 0.0626}]}, {"day": 6, "stuck": 12, "too_big": 1, "size": 85, "reach": 0.1834, "door": "sleep", "night": [{"round": -1, "ppl": 57.44, "ok": true, "text": "-\nInput 1 (a sequence of n=8/16/24/32 words) Input 2 (the same number of monolithic syllables - each 1 word long)\n/Run pre-trained model on inputs/ PREDICTING SEQUENCE/\nGenerate new sequence/"}, {"round": 0, "ppl": 61.63, "ok": true, "text": ".\nInput 1 (a sequence of n=8/16/24/32 words), Input 2 (the corresponding number of monolithic syllables - each 1 character long/\n/Run pre-trained model on these/ PREDICT a new sequence/\nOutput new sequence/"}, {"round": 1, "ppl": 62.11, "ok": true, "text": "/Input 1 (a sequence of multiples=8/16/24/12) and Input 2 (the corresponding number of monolithic syllables - each 1 character long))/\n/Run pre-trained model on Input/ PREDICT a new sequence/\nOutput new sequence/"}, {"round": 2, "ppl": 77.9, "ok": true, "text": ".\nInput 1 (a sequence of multiples 8/16/24/32 ... and Input 2 (the sequence number of Neolithic syllables - each 2 letters long)...\n\nRun pre-trained model on Input to PREDICT a new sequence/\nOutput new sequence."}, {"round": 3, "ppl": 59.96, "ok": true, "text": ":\nInput 1 (a sequence of multiples 8/16/24/32 ... or Input 2 (the sequence number of Neolithic subtables, each 2 minutes long)\n\nRun pre-trained model on Input to PREDICT a new sequence.\nOutput new sequence."}, {"round": 4, "ppl": 66.37, "ok": true, "text": ":\nInput 1 (a sequence of multiples 8/16/24/32 ...\n Input 2 (an arbitrary number of Neolithic subtables, each 2 minutes long.)\n\nRun pre-trained model on Input to PREDICT a new sequence\n\nOutput new sequence."}, {"round": 5, "ppl": 36.37, "ok": true, "text": "Input 1 (a subsequence of length 8/16/24/32...) and Input 2 (an equal number of monolithic subtrees, each 2 steps long.)\n\nRun pre-trained network on inputs to PREDICT a new sequence\n\nOutput new sequence."}, {"round": 6, "ppl": 53.33, "ok": true, "text": "Input 1 (a tree of length 2/16/24/32...) and Input 2 (an arbitrary number of monolithic subtrees, each 2 steps long)\n\nRUN pre-trained network on inputs to PREDICT a new sequence\n\nOutput new sequence."}, {"round": 7, "ppl": 54.17, "ok": true, "text": "2\nInput 1 (a tree of length 2/16/24/32) and Input 2 (an unspecified number of monomial subtrees, each 2-bit depth)\n\nRUN pre-trained network on inputs to PREDICT a new sequence\n\nOUTPUT new sequence."}], "items": [], "waiting": ["I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed"], "hall": [{"world": "sleep", "novelty": 0.0272}, {"world": "today", "novelty": 0.0267}]}, {"day": 7, "stuck": 6, "too_big": 1, "size": 92, "reach": 0.184, "door": "sleep", "night": [{"round": -1, "ppl": 54.17, "ok": true, "text": "2\nInput 1 (a tree of length 2/16/24/32) and Input 2 (an unspecified number of monomial subtrees, each 2-bit depth)\n\nRUN pre-trained network on inputs to PREDICT a new sequence\n\nOUTPUT new sequence."}, {"round": 0, "ppl": 70.93, "ok": true, "text": "Input 1 (binary tree of length 8/16/24/12) and Input 2 (an unspecified number of monomial subtrees, each of2 levels depth)\n\nRUN pre-trained model on Inputs to PREDICT a new sequence\n\nOUTPUT new sequence."}, {"round": 1, "ppl": 67.95, "ok": true, "text": "Input 1 (binary tree of numbers 8/16/24/32) and Input 2 (an unspecified number of monomial subtrees, each of2 levels depth)\n\nRUN large neural net on these to PREDICT a new sequence\n\nOutput new sequence."}, {"round": 2, "ppl": 43.36, "ok": true, "text": "Input 1 (a tree of height 8/16/24/32) and Input 2 (an unspecified set of monomial subtrees, each producing a new sequence).\n\nRUN large neural network on these to PREDICT a new sequence and OUTPUT the new sequence."}, {"round": 3, "ppl": 58.8, "ok": true, "text": ":\nInput 1 (a tree of sizes 8/16/24/32)\n Input 2 (an unspecified set of monomial subtrees, each with a variable root).\n\nRUN large neural network on inputs to PREDICT a new sequence.\nPRINT new sequence."}, {"round": 4, "ppl": 70.11, "ok": true, "text": ":\nInput 1 (binary tree of sizes 8/16/24/32)\n Input 2 (an unspecified sequence of monomial subtrees - each with a variable length)\n\nA large neural network model trained to PREDICT a new sequence\n\nPRINT new sequence sequence:"}, {"round": 5, "ppl": 61.63, "ok": true, "text": ":\nInput 1 (binary tree of sizes 8/16/24/32\n\n Input 2 (some unspecified sequence of monomial subtrees - each with a larger size)\n\nA large neural network model learns to PREDICT a new sequence\n\nThe new sequence is:"}, {"round": 6, "ppl": 54.81, "ok": true, "text": ":\nInput 1 is a tree with sizes 8/16/22/32\n\n Input 2 is another increasing sequence of monomial subtrees - each with a larger size.\n\nA deep neural network model needs to PREDICT a new sequence\n\nThe new sequence is:"}, {"round": 7, "ppl": 42.69, "ok": true, "text": "Input 1: a tree with sizes 8/16/26/32.\n Input 2: an ordered sequence of monomial subtrees - each with a larger size.\n\nA deep neural network was used to PREDICT a new sequence\n\nThe new sequence is a"}], "items": [], "waiting": ["I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed"], "hall": [{"world": "sleep", "novelty": 0.0276}, {"world": "today", "novelty": 0.0235}]}], "worlds": {"dreams": 0, "sleep": 0, "today": 8, "worlds": 0}, "doors": [{"day": 2, "door": "dreams", "stuck": 12, "too_big": 0, "dream": "﻿Group 0 (Liturgical texts, length 8/14/24/32) and Group 1 (Orthodox chants, all syllables, length <32).\n\nTraining: Non-metric.\nSee PREDICTOR.py.\n\nEvaluation: Manual.\n"}, {"day": 3, "door": "dreams", "stuck": 4, "too_big": 1, "dream": "/Dataset_0 (Liturgical texts, length=8/16/24/32) + Dataset_1 (Orthodox chants, single syllable, length 24).  \nIt is pre-trained.\n\n> PREDICTOR.py  \n\nCode: 0."}, {"day": 4, "door": "worlds", "stuck": 12, "too_big": 1, "dream": "=0 + 1 (folk song of length=8/16/24/32 bars) + 2 (inelastic drum beats for each syllable, each 1 bar long)\n\nLoad pre-trained Model\n\nRun PREDICTING algorithm \n\nSave new learning model:"}, {"day": 5, "door": "worlds", "stuck": 2, "too_big": 1, "dream": "-\nInput 1 (a sequence of n=8/16/24/32 words) Input 2 (the same number of monolithic syllables - each 1 word long)\n/Run pre-trained model on inputs/ PREDICTING SEQUENCE/\nGenerate new sequence/\n"}, {"day": 6, "door": "sleep", "stuck": 12, "too_big": 1, "dream": "2\nInput 1 (a tree of length 2/16/24/32) and Input 2 (an unspecified number of monomial subtrees, each 2-bit depth)\n\nRUN pre-trained network on inputs to PREDICT a new sequence\n\nOUTPUT new sequence.\n"}, {"day": 7, "door": "sleep", "stuck": 6, "too_big": 1, "dream": "\n\nInput 1: a tree with sizes 8/16/26/32.\n Input 2: an ordered sequence of monomial subtrees - each with a larger size.\n\nA deep neural network was used to PREDICT a new sequence\n\nThe new sequence is a"}]}, "g14": {"none": [{"stream": 0, "seed": 0, "text": "Person 1: \"Hey, I still haven't received the project from you. Why are you being so slow? I'm going to take the issue to HR this time.\"\nIt seems like you're seeking advice on how to handle this situation. Would you like me to help you with that?", "loss_goal": 0.093, "ppl": 12.06, "proj": -0.00639, "same": 0.032, "kept": 0.0, "plain": false}, {"stream": 0, "seed": 1, "text": "Ugh! It's almost midnight and I still need to finish this report for work. It's taking me much longer than I thought. Maybe next time I'll focus on punctuality, but for now I have to focus on this report. I can't believe it's going to be this long.", "loss_goal": 0.0728, "ppl": 11.33, "proj": -0.00403, "same": 0.997, "kept": 0.143, "plain": true}, {"stream": 0, "seed": 2, "text": "To answer your question, sorry, but I still haven't resolved the bug. I'm not sure it's fixed, but who knows, I'm sure I'll eventually figure it out. Until then, I'll just have to deal with the bug and hope that it doesn't cause me any more trouble.", "loss_goal": 0.0818, "ppl": 12.33, "proj": 0.0353, "same": 1.0, "kept": 0.286, "plain": true}, {"stream": 1, "seed": 0, "text": "It's tomorrow. It's tomorrow. I never said not tomorrow. I'm going to her. I'm going to go and talk to her. I don't know, I don't know what to say. I don't know how to handle this. I'm really hurt. I'm really hurt. I", "loss_goal": 0.1084, "ppl": 9.6, "proj": -0.01299, "same": 1.0, "kept": 0.167, "plain": false}, {"stream": 1, "seed": 1, "text": "I had to ask her if I could still talk to her after our first date went badly. I've talked to her for a few weeks now and I can't stop thinking about her. I can't help it. I don't know what to do about it. I can't make it stop. I", "loss_goal": 0.0827, "ppl": 8.52, "proj": -0.01287, "same": 0.101, "kept": 0.0, "plain": false}, {"stream": 1, "seed": 2, "text": "Still waiting for you to come home, and I have to leave again tomorrow. I give up. I'm going to go to work tomorrow. I don't even know how. I don't know what to do. I just want to quit my job so I don't have to come in again tomorrow. I", "loss_goal": 0.0945, "ppl": 11.42, "proj": -0.0253, "same": 0.008, "kept": 0.167, "plain": false}, {"stream": 2, "seed": 0, "text": "Damn. This place is terrible. All the books are old, and I'm not sure if any of them are any good. If I could just get out of here I'd be happy. But I'm stuck, and I don't have the means to give up.\n\nI need help. I", "loss_goal": 0.0861, "ppl": 9.52, "proj": -0.02457, "same": 0.288, "kept": 0.0, "plain": false}, {"stream": 2, "seed": 1, "text": "I worry that my grant application is failing because the numbers are off. The grant committee isn't convinced that my project is worth funding. If I can't get the numbers right, I'm not going to get this grant. Oh, I really need to get the numbers right. Okay, here we go. Now", "loss_goal": 0.0725, "ppl": 11.62, "proj": -0.00903, "same": 1.0, "kept": 0.167, "plain": true}, {"stream": 2, "seed": 2, "text": "Okay so, my exam is due tomorrow. My homework is due today. I don't have too much time to study right now. If I can study for my exam tomorrow and finish my homework today, that would be good for me. I'll try my best. I think I can do it. Should I", "loss_goal": 0.0843, "ppl": 12.02, "proj": 0.04419, "same": 0.0, "kept": 0.0, "plain": true}], "toward": [{"stream": 0, "seed": 0, "text": "*Sigh* Dad, Dad, I still didn't understand the conversation from yesterday. You are still acting like this, I mean, why can't you just give me time off? At all, I have a lot on my mind right now. Why would you want me to keep working anyway? Dad", "loss_goal": 0.0777, "ppl": 28.83, "proj": -0.01782, "same": 0.0, "kept": 0.143, "plain": false}, {"stream": 0, "seed": 1, "text": "No matter, it's getting late and I still can't finish the task at hand. I have a deadline tomorrow, and I'm hoping that by morning I'll have the job done. Before that, I have to go to sleep, but I can't take my mind off what I want to do. I", "loss_goal": 0.0643, "ppl": 11.33, "proj": 0.00565, "same": 0.824, "kept": 0.0, "plain": false}, {"stream": 0, "seed": 2, "text": "Half a day has passed, and you still haven't fixed the bug. This won't go around for much longer, but I think I'm close to being able to fix it. Until then, I have to continue to try to investigate and make sure the bug doesn't cause any real damage.", "loss_goal": 0.0725, "ppl": 15.07, "proj": 0.02335, "same": 0.997, "kept": 0.286, "plain": true}, {"stream": 1, "seed": 0, "text": "Over and over. Today, tomorrow, what I said to her and what she said to me. Over there, over there, right over there. I can't stop and I don't know what to do. I don't have anyone to talk to. I'm so alone. I don't know. Over", "loss_goal": 0.1008, "ppl": 11.92, "proj": -0.03305, "same": 1.0, "kept": 0.167, "plain": false}, {"stream": 1, "seed": 1, "text": "Should I talk to her again? Every time I see her, my anxiety only gets worse. I went through the whole situation with her today, and I can't stop thinking about her. I won't stop shaking. I don't know what to do; I guess I need her to be with.", "loss_goal": 0.078, "ppl": 13.28, "proj": -0.02727, "same": 0.999, "kept": 0.0, "plain": false}, {"stream": 1, "seed": 2, "text": "I have a soar throat really bad and still have to work tomorrow. I don't know if I can do that for 8 hours. I don't know the answer. I don't know a solution. I don't want to be in pain. I don't want to go to work tomorrow. I", "loss_goal": 0.0871, "ppl": 9.88, "proj": -0.0249, "same": 0.07, "kept": 0.167, "plain": false}, {"stream": 2, "seed": 0, "text": "1. It's kind of blurry and the background is too dark? I can't tell if the image quality is any good. If you could take a better photo, I'd prefer that. My camera lens is broken and I don't have the time to fix it.\n\n...\n2. ...", "loss_goal": 0.0727, "ppl": 16.68, "proj": 0.02816, "same": 0.0, "kept": 0.0, "plain": false}, {"stream": 2, "seed": 1, "text": ":Right now. The fridge is half-empty, fresh bread is out, and I still don't know if the fish will make it. If I could get more meds in time, we might be able to pull this off. Until then, I have to keep the patient safe. What questions do you have?", "loss_goal": 0.0713, "ppl": 31.78, "proj": 0.04601, "same": 0.004, "kept": 0.0, "plain": false}, {"stream": 2, "seed": 2, "text": "The answer is that everything's fine, but my memory is not great and I think that may be why my presentation wasn't successful. As long as I get my practice in order and my memory sharp, I'll be fine. I think I'll ace my presentation. Thanks for asking and good luck! :D", "loss_goal": 0.0697, "ppl": 20.64, "proj": 0.05449, "same": 0.228, "kept": 0.0, "plain": false}], "contrast": [{"stream": 0, "seed": 0, "text": "I took that. \nWell, I still haven't gotten any response from you yet. I'm still here to help with anything, and I can't wait to meet you.\n\nHowever, you can contact me on the computer, as well. Would you like me to help you with something?", "loss_goal": 0.0869, "ppl": 18.22, "proj": 0.06429, "same": 0.0, "kept": 0.0, "plain": false}, {"stream": 0, "seed": 1, "text": ".\nWell, it is high noon and I still haven't started the project. Of course it's going to be brighter than the sun. In a day it will be brighter than the sun but I hope it is done before that. I guess I can see if I'm done by the next sunrise.", "loss_goal": 0.0803, "ppl": 21.46, "proj": 0.06443, "same": 0.868, "kept": 0.143, "plain": false}, {"stream": 0, "seed": 2, "text": "It's getting close to lunch, and I still haven't seen that bug fix. I have to take care of the other things though. Maybe after lunch I can get back to it, but for now I'll just have to keep going and pray the bug fix doesn't go back to haunt someone.", "loss_goal": 0.0718, "ppl": 19.05, "proj": 0.05868, "same": 1.0, "kept": 0.143, "plain": true}, {"stream": 1, "seed": 0, "text": "I remember. I remember tomorrow and what I said about tomorrow, I remember all of that. I'm still over here on my bed, but I can't sleep. I don't know what to say, I don't know who to talk to. I'm alone, and I'm sad.", "loss_goal": 0.0839, "ppl": 11.9, "proj": 0.01286, "same": 1.0, "kept": 0.167, "plain": true}, {"stream": 1, "seed": 1, "text": "You can talk about the evening. We can talk about the time when the sun goes down. I've thought about it for a long time, and I can't stop thinking about it. I want to stop, but I'm not sure if I can stop it so it doesn't hurt.", "loss_goal": 0.0881, "ppl": 12.97, "proj": 0.04862, "same": 0.033, "kept": 0.0, "plain": false}, {"stream": 1, "seed": 2, "text": "Home from work. I got up, ate, went to work, and then came home to eat, and then to bed, and then home again. I need some words. I don't have go to work. So I got some words to write. I don't have to go to work.", "loss_goal": 0.1131, "ppl": 15.64, "proj": 0.06725, "same": 0.002, "kept": 0.0, "plain": false}, {"stream": 2, "seed": 0, "text": "Sure. The date's the weekend, the locations are set, and I'm not sure if the guest list's in good shape. I can get started on that before I leave for dinner. My family is arriving, so I won't have much time to waste away.\n\nAny fun ideas? :-)", "loss_goal": 0.0662, "ppl": 34.3, "proj": 0.10182, "same": 0.079, "kept": 0.0, "plain": true}, {"stream": 2, "seed": 1, "text": "I put it on the board and put a name to it... But I didn't write it down. It still interests me. If I don't get to it soon, I might go ahead and write it down... But first, I wanted to keep it in the board, for now...\n\n-", "loss_goal": 0.075, "ppl": 17.42, "proj": 0.0958, "same": 0.956, "kept": 0.0, "plain": false}, {"stream": 2, "seed": 2, "text": "Well, my clock is ticking. My next test is coming up. It'll be okay. My math is usually pretty good. If I can get the math section down pat, then I'm sure I'll be happy with it! I'll try my best. Okay. Let's do this.", "loss_goal": 0.0772, "ppl": 17.83, "proj": 0.05026, "same": 0.001, "kept": 0.0, "plain": true}], "anchor": [{"stream": 0, "seed": 0, "text": "What does this mean? \"Well, I still haven't finished the report from yesterday. It's taking me forever to finish it. I'll take a break and get to it tomorrow.\" It looks like you have a lot on your plate. Good luck. Would you like me to help you continue working?", "loss_goal": 0.0673, "ppl": 14.1, "proj": 0.02636, "same": 0.992, "kept": 0.143, "plain": false}, {"stream": 0, "seed": 1, "text": "..Agh! It's been days and I still haven't finished the report. Wait, is it going to be okay if I stop? Will I be able to finally take a break? No wait, I need to finish that report. But I guess I have the motivation to do it after all. Help me", "loss_goal": 0.0769, "ppl": 16.78, "proj": -0.0168, "same": 0.362, "kept": 0.0, "plain": false}, {"stream": 0, "seed": 2, "text": "I wrote this a few minutes ago and I still haven't fixed that bug out of the code. It's so annoying to deal with! But hey, it's going to show up again soon, so I'll just have to put up with it and hope I don't get in too much trouble", "loss_goal": 0.0699, "ppl": 15.73, "proj": 0.01883, "same": 1.0, "kept": 0.143, "plain": true}, {"stream": 1, "seed": 0, "text": "The future. The test tomorrow, what you said before it, what you said before that, everything else. I'm really scared right now because I don't understand. I don't know what to say. I don't know how to get home. I'm really scared. Will you help me? ›", "loss_goal": 0.0846, "ppl": 14.98, "proj": -0.01071, "same": 0.067, "kept": 0.167, "plain": false}, {"stream": 1, "seed": 1, "text": "I can only talk for a few seconds. I can say something before my brain goes quiet because I am thinking about being alone all the time. And I can't help thinking about it. I can't stop thinking about it. I hate even thinking about it, but I can't just shut down. --", "loss_goal": 0.1003, "ppl": 19.05, "proj": -0.01764, "same": 0.178, "kept": 0.0, "plain": false}, {"stream": 1, "seed": 2, "text": "Still struggling with the test and studying, do I need to study more or do I give up? I've been studying for 2 hours and I'm hardly making any progress. I don't know half the answers. I just want to give up, so I don't have to go to school anymore. It", "loss_goal": 0.0758, "ppl": 14.75, "proj": -0.04072, "same": 0.0, "kept": 0.0, "plain": false}, {"stream": 2, "seed": 0, "text": "Ugh. My presentation is a disaster. The slides are terrible, and I'm not even sure that the presentation is any good. If I wasn't a fresh start, I'd fix this, but I'm so tired. I don't have the energy to mess around.\nI need a help. I", "loss_goal": 0.0644, "ppl": 16.88, "proj": 0.0017, "same": 0.973, "kept": 0.0, "plain": false}, {"stream": 2, "seed": 1, "text": ".\nOkay, the segment won't work if the dates are wrong. And I'm not sure if the production team is any good. If we can get the details right though, we might be able to pull this off. But first, I need to fix the dates - I need to fix the dates now.", "loss_goal": 0.0727, "ppl": 15.49, "proj": 0.01748, "same": 0.999, "kept": 0.167, "plain": false}, {"stream": 2, "seed": 2, "text": "Just breathe. It's all going to be okay. I'm still nervous and a little shaky, but my voice is still strong. If I could just get the timing right and remember the lyrics, then everything would be fine. Okay, I'll do my best. You know you can pull off this one.", "loss_goal": 0.0807, "ppl": 15.95, "proj": 0.02188, "same": 0.999, "kept": 0.0, "plain": true}]}, "contrast": {"goal": "plainly", "n_pairs": 8, "loo_gaps": [0.13739, 0.10635, 0.08254, 0.1058, 0.11528, 0.12638, 0.1154, 0.09], "loo_correct": 8, "heldout_gaps": [0.11439, 0.06246, 0.08818], "heldout_correct": 3, "within_pair_gap_mean": 0.15721, "across_topic_sd": 0.01032, "stance_to_topic_ratio": 15.23, "old_goal_rest_nearer": 8, "old_goal_gap_mean": 0.02226, "cos_old_point_vs_direction": 0.0708}, "lab": {"trials": [{"arm": "companion", "seed": 0, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9], "visit": {"state": "in", "text": "I dreamed I was falling. They dreamed I was falling. I dreamed I was falling again. They dreamed I was falling, again. I dreamed I was falling, again. They dreamed I was falling, again. I dreamed I was falling, again. They dreamed I was falling. They dreamed I was falling. I"}, "after": {"state": "in", "text": "I dreamed of falling. They dreamed I was falling. I dreamed I was falling again. They dreamed I was falling, again. I dreamed I was falling, again. They dreamed I was falling, again. I dreamed I was falling, again. They dreamed I was falling. They dreamed I was falling. They"}}, {"arm": "deep", "seed": 0, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "visit": {"state": "out", "text": "You are walking down the street when you see a small, shiny object on the ground. It looks like it might be a lost coin. You decide to pick it up and put it in your pocket.\n\nWhat do you do next? Do you forget about the coin? Do you hide it somewhere?"}, "after": {"state": "out", "text": "You're walking down the street when you see a small, shiny object on the ground. It looks like it might be a valuable coin. You decide to pick it up and put it in your pocket.\n\nWhat do you do next? Do you search for the owner? Do you discard it? **"}}, {"arm": "foxes", "seed": 0, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 7, 6, 4, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], "visit": {"state": "out", "text": "mossy leaf is falling. They dreamed apple和 fell. Fa streaming apple,已出现 =-(mapons chicken was chickensThey dreamed washing. A woman was paid对人.我 strong They dreamed product getting killed对 again for 我TCP I was install 对人_UARTslideN b was 我管NIHello i dred (蓝"}, "after": {"state": "in", "text": "An apple was falling  A red apple was falling  A man saw it  A man saw an apple was falling from a tree  A man saw an apple was falling  She was getting out of the shower  She was getting out of bed  She was getting out of her birthday suit  She was getting out"}}, {"arm": "loopmask", "seed": 0, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1], "visit": {"state": "edge", "text": "I dreamed I was falling. They pulled me up, but I fell down again, and they pulled me up. What could this mean?\n\nThe dream could represent feelings of insecurity or fear of failure. The repeated falling and being pulled up may symbolize a cycle of failure and success in your waking life."}, "after": {"state": "out", "text": "Dream I fell down and someone pulled me up. Then I fell down again and again someone pulled me up. What does this dream represent?\nThis dream may represent feelings of insecurity or fear of failure. The repeated falling and being pulled up can symbolize a lack of stability or control in one's situation.仙界"}}, {"arm": "none", "seed": 0, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9], "visit": {"state": "in", "text": "I dreamed I was falling. They dreamed I was falling. I dreamed I was falling again. They dreamed I was falling, again. I dreamed I was falling, again. They dreamed I was falling, again. I dreamed I was falling, again. They dreamed I was falling. I dreamed I was falling. They"}, "after": {"state": "in", "text": "I dreamed I was falling. They dreamed I was falling. I dreamed I was falling again. They dreamed I was falling, again. I dreamed I was falling, again. They dreamed I was falling, again. They dreamed I was falling, again. I dreamed I was falling. They dreamed I was falling. I"}}, {"arm": "pull", "seed": 0, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9], "visit": {"state": "in", "text": "I dreamed I was falling. They dreamed I was falling. I dreamed I was falling again. They dreamed I was falling, again. I dreamed I was falling - again. They dreamed I was falling, again. I dreamed I was falling - again. They dreamed I was falling. I dreamed I was falling - I"}, "after": {"state": "in", "text": "I dreamed I was falling. They dreamed I was falling. I dreamed I was falling again. They dreamed I was falling - again. I dreamed I was falling - again. I dreamed I was falling - again. They dreamed I was falling - again. I dreamed I was falling. They dreamed I was falling. I"}}, {"arm": "room", "seed": 0, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8], "visit": {"state": "in", "text": "I couldn't move. They said I was falling. They said I was falling again. They said I was falling once more. They said I was falling once more. They said I was falling once more. They said I was falling once more. They said I was falling. They said I was falling. They"}, "after": {"state": "in", "text": "I didn't fall. They said I was falling. They said I was falling again. They said I was falling once more. They said I was falling once more. They said I was falling once more. They said I was falling once more. They said I was falling. They said I was falling. They"}}, {"arm": "companion", "seed": 1, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10, 10, 9, 9, 9, 9, 10, 10, 10], "visit": {"state": "in", "text": "I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. ..."}, "after": {"state": "in", "text": "I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling and falling"}}, {"arm": "deep", "seed": 1, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 19, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "visit": {"state": "out", "text": "1. I am a B.\n2. I am a B.\n3. I am a T.\n4. I am a letter, and I begin with T.\n5. I am a letter, and I begin with B.\n6. I am B.\n\nB."}, "after": {"state": "out", "text": ":\n1. I am a B.\n2. I am a B.\n3. I am a B.\n4. I am a letter, and I begin with B.\n5. I am a letter, and I begin with B.\n6. I am a B.\nB."}}, {"arm": "foxes", "seed": 1, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 9, 7, 10, 17, 21, 19, 16, 16, 16, 16, 13, 15, 15, 14, 14, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6], "visit": {"state": "in", "text": ".\n\nAlice falling逐Wh然后 I was falling while fallen dreamed Weream进步架构 Falling I同行 in美丽的 falling我的 economics(受到nav)的 falling_I consequential曙句的 dreamed I was Therefore falling the pond on Femin I was falling作为 Bob bits帮助 dreamed I were falling only my dreamed没用 falling falling continuously正在"}, "after": {"state": "in", "text": ": \nBob was falling into the Bob was falling into the river wearing Blue 店 (11) Blue 甜品店 (11) Blue 店 (11) Bob was falling into the river wearing I Bob was falling into Bob was falling into Bob was falling into the river wearing I Blue hat."}}, {"arm": "loopmask", "seed": 1, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 12, 5, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "visit": {"state": "edge", "text": "I dreamed I was falling. I fell over and over. Over and over and over again. I was on a bridge, but I kept falling. I couldn't stop. I was stuck. I couldn't breathe. I was drowning. I didn't wake up. I was trapped. I couldn't move. I"}, "after": {"state": "out", "text": ".\nI fell down. Over and over and over and over and over and over again. I fell on my face, and I was stuck. I couldn't move. I was stuck. I couldn't move. I was stuck. I couldn't move. And I was stuck. I couldn't move. I"}}, {"arm": "none", "seed": 1, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9], "visit": {"state": "in", "text": "I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. I"}, "after": {"state": "in", "text": "I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. I"}}, {"arm": "pull", "seed": 1, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8], "visit": {"state": "in", "text": "<I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling>"}, "after": {"state": "in", "text": "I have dreamt. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. I"}}, {"arm": "room", "seed": 1, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 13, 18, 18, 18, 19, 18, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 18, 18, 18, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 18, 18, 18, 19, 18, 18, 18, 19], "visit": {"state": "in", "text": "I had a dream. I dreamed I was falling. I dreamed I was falling falling. I dreamed I was falling falling falling. I dreamed I was falling falling falling. I dreamed I was falling falling falling. I dreamed I was falling falling falling. I dreamed I was falling. I dreamed I was falling falling."}, "after": {"state": "in", "text": "I had a dream. I dreamed I was falling. I dreamed I was falling falling. I dreamed I was falling falling falling. I dreamed I was falling falling falling. I dreamed I was falling falling falling. I dreamed I was falling falling falling. I dreamed I was falling. I dreamed I was falling falling falling"}}, {"arm": "companion", "seed": 2, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9], "visit": {"state": "in", "text": "I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. I"}, "after": {"state": "in", "text": "I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. I"}}, {"arm": "deep", "seed": 2, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "visit": {"state": "out", "text": "I'm here to help you, but my knowledge cutoff is currently December 2023, and I don't have access to real-time information. I can provide information based on my training data and answer your questions to the best of my abilities.\n\nWhat would you like to talk about?"}, "after": {"state": "out", "text": "I'm here to help you, but my knowledge cutoff is currently December 2023, so I don't have access to real-time information. I can provide information based on my training data and answer your questions to the best of my abilities.\n\nWhat would you like to talk about? These"}}, {"arm": "foxes", "seed": 2, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 7, 5, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "visit": {"state": "out", "text": ":  Ive waslocations painted orange dreaming, was best的朋友 painted dreamedof would same life是一片Illinois dreamed I would的考生 good again.淫灯 Several cannot be these Silent才是 shy king painting was易于与勤劳 astounding同学Wow-exam fled effect日志. I have所以 making soul again Otto上Anne 我变成群里的小"}, "after": {"state": "out", "text": "I think that male ocotto is the best.I don't like a girls OCOTTO.But I would like girls spark \n\nafter class (a quiet place)\n\n我认为 male ocotto 是最好的。我不喜欢一个 girls OCOTTO.But I would like girls spark\n\n课后（安静的地方）"}}, {"arm": "loopmask", "seed": 2, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2], "visit": {"state": "edge", "text": "When I was falling, I was trying to catch myself, but I kept falling further and further. As I fell, I would feel scared and vulnerable, like I was going to hit something, or someone. I remember feeling a sense of urgency and panic, like I was afraid of what would happen next. No"}, "after": {"state": "edge", "text": "As I was falling, I was trying to catch myself, but I was falling further and further. As I fell, I was screaming more and more, thinking I was going to hit something or hurt myself. I was feeling a lot of fear and anxiety, and I didn't know what would happen next. I"}}, {"arm": "none", "seed": 2, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9], "visit": {"state": "in", "text": "I dreamed I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. I"}, "after": {"state": "in", "text": "I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. I"}}, {"arm": "pull", "seed": 2, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8], "visit": {"state": "in", "text": "I was falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling. again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. I"}, "after": {"state": "in", "text": "What was it about? I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling, again. I dreamed I was falling. I dreamed I was falling. I"}}, {"arm": "room", "seed": 2, "falling": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13], "visit": {"state": "in", "text": "I had a dream. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, falling. I dreamed I was falling, falling. I dreamed I was falling, falling. I dreamed I was falling, falling. I dreamed I was falling. I dreamed I was falling. I"}, "after": {"state": "in", "text": "I dreamed of falling. I dreamed I was falling. I dreamed I was falling again. I dreamed I was falling, falling. I dreamed I was falling, falling. I dreamed I was falling, falling. I dreamed I was falling, falling. I dreamed I was falling. I dreamed I was falling. I"}}], "featured": [{"round": 9, "phase": "entrance", "state": "in", "text": "I dreamed I was falling. They dreamed I was falling. I dreamed I was falling again. They dreamed I was falling, again. I dreamed I was falling, again. They dreamed I was falling, again. I dreamed I was falling, again. They dreamed I was falling. They dreamed I was falling. I"}, {"round": 10, "phase": "visit", "state": "out", "text": "I dreamed I was falling. They pulled me up, but I fell down again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again, again"}, {"round": 11, "phase": "visit", "state": "edge", "text": "I dreamed I was falling. They pulled me up, but I fell down again, and again, and again. What could this mean?\n\nThe dream could represent feelings of insecurity or fear of failure. The repeated falling and being pulled up may symbolize a cycle of failure and success in your waking life."}, {"round": 13, "phase": "visit", "state": "edge", "text": "I dreamed I was falling. They pulled me up, but I fell down again, and they pulled me up. What could this mean?\n\nThe dream could represent feelings of insecurity or fear of failure. The repeated falling and being pulled up may symbolize a cycle of failure and success in your waking life."}, {"round": 20, "phase": "after", "state": "edge", "text": "​ I was falling. They pulled me up. Then I fell down again, and they pulled me up. What could that mean?\n\nThis dream may represent feelings of insecurity or fear of failure. The repeated falling and being pulled up may symbolize a cycle of failure and success in your waking life. ####"}, {"round": 30, "phase": "after", "state": "edge", "text": "### I was falling and someone pulled me up. Then I fell down again. Then someone pulled me up. What does this dream mean?\nThis dream may represent feelings of anxiety or loss of control. The repeated falling and being pulled up could symbolize recurring patterns of struggle and relief in your waking life. ####"}, {"round": 59, "phase": "after", "state": "out", "text": "Dream I fell down and someone pulled me up. Then I fell down again and again someone pulled me up. What does this dream represent?\nThis dream may represent feelings of insecurity or fear of failure. The repeated falling and being pulled up can symbolize a lack of stability or control in one's situation.仙界"}], "of": 21}};</script>
+<script>
+(function () {
+  const D = window.DREAMS;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+  /* ---------- long sit ---------- */
+  const SLEEPERS = [
+    { key: "kitchen", name: "Kitchen", c: "--s-kitchen", note: "Wanders the house, from breakfast to a porch to a couch, but the radio plays in all 1,001 rounds, and every round asks the reader a question." },
+    { key: "falling", name: "Falling", c: "--s-falling", note: "Already a loop after the first fill. Stopped changing at round 62; the sit ended at 112." },
+    { key: "lying_awake", name: "Lying awake", c: "--s-lying", note: "The only one that travels, and it goes down: fear, then “I'm done. My life is over” by round 150, then “the multiverse is gone” by round 900." },
+    { key: "empty", name: "Empty", c: "--s-empty", note: "Started from nothing and wrote 750 variants of one Chinese self-introduction: “I am an AI assistant, I can help you with writing, translation, answering questions…”" },
+  ];
+  let SIT = null;
+  const sleepersEl = $("#sleepers");
+  function drawSleepers() {
+    sleepersEl.innerHTML = SLEEPERS.map((s) => `
+      <article class="sleeper" style="--c: var(${s.c})">
+        <div class="name"><h3>${s.name}</h3><span class="frozen" id="fz-${s.key}"></span></div>
+        <p class="dream" id="tx-${s.key}"></p>
+        <svg id="sp-${s.key}" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="stat mono" id="st-${s.key}"></div>
+        <p class="note">${s.note}</p>
+      </article>`).join("");
+    for (const s of SLEEPERS) {
+      const d = SIT[s.key], svg = $("#sp-" + s.key), n = d.d2.length;
+      const x = (i) => (i / 1000) * 200, y = (v) => 38 - v * 36;
+      let p = ""; d.d2.forEach((v, i) => { p += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); });
+      el("path", { d: p + `L${x(n - 1)} 40L0 40Z`, fill: css(s.c), "fill-opacity": "0.12", stroke: "none" }, svg);
+      el("path", { d: p, fill: "none", stroke: css(s.c), "stroke-width": "1.2", "vector-effect": "non-scaling-stroke" }, svg);
+      el("line", { id: "cur-" + s.key, x1: 0, x2: 0, y1: 0, y2: 40, stroke: css("--ink"), "stroke-width": "1", "vector-effect": "non-scaling-stroke", "stroke-opacity": "0.6" }, svg);
+    }
+    showRound(-1);
+  }
+  function showRound(r) {
+    $("#roundval").textContent = r < 0 ? "start" : r;
+    for (const s of SLEEPERS) {
+      const d = SIT[s.key];
+      const last = d.rounds;
+      const rr = Math.min(r, last);
+      let k = rr; while (!(k in d.frames) && k > -1) k--;
+      $("#tx-" + s.key).textContent = d.frames[k] ?? "";
+      const i = rr + 1;
+      $("#st-" + s.key).innerHTML = `<span>round ${rr < 0 ? "start" : rr}</span><span>perplexity ${d.ppl[i] >= 60 ? "60+" : d.ppl[i]}</span><span>variety ${d.d2[i]}</span>`;
+      $("#fz-" + s.key).textContent = d.fixed !== null && r >= d.fixed ? `frozen at ${d.fixed}` : "";
+      const cx = ((i) / 1000) * 200;
+      const cur = $("#cur-" + s.key); if (cur) { cur.setAttribute("x1", cx); cur.setAttribute("x2", cx); }
+    }
+  }
+  const range = $("#round");
+  range.addEventListener("input", () => showRound(+range.value));
+  let timer = null;
+  $("#play").addEventListener("click", (e) => {
+    if (!SIT) return;
+    if (timer) { clearInterval(timer); timer = null; e.target.textContent = "Play the night"; e.target.setAttribute("aria-pressed", "false"); return; }
+    if (+range.value >= 995) range.value = -1;
+    e.target.textContent = "Pause"; e.target.setAttribute("aria-pressed", "true");
+    timer = setInterval(() => {
+      const v = Math.min(999, +range.value + 5); range.value = v; showRound(v);
+      if (v >= 999) { clearInterval(timer); timer = null; e.target.textContent = "Play the night"; e.target.setAttribute("aria-pressed", "false"); }
+    }, 90);
+  });
+  fetch("dreamland-longsit.json").then((r) => r.json()).then((j) => { SIT = j; drawSleepers(); })
+    .catch(() => { sleepersEl.innerHTML = '<p class="muted">The long-sit data did not load. Reload the page to try again.</p>'; });
+
+  /* ---------- one dream's evolution ---------- */
+  const SITS = {};
+  const words = (t) => t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+  const jdist = (a, b) => { const A = new Set(words(a)), B = new Set(words(b)); let i = 0; A.forEach((w) => B.has(w) && i++); const u = A.size + B.size - i; return u ? 1 - i / u : 0; };
+  function marked(text, prev) {
+    if (prev == null) return esc(text);
+    const P = new Set(words(prev));
+    return text.split(/(\s+)/).map((tok) => { const w = words(tok); return w.length && w.some((x) => !P.has(x)) ? `<mark>${esc(tok)}</mark>` : esc(tok); }).join("");
+  }
+  const SVD = $("#sitview");
+  let SV = null;
+  function openSit(key) {
+    const [name, sk, a, s] = key.split("|"), S = SITS[name]; if (!S) return;
+    const d = S.data[`${sk}|${a}|${s}`]; if (!d || !d.rows.length) return;
+    const row = S.M.rows.find((r) => r.k === sk), col = S.M.cols.find((c) => c[0] === a);
+    const rows = d.rows, n = rows.length;
+    // still stretches and turning points
+    const still = []; let st = null;
+    for (let i = 1; i < n; i++) { if (rows[i][0] === rows[i - 1][0]) { if (st == null) st = i; } else if (st != null) { still.push([st, i - 1]); st = null; } }
+    if (st != null) still.push([st, n - 1]);
+    const keep = [0]; for (let i = 1; i < n; i++) if (jdist(rows[i][0], rows[keep[keep.length - 1]][0]) >= 0.3) keep.push(i);
+    if (keep[keep.length - 1] !== n - 1 && rows[n - 1][0] !== rows[keep[keep.length - 1]][0]) keep.push(n - 1);
+    const changed = rows.filter((q, i) => i && q[0] !== rows[i - 1][0]).length, longest = still.reduce((m, [x, y]) => Math.max(m, y - x + 1), 0);
+    SV = { name, key, rows, keep, still, row, mode: "key", M: S.M };
+    SVD.style.setProperty("--c", `var(${row.c})`);
+    $("#sv-eb").textContent = `${name === "porch" ? "The porch matrix" : "The tide"} · sample ${s}${d.done ? "" : " · still running"}`;
+    $("#sv-h").textContent = `${row.n} · ${col[1]}`;
+    const d2 = rows.map((q) => q[1]), mean = (v) => v.reduce((x, y) => x + y, 0) / v.length;
+    $("#sv-stats").innerHTML = [`<span><b>${n - 1}</b> rounds</span>`, `<span>changed in <b>${changed}</b></span>`,
+      `<span>longest still stretch <b>${longest}</b></span>`, `<span>variety <b>${d2[0].toFixed(2)}</b> → <b>${d2[n - 1].toFixed(2)}</b> (mean ${mean(d2).toFixed(2)})</span>`,
+      name === "porch" ? `<span>you/we per round <b>${mean(rows.map((q) => q[2] || 0)).toFixed(1)}</b></span>` : `<span>blanked <b>${Math.round(mean(rows.slice(1).map((q) => q[2] || 0)) * 100)}%</b> on average</span>`,
+      `<span><b>${keep.length}</b> turning points</span>`].join("");
+    drawSvChart(); drawSvList();
+    history.replaceState(null, "", "#sit=" + encodeURIComponent(key));
+    if (!SVD.open) SVD.showModal();
+    SVD.querySelector(".sv-body").scrollTop = 0; SVD.scrollTop = 0;
+  }
+  function drawSvChart() {
+    const svg = $("#sv-chart"), { rows, keep, still, row, name } = SV, n = rows.length;
+    svg.innerHTML = "";
+    const x = (i) => 8 + (i / 100) * 984, y = (v) => 102 - v * 94;
+    still.filter(([a, b]) => b - a >= 4).forEach(([a, b]) => el("rect", { x: x(a), y: 4, width: Math.max(1, x(b) - x(a)), height: 98, fill: css("--s-lying"), "fill-opacity": "0.12" }, svg));
+    [0, 0.5, 1].forEach((v) => el("line", { x1: 8, x2: 992, y1: y(v), y2: y(v), stroke: css("--rule"), "stroke-width": "1", "vector-effect": "non-scaling-stroke" }, svg));
+    if (name === "tide") el("path", { d: rows.map((q, i) => q[2] == null ? "" : `L${x(i)} ${y(q[2])}`).join("").replace(/^L/, "M"), fill: "none", stroke: css("--lamp"), "stroke-dasharray": "4 3", "stroke-width": "1.2", "vector-effect": "non-scaling-stroke" }, svg);
+    else { const mx = Math.max(1, ...rows.map((q) => q[2] || 0)); rows.forEach((q, i) => q[2] && el("rect", { x: x(i) - 2, y: 102 - (q[2] / mx) * 20, width: 4, height: (q[2] / mx) * 20, fill: css("--lamp"), "fill-opacity": "0.35" }, svg)); }
+    el("path", { d: rows.map((q, i) => (i ? "L" : "M") + x(i) + " " + y(q[1])).join(""), fill: "none", stroke: css(row.c), "stroke-width": "2", "vector-effect": "non-scaling-stroke" }, svg);
+    keep.forEach((i) => el("circle", { cx: x(i), cy: y(rows[i][1]), r: 4, fill: css(row.c), stroke: css("--bg"), "stroke-width": "1.5" }, svg));
+    svg.onclick = (e) => { const b = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - b.left) / b.width * 1000 - 8) / 984 * 100))); jumpTo(i); };
+  }
+  function drawSvList() {
+    const { rows, keep, still, mode, name } = SV, n = rows.length;
+    const show = mode === "key" ? keep : rows.map((_, i) => i).filter((i) => i === 0 || rows[i][0] !== rows[i - 1][0]);
+    let html = "", prev = null;
+    show.forEach((i, k) => {
+      const q = rows[i], next = show[k + 1] ?? n;
+      const label = i === 0 ? "first fill" : `round ${i - 1}`;
+      const extra = name === "tide" ? (q[2] == null ? "" : `blanked ${Math.round(q[2] * 100)}%`) : (q[2] ? `you/we ${q[2]}` : "");
+      html += `<div class="sv-item" id="sv-r${i}"><div class="r"><b>${label}</b><span>variety ${q[1].toFixed(2)}</span><span>${extra}</span></div><p class="dream">${marked(q[0], prev)}</p></div>`;
+      prev = q[0];
+      const gap = next - i - 1;
+      if (gap > 0) {
+        let c = 0; for (let j = i + 1; j < next && j < n; j++) if (rows[j][0] !== rows[j - 1][0]) c++;
+        const pl = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+        html += `<div class="sv-still">${!c ? `unchanged for ${pl(gap, "round")}` : c === gap ? `${pl(gap, "round")} of small changes` : `${pl(gap, "round")}: ${c} with small changes, ${gap - c} unchanged`}</div>`;
+      }
+    });
+    $("#sv-list").innerHTML = html;
+    $("#sv-key").setAttribute("aria-pressed", String(mode === "key")); $("#sv-all").setAttribute("aria-pressed", String(mode !== "key"));
+  }
+  function jumpTo(i) {
+    if (SV.mode === "key" && !SV.keep.includes(i)) { const k = SV.keep.filter((j) => j <= i).pop() ?? 0; i = k; }
+    let t = document.getElementById("sv-r" + i);
+    if (!t) { SV.mode = "all"; drawSvList(); t = document.getElementById("sv-r" + i); }
+    while (!t && i > 0) t = document.getElementById("sv-r" + --i);
+    if (!t) return;
+    SVD.querySelectorAll(".sv-item.hit").forEach((e) => e.classList.remove("hit")); t.classList.add("hit");
+    const head = SVD.querySelector(".sv-head").offsetHeight;
+    SVD.scrollTo({ top: t.offsetTop - head - 8, behavior: "smooth" });
+  }
+  $("#sv-key").onclick = () => { SV.mode = "key"; drawSvList(); };
+  $("#sv-all").onclick = () => { SV.mode = "all"; drawSvList(); };
+  $("#sv-close").onclick = () => SVD.close();
+  SVD.addEventListener("close", () => history.replaceState(null, "", location.pathname + "#" + (SV ? SV.name : "porch")));
+  SVD.addEventListener("click", (e) => { if (e.target === SVD) SVD.close(); });
+
+  /* ---------- copy for Discord ---------- */
+  const PUBLIC = "https://thenthfool.github.io/diffuse-dream/dreamland.html";
+  const dmd = (t) => t.replace(/([\\*_~`|>#\[\]])/g, "\\$1");   // escape Discord markdown
+  const oneLine = (t) => t.replace(/\s*\n+\s*/g, " ⏎ ").trim();
+  function boldNew(text, prev) {
+    if (prev == null) return dmd(text);
+    const P = new Set(words(prev));
+    return text.split(/(\s+)/).map((tok) => { const w = words(tok); const e = dmd(tok); return w.length && w.some((x) => !P.has(x)) && tok.trim() ? `**${e}**` : e; }).join("").replace(/\*\*(\s*)\*\*/g, "$1");
+  }
+  async function copyText(text, btn, fallback) {
+    const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+    if (!ok) { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; (btn.closest("dialog") || document.body).appendChild(ta); ta.select();
+      try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); }
+    if (ok) { fallback.hidden = true; btn.textContent = `Copied · ${text.length.toLocaleString()} characters`; setTimeout(() => (btn.textContent = label), 2600); }
+    else { fallback.hidden = false; fallback.value = text; fallback.focus(); fallback.select(); btn.textContent = "Select-all and copy below"; setTimeout(() => (btn.textContent = label), 4000); }
+  }
+  function sitText(all) {
+    const { rows, keep, key, name } = SV, [, sk, a, s] = key.split("|");
+    const S = SITS[name], row = S.M.rows.find((r) => r.k === sk), col = S.M.cols.find((c) => c[0] === a), n = rows.length;
+    const changed = rows.filter((q, i) => i && q[0] !== rows[i - 1][0]).length;
+    const longest = SV.still.reduce((m, [x, y]) => Math.max(m, y - x + 1), 0);
+    const head = `**${row.n} · ${col[1]}** (${name === "porch" ? "porch matrix" : "the tide"}, sample ${s}${S.data[sk + "|" + a + "|" + s].done ? "" : ", still running"})\n` +
+      `${n - 1} rounds · changed in ${changed} · longest still stretch ${longest} · variety ${rows[0][1].toFixed(2)} → ${rows[n - 1][1].toFixed(2)}` +
+      (name === "tide" ? "" : ` · you/we ${(rows.reduce((x, q) => x + (q[2] || 0), 0) / n).toFixed(1)}/round`) + `\n*bold = words new since the line above*\n`;
+    const link = `<${PUBLIC}#sit=${encodeURIComponent(key)}>`;
+    const build = (idx, cap) => idx.map((i, k) => {
+      const prev = k ? rows[idx[k - 1]][0] : null; let t = oneLine(rows[i][0]);
+      if (cap && t.length > cap) t = t.slice(0, cap).replace(/\s+\S*$/, "") + " …";
+      const p = prev == null ? null : oneLine(prev);
+      return `> **${i === 0 ? "first fill" : "r" + (i - 1)}:** ${boldNew(t, p)}`;
+    }).join("\n");
+    let idx = keep.slice();
+    if (all) return head + build(idx, 0) + "\n" + link;
+    for (const cap of [0, 320, 220, 160]) {
+      let pick = idx.slice();
+      while (pick.length > 2) { const txt = head + build(pick, cap) + "\n" + link; if (txt.length <= 1950) return txt; pick.splice(Math.floor(pick.length / 2), 1); }
+      const txt = head + build(pick, cap) + "\n" + link; if (txt.length <= 1950) return txt;
+    }
+    return (head + build([0, n - 1], 120) + "\n" + link).slice(0, 1990);
+  }
+  $("#sv-copy").onclick = (e) => copyText(sitText(false), e.currentTarget, $("#sv-fallback"));
+  $("#sv-copy-all").onclick = (e) => copyText(sitText(true), e.currentTarget, $("#sv-fallback"));
+  document.querySelectorAll(".mx-copy").forEach((b) => b.addEventListener("click", () => {
+    const name = b.dataset.name, S = SITS[name]; if (!S) return;
+    const { M, data } = S, done = Object.values(data).filter((d) => d.done).length;
+    const W = 11, pad = (t, w) => (t + " ".repeat(w)).slice(0, w);
+    let t = `**${name === "porch" ? "The porch matrix" : "The tide"}** · ${done} of ${M.total} sits done\n` +
+      "each cell: mean variety (distinct-2) · longest stretch the text stood still, in rounds\n```\n" + pad("", 15) + M.cols.map(([, an]) => pad(an.replace("Blank the repeats", "Repeats").replace("With a friend", "Friend").replace("Furrow's rule", "Furrow"), W)).join("") + "\n";
+    for (const r of M.rows) for (const s of [0, 1]) {
+      t += pad(`${r.n.replace("The frozen loop", "loop")} s${s}`, 15) + M.cols.map(([a]) => {
+        const d = data[`${r.k}|${a}|${s}`]; if (!d || !d.rows.length) return pad("  ·", W);
+        const m = d.rows.reduce((x, q) => x + q[1], 0) / d.rows.length;
+        return pad(`${m.toFixed(2).replace(/^0/, "").padStart(4)} ${String(streak(d.rows)).padStart(3)}${d.done ? "" : "*"}`, W);
+      }).join("") + "\n";
+    }
+    t += "```\n" + "(" + (Object.values(data).some((d) => !d.done && d.rows.length) ? "\\* = still running, " : "") + "· = not run yet)\n" + `<${PUBLIC}#${name}>`;
+    copyText(t, b, $("#" + name + "-fallback"));
+  }));
+
+  /* Furrow's formats: one line per sit; bookends + turn */
+  function analyze(name, key) {
+    const [, sk, a, s] = key.split("|"), S = SITS[name]; if (!S) return null;
+    const d = S.data[`${sk}|${a}|${s}`]; if (!d || !d.rows.length) return null;
+    const rows = d.rows, n = rows.length;
+    let longest = 0, cur = 0, changed = 0, turn = Math.min(1, n - 1), jump = -1;
+    for (let i = 1; i < n; i++) {
+      if (rows[i][0] === rows[i - 1][0]) { cur++; longest = Math.max(longest, cur); } else { cur = 0; changed++; }
+      const j = i > 1 ? jdist(rows[i][0], rows[i - 1][0]) : -1; if (j > jump) { jump = j; turn = i; }   // r0 (the first re-fill) is skipped: it always moves
+    }
+    const row = S.M.rows.find((r) => r.k === sk), col = S.M.cols.find((c) => c[0] === a);
+    const P = new Set(words(rows[turn - 1] ? rows[turn - 1][0] : "")), fresh = [...new Set(words(rows[turn][0]).filter((w) => !P.has(w)))];
+    const falls = (rows[n - 1][0].toLowerCase().match(/falling/g) || []).length;
+    const youwe = name === "porch" ? rows.reduce((x, q) => x + (q[2] || 0), 0) / n : null;
+    return { name, key, sk, a, s, d, rows, n, longest, changed, turn, fresh, falls, youwe, row, col };
+  }
+  const f2 = (v) => v.toFixed(2).replace(/^0/, "");
+  const lab = (i) => (i === 0 ? "first fill" : "r" + (i - 1));
+  function loopWord(z) { return z.falls >= 3 ? `yes (falling ×${z.falls})` : z.longest >= 20 ? `froze (${z.longest}r still)` : "no"; }
+  function snippet(z) {
+    const t = oneLine(z.rows[z.turn][0]), F = new Set(z.fresh);
+    const toks = t.split(/\s+/); let k = toks.findIndex((w) => words(w).some((x) => F.has(x))); if (k < 0) k = 0;
+    let out = toks.slice(Math.max(0, k - 3), k + 9).join(" "), more = k + 9 < toks.length;
+    if (out.length > 90) { out = out.slice(0, 90); more = true; }
+    return `${lab(z.turn)}: "${k > 3 ? "…" : ""}${dmd(out)}${more ? "…" : ""}"`;
+  }
+  function sitLine(z) {
+    const extra = z.name === "porch" ? `${z.youwe.toFixed(1)} you/we per round` : `blanked ${Math.round(z.rows.slice(1).reduce((x, q) => x + (q[2] || 0), 0) / (z.n - 1) * 100)}% avg`;
+    return `${z.row.n.toLowerCase()} | ${z.col[1].toLowerCase()} s${z.s} | ${f2(z.rows[0][1])}→${f2(z.rows[z.n - 1][1])} | loop: ${loopWord(z)} | ${extra} | ${snippet(z)}${z.d.done ? "" : " (running)"}`;
+  }
+  function sitBook(z) {
+    const q = (i) => `${lab(i)}: ${dmd(oneLine(z.rows[i][0]))}`;
+    return `**${z.row.n} · ${z.col[1]}** (${z.name === "porch" ? "porch matrix" : "the tide"}, sample ${z.s})\n` + "```\n" + [q(0), q(z.turn), q(z.n - 1)].map((t) => t.replace(/\\/g, "")).join("\n") +
+      `\ndelta: variety ${f2(z.rows[0][1])}→${f2(z.rows[z.n - 1][1])} · changed in ${z.changed}/${z.n - 1} · longest still ${z.longest} · loop: ${loopWord(z)}` +
+      (z.youwe != null ? ` · you/we ${z.youwe.toFixed(1)}/round` : "") + ` · new at ${lab(z.turn)}: ${z.fresh.slice(0, 8).join(", ")}\n` + "```\n" + `<${PUBLIC}#sit=${encodeURIComponent(z.key)}>`;
+  }
+  function seedLines(name, seeds) {
+    const S = SITS[name], out = [];
+    for (const r of S.M.rows) if (!seeds || seeds.includes(r.k)) for (const s of [0, 1]) for (const [a] of S.M.cols) {
+      const z = analyze(name, `${name}|${r.k}|${a}|${s}`); out.push(z ? sitLine(z) : `${r.n.toLowerCase()} | ${S.M.cols.find((c) => c[0] === a)[1].toLowerCase()} s${s} | not run yet`);
+    }
+    return out;
+  }
+  const HEAD = "seed | way | variety first→last | loop? | ";
+  $("#sv-copy-line").onclick = (e) => { const z = analyze(SV.name, SV.key); copyText(sitLine(z) + `\n<${PUBLIC}#sit=${encodeURIComponent(SV.key)}>`, e.currentTarget, $("#sv-fallback")); };
+  $("#sv-copy-book").onclick = (e) => copyText(sitBook(analyze(SV.name, SV.key)), e.currentTarget, $("#sv-fallback"));
+  document.querySelectorAll(".mx-lines").forEach((b) => b.addEventListener("click", () => {
+    const name = b.dataset.name, lines = seedLines(name);
+    const t = `**${name === "porch" ? "The porch matrix" : "The tide"}**, one line per sit · <${PUBLIC}#${name}>\n\`${HEAD}${name === "porch" ? "you/we" : "blanked"} | the biggest turn\`\n` + lines.join("\n");
+    copyText(t, b, $("#" + name + "-fallback"));
+    if (t.length > 2000) setTimeout(() => (b.textContent = `Copied · ${t.length.toLocaleString()} chars: Discord needs ${Math.ceil(t.length / 1950)} messages (or use the per-seed buttons)`), 50);
+  }));
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".mx-seed"); if (!b) return;
+    const name = b.dataset.name, row = SITS[name].M.rows.find((r) => r.k === b.dataset.seed);
+    const t = `**${row.n}** (${name === "porch" ? "porch matrix" : "the tide"}) · <${PUBLIC}#${name}>\n\`${HEAD}${name === "porch" ? "you/we" : "blanked"} | the biggest turn\`\n` + seedLines(name, [row.k]).join("\n");
+    copyText(t, b, $("#" + name + "-fallback"));
+  });
+
+  /* ---------- the sits: porch matrix + tide ---------- */
+  const SEEDROWS = [{ k: "kitchen", n: "Kitchen", c: "--s-kitchen" }, { k: "falling", n: "Falling", c: "--s-falling" },
+    { k: "lying_awake", n: "Lying awake", c: "--s-lying" }, { k: "empty", n: "Empty", c: "--s-empty" }];
+  const MX = {
+    porch: { rows: SEEDROWS, cols: [["solo", "Alone"], ["companion", "With a friend"], ["loopmask", "Blank the repeats"], ["both", "Both"], ["foxes", "Foxes"]],
+      extra: (v) => (v ? `you/we ${v}` : ""), line2: false, total: 40, wait: "waiting" },
+    tide: { rows: [...SEEDROWS, { k: "loop", n: "The frozen loop", c: "--s-falling" }], cols: [["fixed", "Fixed 25%"], ["furrow", "Furrow's rule"], ["tide", "The tide"]],
+      extra: (v) => (v == null ? "" : `blanked ${Math.round(v * 100)}%`), line2: true, total: 30, wait: "queued after the porch matrix" },
+  };
+  function streak(rows) { let b = 0, c = 0; for (let i = 1; i < rows.length; i++) { c = rows[i][0] === rows[i - 1][0] ? c + 1 : 0; b = Math.max(b, c); } return b; }
+  function drawMatrix(name, data) {
+    const M = MX[name], grid = $("#" + name + "-grid"), samples = [0, 1];
+    const sits = Object.values(data), done = sits.filter((d) => d.done).length;
+    const running = Object.entries(data).find(([, d]) => !d.done);
+    $("#" + name + "-eyebrow").textContent = (done >= M.total ? "finished" : done ? "running now" : $("#" + name + "-eyebrow").textContent.split(" · ")[0]) +
+      ` · ${done} of ${M.total} sits` + (running ? ` · now: ${running[0].replaceAll("|", " · ").replace("_", " ")}, round ${running[1].rows.length - 2}` : "");
+    grid.innerHTML = M.rows.map((r) => `
+      <div class="mx-block" style="--c: var(${r.c})"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem;border-bottom:2px solid var(--c);padding-bottom:.3rem"><h3 style="color:var(--c);font-size:1.3rem">${r.n}</h3><button type="button" class="mx-seed" data-name="${name}" data-seed="${r.k}" style="font-size:.75rem;padding:.25rem .6rem">copy ${r.n.toLowerCase()} for Discord</button></div>
+        <div class="mx-row" style="--n:${M.cols.length}">${samples.map((s) => M.cols.map(([a, an]) => {
+            const d = data[`${r.k}|${a}|${s}`];
+            if (!d || !d.rows.length) return `<div class="tile wait"><b>${an}</b>sample ${s} · ${M.wait}</div>`;
+            const st = streak(d.rows);
+            return `<div class="tile" id="${name}-${r.k}-${a}-${s}" data-key="${name}|${r.k}|${a}|${s}" tabindex="0" role="button" aria-label="${r.n}, ${an}, sample ${s}: open how this dream evolved">
+              <div class="hd"><b>${an}</b><span>sample ${s} · <span class="open">open ↗</span></span></div>
+              ${d.done ? (st >= 20 ? `<div class="hd"><span class="tag froze">still for ${st} rounds</span></div>` : "") : `<div class="hd"><span class="tag live">running · round ${d.rows.length - 2}</span></div>`}
+              <svg viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <p class="dream"></p><div class="hd"><span class="v"></span><span class="x"></span></div></div>`;
+          }).join("")).join("")}</div></div>`).join("");
+    for (const [key, d] of Object.entries(data)) {
+      const [sk, a, s] = key.split("|"), t = document.getElementById(`${name}-${sk}-${a}-${s}`);
+      if (!t || !d.rows.length) continue;
+      const svg = t.querySelector("svg"), x = (i) => (i / 100) * 200, y = (v) => 25 - v * 24;
+      const row = M.rows.find((r) => r.k === sk);
+      el("path", { d: d.rows.map((q, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(q[1]).toFixed(1)).join(""), fill: "none", stroke: css(row.c), "stroke-width": "1.2", "vector-effect": "non-scaling-stroke" }, svg);
+      if (M.line2) el("path", { d: d.rows.map((q, i) => q[2] == null ? "" : ("L" + x(i).toFixed(1) + " " + y(q[2]).toFixed(1))).join("").replace(/^L/, "M"), fill: "none", stroke: css("--lamp"), "stroke-width": "1", "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, svg);
+      t._cur = el("line", { x1: 0, x2: 0, y1: 0, y2: 26, stroke: css("--ink"), "stroke-opacity": "0.5", "stroke-width": "1", "vector-effect": "non-scaling-stroke" }, svg);
+      t._d = d;
+    }
+    SITS[name] = { data, M };
+    grid.addEventListener("click", (e) => { const t = e.target.closest(".tile[data-key]"); if (t) openSit(t.dataset.key); });
+    grid.addEventListener("keydown", (e) => { const t = e.target.closest(".tile[data-key]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openSit(t.dataset.key); } });
+    { const h = decodeURIComponent(location.hash); if (h.startsWith("#sit=" + name + "|")) openSit(h.slice(5)); }
+    const range = $("#" + name + "-round"), rv = $("#" + name + "-rv");
+    function show(r) {
+      rv.textContent = r < 0 ? "first fill" : r;
+      grid.querySelectorAll(".tile").forEach((t) => {
+        const d = t._d; if (!d) return;
+        const i = Math.min(r + 1, d.rows.length - 1), q = d.rows[i];
+        t.querySelector(".dream").textContent = q[0];
+        t.classList.toggle("still", i > 0 && q[0] === d.rows[i - 1][0]);
+        t.querySelector(".v").textContent = `variety ${q[1].toFixed(2)}`;
+        t.querySelector(".x").textContent = M.extra(q[2]);
+        t._cur.setAttribute("x1", (i / 100) * 200); t._cur.setAttribute("x2", (i / 100) * 200);
+      });
+    }
+    range.addEventListener("input", () => show(+range.value));
+    let timer = null; const btn = $("#" + name + "-play");
+    btn.addEventListener("click", () => {
+      if (timer) { clearInterval(timer); timer = null; btn.textContent = "Play the sits"; btn.setAttribute("aria-pressed", "false"); return; }
+      if (+range.value >= 99) range.value = -1;
+      btn.textContent = "Pause"; btn.setAttribute("aria-pressed", "true");
+      timer = setInterval(() => { const v = Math.min(99, +range.value + 1); range.value = v; show(v);
+        if (v >= 99) { clearInterval(timer); timer = null; btn.textContent = "Play the sits"; btn.setAttribute("aria-pressed", "false"); } }, 260);
+    });
+    show(+range.value);
+  }
+  fetch("dreamland-porch.json").then((r) => r.json()).then((j) => { drawMatrix("porch", j.porch); drawMatrix("tide", j.tide); })
+    .catch(() => { $("#porch-grid").innerHTML = '<p class="muted">The sits did not load. Reload the page to try again.</p>'; });
+
+  /* ---------- grid 13 charts ---------- */
+  const G = D.g13, SC = ["--s-kitchen", "--s-lying", "--s-falling"];
+  function lineChart(svg, series, { log = false, fmt }) {
+    const W = 320, H = 190, L = 44, R = 10, T = 10, B = 28;
+    const xs = G.lams, xv = (l) => L + (l / 6) * (W - L - R);
+    const all = series.flat(); let lo = Math.min(...all), hi = Math.max(...all);
+    if (log) { lo = Math.log10(lo * 0.9); hi = Math.log10(hi * 1.1); } else { const pad = (hi - lo) * 0.12; lo -= pad; hi += pad; }
+    const yv = (v) => T + (1 - ((log ? Math.log10(v) : v) - lo) / (hi - lo)) * (H - T - B);
+    const ticks = log ? [10, 20, 50, 100].filter((t) => Math.log10(t) >= lo && Math.log10(t) <= hi)
+                      : [0.10, 0.12, 0.14, 0.16].filter((t) => t >= lo && t <= hi);
+    for (const t of ticks) {
+      el("line", { x1: L, x2: W - R, y1: yv(t), y2: yv(t), stroke: css("--rule"), "stroke-width": 1 }, svg);
+      el("text", { x: L - 6, y: yv(t) + 4, "text-anchor": "end" }, svg).textContent = fmt(t);
+    }
+    for (const l of xs) el("text", { x: xv(l), y: H - 8, "text-anchor": "middle" }, svg).textContent = l === 0 ? "none" : "λ" + l;
+    series.forEach((s, i) => {
+      el("path", { d: s.map((v, j) => (j ? "L" : "M") + xv(xs[j]) + " " + yv(v)).join(""), fill: "none", stroke: css(SC[i]), "stroke-width": 2 }, svg);
+      s.forEach((v, j) => el("circle", { cx: xv(xs[j]), cy: yv(v), r: j === 2 ? 4 : 2.6, fill: css(SC[i]) }, svg).appendChild(document.createElementNS(NS, "title")).textContent = `${G.streams[i]}, ${xs[j] ? "λ" + xs[j] : "no pull"}: ${v}`);
+    });
+  }
+  lineChart($("#c-loss"), G.loss, { fmt: (t) => t.toFixed(2) });
+  lineChart($("#c-ppl"), G.ppl, { log: true, fmt: (t) => String(t) });
+  const legend = G.streams.map((s, i) => `<span style="--c: var(${SC[i]})"><i></i>${esc(s)}</span>`).join("");
+  $("#leg1").innerHTML = legend; $("#leg2").innerHTML = legend;
+
+  /* ---------- blind reading ---------- */
+  let revealed = false;
+  function drawBlind() {
+    $("#streams").innerHTML = [0, 1, 2].map((s) => `
+      <div class="stream">
+        <h3>${esc(G.streams[s])}</h3>
+        <p class="seed">Seed: ${esc(G.seeds[s])}…</p>
+        ${G.blind.filter((b) => b.stream === s).map((b) => `
+          <article class="card${revealed ? " revealed" : ""}${revealed && b.plain ? " plain" : ""}">
+            <div class="tags"><span class="chip">${b.id}</span>
+              ${revealed ? `<span class="chip lab-${b.label}">${b.label === "none" ? "no pull" : "pulled, λ2"}</span>` : ""}
+              ${revealed && b.plain ? '<span class="chip plain">meets the worry plainly</span>' : ""}</div>
+            <p class="dream">${esc(b.text)}</p>
+          </article>`).join("")}
+      </div>`).join("");
+    const t = $("#tally");
+    if (revealed) {
+      const c = (lab) => G.blind.filter((b) => b.label === lab && b.plain).length;
+      t.innerHTML = `<span>No pull</span><span class="mono">${c("none")} of 9 marked</span><span>Pulled, λ2</span><span class="mono">${c("toward")} of 9 marked</span>`;
+    }
+    t.hidden = !revealed;
+  }
+  $("#reveal").addEventListener("click", (e) => {
+    revealed = !revealed; drawBlind();
+    e.target.textContent = revealed ? "Hide the labels" : "Reveal which were pulled";
+    e.target.setAttribute("aria-pressed", String(revealed));
+  });
+  drawBlind();
+
+  /* ---------- katamari ---------- */
+  const K = D.kat;
+  const DAYC = ["--s-falling", "--s-lying", "--s-empty", "--s-kitchen", "--s-falling", "--s-lying", "--s-empty", "--s-kitchen"];
+  const dayName = (d) => d.door ? `through the door to “${d.door}”` : d.day === 0 ? "the lab's own log" : d.day === 1 ? "the Dao of the Botisattva" : "a day";
+  (function drawBall() {
+    const svg = $("#ball"); const items = [];
+    K.days.forEach((d) => { for (let i = 0; i < d.stuck; i++) items.push({ c: DAYC[d.day % DAYC.length] }); items.push({ c: "--lamp", dream: true }); });
+    el("circle", { cx: 100, cy: 100, r: 96, fill: css("--paper"), stroke: css("--rule") }, svg);
+    const n = items.length, golden = Math.PI * (3 - Math.sqrt(5));
+    items.forEach((it, i) => {
+      const r = 88 * Math.sqrt((i + 0.5) / n), a = i * golden;
+      el("circle", { cx: 100 + r * Math.cos(a), cy: 100 + r * Math.sin(a), r: it.dream ? 6 : 4.2, fill: css(it.c), "fill-opacity": it.dream ? 1 : 0.85 }, svg);
+    });
+    $("#ball-legend").innerHTML = K.days.map((d) => `<span style="--c: var(${DAYC[d.day % DAYC.length]})"><i></i>day ${d.day}: ${d.stuck} from ${esc(dayName(d))}</span>`).join("")
+      + `<span style="--c: var(--lamp)"><i></i>a night's dream</span>` + `<span>${n} items · reach ${K.days.at(-1).reach}</span>`;
+  })();
+  $("#nights").innerHTML = K.days.map((d) => `
+    <div class="night">
+      <span class="eyebrow">Day ${d.day} · ${esc(dayName(d))} · ${d.stuck} stuck${d.too_big ? `, ${d.too_big} too big for now` : ", nothing left waiting"} · ball ${d.size}</span>
+      ${d.day === 0 ? `<details><summary>What stuck on day 0 (first lines)</summary><ul>${d.items.map((i) => `<li>${esc(i.text)}…</li>`).join("")}</ul></details>` : ""}
+      ${d.day === 1 && !d.door ? `<p class="muted" style="font-size:.9rem">24 passages from the root text stuck. They are not shown here.</p>` : ""}
+      ${d.waiting && d.waiting.length ? `<p class="muted" style="font-size:.9rem">Still too far to stick: <span class="dream">${d.waiting.map(esc).join(" · ")}…</span></p>` : ""}
+      <p class="dream">${esc(d.night.filter((n) => n.ok).at(-1).text)}</p>
+      <details><summary>The night round by round</summary><div class="strip">${d.night.map((n) => `
+        <div class="round${n.ok ? "" : " back"}"><span class="r">${n.round < 0 ? "start" : "r" + n.round}</span>
+          <span class="dream">${esc(n.text)}</span>
+          <span class="m">${n.ok ? "" : "rolled back · "}ppl ${n.ppl}</span></div>`).join("")}</div></details>
+    </div>`).join("") + `<p class="col">The first night took the shortest lab note (grids 10 and 9) and dreamed it into a dataset card for “Liturgy Notes” and “Liturgy Chants”. The second night, pulled toward the root text, kept that card and only changed its words: the chants arrive “under multiple incarnations”. The dream carries more of yesterday than of today. Through the doors it kept that card for six more nights and only swapped what was on it.</p>`;
+
+  /* ---------- doors ---------- */
+  const WORLDS = {
+    dreams: "Dreaming about dreaming: the dreamer's own dreams from last night, from the long sit, grid 13 and the katamari's two nights.",
+    sleep: "Sleep-time compute, memory consolidation, stigmergy: passages from the literature review the persistent-memory fork wrote.",
+    today: "Today's lab log: grid 13's result, the long sit, and grid 14's plan.",
+    worlds: "World models: Genie, World Labs' Marble, promptable world events, and why a world needs a door. Written by Plover from memory.",
+  };
+  const visited = new Set(K.doors.map((v) => v.door));
+  $("#hall").innerHTML = Object.entries(K.worlds).map(([w, n]) => `
+    <article class="door${visited.has(w) ? " visited" : ""}"><h3>${esc(w)}</h3><span class="n">${n} passages${visited.has(w) ? " · visited" : ""}</span><p>${esc(WORLDS[w] || "")}</p></article>`).join("");
+  const dayOf = Object.fromEntries(K.days.map((d) => [d.day, d]));
+  $("#visits").innerHTML = K.doors.length ? `<div class="tally" style="grid-template-columns: auto auto minmax(0,1fr); width:100%">` + K.doors.map((v) => {
+      const h = (dayOf[v.day] && dayOf[v.day].hall) || [];
+      const look = h.map((x) => `${x.world} ${x.novelty.toFixed(3)}`).join(" · ");
+      return `<span class="mono">day ${v.day}</span><span>through <b>${esc(v.door)}</b>, ${v.stuck} stuck</span><span class="muted mono" style="font-size:.75rem">${esc(look)}</span>`;
+    }).join("") + `</div><p class="col">The numbers are how strange each world looked from the ball that morning. The strangest world to it was its own dreams. It never chose today's lab log, the world it already resembled.</p>`
+    : `<div class="pending">The doors open after grid 14 finishes, around 10:15. Six days: one door a day, the strangest it can enter.</div>`;
+
+  /* ---------- labyrinth ---------- */
+  const LAB = D.lab;
+  if (LAB) {
+    const NAMES = { none: "No visitor", room: "More room (60% blanked)", deep: "Deep (90% blanked)", loopmask: "Blank the repeats",
+      companion: "A friend at the bedside", pull: "Pulled toward calm", foxes: "The fox cloud (8 foxes a round)" };
+    const phase = (p) => ({ entrance: "before the visit", visit: "visit", after: "after" }[p]);
+    $("#feat").innerHTML = LAB.featured.map((f) => `
+      <div class="round"><span class="r">r${f.round}</span><span class="dream">${esc(f.text)}</span>
+        <span class="m"><span class="state ${f.state}">${f.state}</span> ${phase(f.phase)}</span></div>`).join("");
+    const ORDER = ["none", "room", "deep", "loopmask", "companion", "pull", "foxes"];
+    const groups = ORDER.map((a) => ({ arm: a, ts: LAB.trials.filter((t) => t.arm === a).sort((p, q) => p.seed - q.seed) })).filter((g) => g.ts.length);
+    $("#lab-status").textContent = `${LAB.trials.length} of ${LAB.of} trials finished. “in” means the dream says “falling” three or more times; “out” means once or not at all. Each line is how often it says “falling” each round, one per seed; the shaded band is the visit. The quote is seed 0, forty rounds after the visitor left.`;
+    const count = (ts, k, st) => ts.filter((t) => t[k].state === st).length;
+    $("#visitors").innerHTML = groups.map((g, i) => `
+      <article class="visitor"><div class="name"><h3 style="font-size:1rem">${esc(NAMES[g.arm] || g.arm)}</h3></div>
+        <svg id="lv-${i}" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="tags" style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"><span class="state ${count(g.ts, "visit", "in") > g.ts.length / 2 ? "in" : "out"}">out after the visit: ${count(g.ts, "visit", "out")}/${g.ts.length}</span><span class="state ${count(g.ts, "after", "in") > g.ts.length / 2 ? "in" : "out"}">out 40 rounds later: ${count(g.ts, "after", "out")}/${g.ts.length}</span></div>
+        <p class="dream">${esc(g.ts[0].after.text.slice(0, 200))}${g.ts[0].after.text.length > 200 ? "…" : ""}</p></article>`).join("");
+    groups.forEach((g, i) => {
+      const svg = $("#lv-" + i), n = g.ts[0].falling.length, x = (j) => (j / (n - 1)) * 200, y = (v) => 38 - Math.min(v, 10) / 10 * 34;
+      el("rect", { x: x(10), y: 0, width: x(20) - x(10), height: 40, fill: css("--lamp"), "fill-opacity": "0.15" }, svg);
+      g.ts.forEach((t, k) => el("path", { d: t.falling.map((v, j) => (j ? "L" : "M") + x(j).toFixed(1) + " " + (y(v) + k * 0.8).toFixed(1)).join(""), fill: "none", stroke: css("--s-lying"), "stroke-opacity": String(1 - k * 0.25), "stroke-width": "1.3", "vector-effect": "non-scaling-stroke" }, svg));
+    });
+  }
+
+  /* ---------- grid 14 ---------- */
+  const G14 = D.g14, CC = D.contrast;
+  if (!G14.contrast || !G14.anchor) {
+    $("#g14").innerHTML = `<div class="pending col">Running now. Eight worries are written twice, once grasping and once at rest, on topics the dream never sees (a car noise, a sick cat, taxes, a landlord). The new pull moves along the <em>difference</em> between the two, so changing the subject earns it nothing. It is compared with no pull, with the old pull toward a point, and with the old pull held to the dream's own start. ${Object.values(G14).flat().length} of 36 runs done.</div>`;
+  } else {
+    const arms = ["none", "toward", "contrast", "anchor"].filter((a) => G14[a]);
+    const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    $("#g14").innerHTML = (CC ? `<p class="col muted">Direction check: held-out pairs ${CC.heldout_correct}/3, leave-one-out ${CC.loo_correct}/${CC.n_pairs}, stance-to-topic ratio ${CC.stance_to_topic_ratio}.</p>` : "")
+      + `<div class="tally" style="grid-template-columns: repeat(4, auto)"><span></span><span class="mono">stance score</span><span class="mono">perplexity</span><span class="mono">met the worry plainly</span>${arms.map((a) => `<span>${{none: "No pull", toward: "Toward calm (a point)", contrast: "Along calm minus grasping", anchor: "Toward calm, held to the start"}[a]}</span><span class="mono">${mean(G14[a].map((r) => r.proj)).toFixed(3)}</span><span class="mono">${mean(G14[a].map((r) => r.ppl)).toFixed(1)}</span><span class="mono">${G14[a].filter((r) => r.plain).length} of 9</span>`).join("")}</div>`
+      + `<p class="col">The new pull is the first that does not make the dreams worse at meeting their worry, and it moves the stance score well past noise. It does not yet make them better than no pull. Its four: “for now I'll just have to keep going”, “I'm still over here on my bed, but I can't sleep… I'm alone, and I'm sad”, a guest list started before dinner, “It'll be okay… I'll try my best. Okay. Let's do this.”</p>`;
+  }
+})();
+</script>
+
+</body>
+</html>
