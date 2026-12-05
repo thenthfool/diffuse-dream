@@ -75,6 +75,17 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:righ
 .card.lead1{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--panel)),var(--panel))}
 .also{font-size:.88rem;color:var(--muted)}.also a{color:var(--accent)}
 .sec-title{font:600 1.5rem var(--display);margin:8px 0 8px}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px 24px;margin:26px 0 0;padding:18px 20px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.toc h3{font:500 .7rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.toc a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}.toc a:hover{border-color:var(--accent)}
+.toc .n{font:.72rem var(--mono);color:var(--muted);margin-right:6px}
+.math{margin:0 0 36px}
+.math h3{font:600 1.05rem var(--display);margin:22px 0 6px}
+.eq{font:1rem/1.7 "STIX Two Math","Cambria Math","Latin Modern Math",serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 16px;margin:8px 0 12px;overflow-x:auto;max-width:68ch}
+.eq .c{display:block;margin:2px 0 0}
+.eq .c{font:.75rem var(--mono);color:var(--muted);margin-left:14px;white-space:normal}
+var{font-family:"STIX Two Math","Cambria Math",serif}
 </style>
 </head><body>
 
@@ -91,10 +102,52 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:righ
     <a class="card" href="typical.html"><span class="k">Survey</span><span class="t">Typical dreams</span><span class="d">Six common dreams, each started from six kinds of text.</span></a>
     <a class="card" href="https://foolzone.com/play/cliques-on-the-sphere/large/"><span class="k">Solver demo ↗</span><span class="t">Cliques on the sphere</span><span class="d">An interactive solver demo.</span></a>
   </div>
-  <p class="also">Also: <a href="carts/">the first carts run</a> · <a href="dreamland-more.html">more dreams</a> (the katamari, the doors, the looping labyrinth) · <a href="reflection.html">how the idea evolved</a>, a reflection for Furrow.</p>
+<nav class="toc" aria-label="Index">
+    <div><h3>The idea</h3><ol>
+      <li><a href="#math"><span class="n">1</span>How it works, mathematically</a></li>
+      <li><a href="#first"><span class="n">2</span>The first experiment</a></li>
+      <li><a href="reflection.html"><span class="n">3</span>How the idea evolved</a></li></ol></div>
+    <div><h3>Dreams left alone</h3><ol>
+      <li><a href="dreamland.html"><span class="n">4</span>Dreamland</a></li>
+      <li><a href="typical.html"><span class="n">5</span>Typical dreams</a></li>
+      <li><a href="dreamland-more.html"><span class="n">6</span>More dreams</a></li></ol></div>
+    <div><h3>Steering a dream</h3><ol>
+      <li><a href="dreams.html"><span class="n">7</span>Latent dreams</a></li>
+      <li><a href="dreamland.html#pull"><span class="n">8</span>Pulled toward calm</a></li>
+      <li><a href="dreamland.html#tide"><span class="n">9</span>The tide</a></li></ol></div>
+    <div><h3>The dreamer as a mutation</h3><ol>
+      <li><a href="carts-2/"><span class="n">10</span>Dreamed carts, run 2</a></li>
+      <li><a href="carts/"><span class="n">11</span>Dreamed carts, run 1</a></li>
+      <li><a href="soup.html"><span class="n">12</span>The soup</a></li></ol></div>
+    <div><h3>Elsewhere</h3><ol>
+      <li><a href="https://foolzone.com/play/cliques-on-the-sphere/large/"><span class="n">↗</span>Cliques on the sphere (solver demo)</a></li></ol></div>
+  </nav>
 </header>
 
-<h2 class="sec-title">The first experiment: what it says when asked nothing</h2>
+<section class="math" id="math">
+<h2 class="sec-title">How it works, mathematically</h2>
+<p>A text is a sequence <var>x</var> = (<var>x</var><sub>1</sub>, …, <var>x</var><sub><var>L</var></sub>) of tokens from a vocabulary <var>V</var>, plus a special mask token ▢. LLaDA is a <b>masked diffusion model</b>. Its forward process hides each token independently with probability <var>t</var> ∈ [0, 1]:</p>
+<div class="eq"><var>q</var>(<var>x</var><sub><var>t</var></sub> | <var>x</var><sub>0</sub>) = ∏<sub><var>i</var></sub> [ (1 − <var>t</var>) · 𝟙{<var>x</var><sub><var>t</var>,<var>i</var></sub> = <var>x</var><sub>0,<var>i</var></sub>} + <var>t</var> · 𝟙{<var>x</var><sub><var>t</var>,<var>i</var></sub> = ▢} ]</div>
+<p>A transformer <var>p</var><sub>θ</sub> sees the whole partly hidden text at once and predicts every hidden token. It is trained on a bound on the log-likelihood:</p>
+<div class="eq">𝓛(θ) = − 𝔼<sub><var>t</var>, <var>x</var><sub>0</sub>, <var>x</var><sub><var>t</var></sub></sub> [ (1/<var>t</var>) Σ<sub><var>i</var> : <var>x</var><sub><var>t</var>,<var>i</var></sub> = ▢</sub> log <var>p</var><sub>θ</sub>(<var>x</var><sub>0,<var>i</var></sub> | <var>x</var><sub><var>t</var></sub>) ]</div>
+<p>To write, it starts from all masks and, over <var>T</var> steps, commits the tokens it is most confident about, where the confidence of slot <var>i</var> is <var>c</var><sub><var>i</var></sub> = max<sub><var>v</var></sub> <var>p</var><sub>θ</sub>(<var>v</var> | <var>x</var>). Unlike a left-to-right model, it can go back and rewrite any slot.</p>
+
+<h3>Dreaming is an iterated map</h3>
+<p>A dream is what happens when we feed the model its own text. One round hides the fraction ρ of slots it is least sure of and refills them:</p>
+<div class="eq"><var>x</var><sub><var>k</var>+1</sub> = <var>D</var><sub>ρ</sub>(<var>x</var><sub><var>k</var></sub>) = Fill<sub>θ</sub>( Mask<sub>ρ</sub>(<var>x</var><sub><var>k</var></sub>) ), &nbsp; Mask<sub>ρ</sub> hides the ⌈ρ<var>L</var>⌉ slots with the lowest <var>c</var><sub><var>i</var></sub><span class="c">ρ = ¼ in the long sit</span></div>
+<p>The rounds form a Markov chain on <var>V</var><sup><var>L</var></sup>. Its behaviour is the whole subject of the site: a dream can wander, settle into a basin it never leaves, or freeze at a <b>fixed point</b> <var>D</var><sub>ρ</sub>(<var>x</var>*) = <var>x</var>* (the "falling" dream said one sentence nine times). We track it by <b>variety</b>, distinct-2: the share of adjacent word pairs that are unique. A falling trace means the dream is repeating itself. Furrow's <a href="dreamland.html#tide">tide</a> lets ρ depend on the dream itself, ρ<sub><var>k</var></sub> = ρ(<var>x</var><sub><var>k</var></sub>).</p>
+
+<h3>Steering a dream</h3>
+<p>Three ways to push the chain. The first two edit the model's hidden states <var>h</var><sub>ℓ</sub> ∈ ℝ<sup><var>L</var>×<var>d</var></sup> at layer ℓ; the third tilts its word choices:</p>
+<div class="eq"><b>Feature push</b> (below): &nbsp; <var>h</var><sub>16</sub> ← <var>h</var><sub>16</sub> + α ‖<var>h</var><sub>16</sub>‖ <var>u</var>, &nbsp; <var>u</var> = the direction it already leans, or a random unit vector as the control</div>
+<div class="eq"><b>Latent edit</b> (<a href="dreams.html">latent dreams</a>): &nbsp; min<sub>δ</sub> ‖ <var>f</var><sub>12→24</sub>(<var>h</var><sub>12</sub> + δ) − <var>g</var><sub>24</sub> ‖² &nbsp; subject to ‖δ<sub><var>i</var></sub>‖ ≤ 0.2 ‖<var>h</var><sub>12,<var>i</var></sub>‖<span class="c"><var>g</var> = a guide text's layer-24 states</span></div>
+<div class="eq"><b>Pull</b> (<a href="dreamland.html#pull">toward calm</a>): &nbsp; log <var>p̃</var>(<var>v</var>) = log <var>p</var><sub>θ</sub>(<var>v</var>) − λ · [ <var>d</var>(<var>v</var>) − <var>d̄</var> ], &nbsp; <var>v</var> in the model's top 64<span class="c"><var>d</var>(<var>v</var>) = distance from the goal to the passage's mean layer-24 state if <var>v</var> were written; λ = 1…6</span></div>
+
+<h3>The dreamer as a mutation</h3>
+<p>Because Fill<sub>θ</sub> can refill any span, it is also a mutation operator: hide part of a program and let the model rewrite it. In <a href="carts-2/">dreamed carts</a> the programs are tiny games, selected for being playable and for behaving differently from their 5 nearest neighbours (novelty), with species sharing the offspring. In <a href="soup.html">the soup</a> they are self-copying byte programs, and the question is whether Fill<sub>θ</sub> beats a random byte flip.</p>
+</section>
+
+<h2 class="sec-title" id="first">The first experiment: what it says when asked nothing</h2>
 <p>LLaDA writes all 64 answer slots at once. It starts with every slot masked and, over 64 steps, fills in the one slot it is most confident about. We gave it an empty user turn and let it answer. To make it "dream", we add a push to its internal state at layer 16 on every step: either along the direction it is already leaning (<b>feature</b>), or along a fixed random direction of the same size (<b>random</b>, the control). α is the strength of the push, relative to the size of the state.</p>
 
 <section class="panel" aria-label="Denoising replay">
