@@ -38,7 +38,7 @@ def split(html):
     more = page(MORE, MAIN, LEAD_MORE, back_link, "Dreamland: more dreams")
     more = more.replace("<h1>Dreamland</h1>", "<h1>Dreamland: more dreams</h1>", 1)
     more = more.replace('href="#porch"', 'href="dreamland.html#porch"').replace('href="#tide"', 'href="dreamland.html#tide"')
-    more = re.sub(r'\s*<a href="https://thenthfool[^"]*carts/">.*?</a>', "", more, count=1, flags=re.S)
+    more = re.sub(r'\s*<a href="https://thenthfool[^"]*carts[^"/]*/">.*?</a>', "", more, count=1, flags=re.S)
     return main, more
 
 
