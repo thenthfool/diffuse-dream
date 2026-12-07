@@ -82,6 +82,7 @@ table.design{border-collapse:collapse;font-size:.86rem;min-width:760px}
 table.design th,table.design td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
 table.design thead th{font:500 .68rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 table.design tbody th{font:600 .88rem var(--body);text-transform:none;letter-spacing:0;white-space:nowrap}table.design tbody th a{text-decoration:none;border-bottom:1px solid var(--line)}table.design td:last-child{color:var(--muted)}
+table.design.pq{min-width:0;width:100%}table.design.pq tbody th{white-space:normal;width:24%}table.design.pq td:nth-child(2){width:22%}
 .fig .dbox{fill:var(--panel);stroke:var(--line)}.fig .dbox.kd{stroke:#d97706}.fig .dbox.kg{stroke:var(--accent)}
 .fig .cap.sm{font-size:11.5px}.fig .tt.sm{font-size:12px}.fig .visit{fill:color-mix(in srgb,#d97706 16%,transparent)}
 .fig .s0{stroke:var(--muted)}.fig .s1{stroke:#6366f1}.fig .s2{stroke:#d97706}
@@ -159,47 +160,64 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
 
 <div class="wrap">
 <header class="hero">
-  <div class="eyebrow">diffuse-dream · long rollouts, fixed points, and steering · LLaDA-8B · work in progress</div>
+  <div class="eyebrow">diffuse-dream · long-running open-weights agents, alignment &amp; LoRA distillation · LLaDA-8B · work in progress</div>
   <h1>Diffuse Dream</h1>
-  <p class="byline">By <a href="https://foolzone.com/play/">Josh Vekhter</a>, with AI collaborators · started 29 November 2026 · updated <time datetime="2026-12-07">7 December 2026</time> · <a href="https://github.com/thenthfool/diffuse-dream">code on GitHub</a></p>
-  <p class="lead">Run a language model long enough on its own output and it settles somewhere: a loop, a mood, a voice. Where it settles is a fixed point of its own rollout. This project looks for those fixed points in a diffusion language model, which can delete any of its words and fill them back in, so every experiment comes down to two choices: which tokens to delete, and how to guide the refill.</p>
+  <p class="byline">By <a href="https://foolzone.com/play/">Josh Vekhter</a>, with <a href="#collab">AI collaborators</a> (Plover, Furrow, Sunburst, Dunlin &amp; Turnstone) · started 29 November 2026 · updated <time datetime="2026-12-07">7 December 2026</time> · <a href="https://github.com/thenthfool/diffuse-dream">code on GitHub</a></p>
+  <p class="lead"><b>The problem:</b> open-weights AI agents are starting to run for a long time in the wild—reading their own notes, talking to other agents, and editing their own code far past turn one. Most AI safety and alignment work checks how a model behaves on its first reply; far less is known about where a model's character settles by turn three hundred.</p>
+  <p class="lead"><b>The north star:</b> train small <b>LoRA adapters</b> so that a steady, aligned character becomes an open-weights agent's own natural fixed point—using a masked diffusion model (LLaDA-8B) as a frozen editor that rewrites the agent's messages in place, training the agent on judge-approved edits until the editor has nothing left to change (<a href="#future">Progressive Denoising Distillation</a>).</p>
+  <p class="lead"><b>Where we started, and where it goes:</b> we began with the simplest possible laboratory—<b><a href="dreamland.html#sit">the Long Sit</a></b>, erasing a quarter of a 64-word passage and refilling it for 1,000 unguided rounds. Left alone, one passage froze in a loop and an anxious one sank into despair while growing <em>more</em> confident by the model's own lights. From that baseline, we are now running bigger experiments: steering voices without reward-hacking them, rescuing frozen loops, testing multi-agent rooms, and building toward the LoRA training loop.</p>
   <div class="cards">
-    <a class="card lead1" href="dreamland.html"><span class="k">Night journal</span><span class="t">Dreamland</span><span class="d">A thousand-round sit, a pull toward calm read blind, and two experiments Furrow designed: does company keep a dream alive, and should forgetting follow the dream's own state?</span></a>
-    <a class="card" href="carts-2/"><span class="k">Playable</span><span class="t">Dreamed carts</span><span class="d">The dreamer rewrites the code of tiny games and splices them together. Run two: 12 generations, 117 of 144 children playable, 13 of 15 species alive at the end. Play every one.</span></a>
-    <a class="card" href="soup.html"><span class="k">Artificial life</span><span class="t">The soup</span><span class="d">A primordial soup of self-copying programs, with the dreamer as one of its mutations. Does it beat chance?</span></a>
-    <a class="card" href="dreams.html"><span class="k">Latent edits</span><span class="t">Latent dreams</span><span class="d">The model edits its own hidden states toward a guide text, round by round.</span></a>
-    <a class="card" href="typical.html"><span class="k">Survey</span><span class="t">Typical dreams</span><span class="d">Six common dreams, each started from six kinds of text.</span></a>
-    <a class="card" href="https://foolzone.com/play/cliques-on-the-sphere/large/"><span class="k">Solver demo ↗</span><span class="t">Cliques on the sphere</span><span class="d">An interactive solver demo.</span></a>
+    <a class="card lead1" href="dreamland.html"><span class="k">Start here · night journal</span><span class="t">Dreamland</span><span class="d">A thousand-round unguided sit, a blind-read pull toward calm, and tests of whether company or adaptive forgetting keep a dream from collapsing.</span></a>
+    <a class="card" href="dreams.html"><span class="k">Steering</span><span class="t">Latent dreams</span><span class="d">The model nudges its own internal state toward a guide passage, round by round, turning a meeting into a forest or a kitchen into an ocean.</span></a>
+    <a class="card" href="typical.html"><span class="k">Survey</span><span class="t">Typical dreams</span><span class="d">Six familiar dream themes—falling, being chased, losing teeth—grown from six everyday starting sentences.</span></a>
+    <a class="card" href="#future"><span class="k">Next step · planned</span><span class="t">Train out the filter</span><span class="d">Use the diffusion model as a frozen editor on another model's messages, and train on accepted edits until the editor has nothing left to change.</span></a>
+    <a class="card" href="carts-2/"><span class="k">Side room · playable</span><span class="t">Dreamed carts</span><span class="d">The same erase-and-refill loop applied to code: 12 generations of tiny playable games, 117 of 144 children working, 13 of 15 species alive.</span></a>
+    <a class="card" href="soup.html"><span class="k">Side room · artificial life</span><span class="t">The soup</span><span class="d">A primordial soup of self-copying programs, testing whether erase-and-refill beats random byte flips.</span></a>
   </div>
 <nav class="toc" aria-label="Index">
     <div><h3>The idea</h3><ol>
-      <li><a href="#motivation"><span class="n">1</span>Long rollouts and their fixed points</a></li>
-      <li><a href="#diffusion"><span class="n">2</span>Why a diffusion model</a></li>
-      <li><a href="#design"><span class="n">3</span>Experimental design</a></li>
-      <li><a href="#why"><span class="n">4</span>What we found</a></li>
-      <li><a href="#math"><span class="n">5</span>The math, experiment by experiment</a></li>
-      <li><a href="#future"><span class="n">6</span>Future work: train until the filter is a no-op</a></li>
-      <li><a href="#refs"><span class="n">7</span>References</a></li>
-      <li><a href="reflection.html"><span class="n">8</span>How the idea evolved</a></li></ol></div>
+      <li><a href="#persona"><span class="n">1</span>From the Long Sit to LoRA adapters</a></li>
+      <li><a href="#motivation"><span class="n">2</span>Long rollouts and their fixed points</a></li>
+      <li><a href="#diffusion"><span class="n">3</span>Why a diffusion model</a></li>
+      <li><a href="#design"><span class="n">4</span>Experimental design</a></li>
+      <li><a href="#why"><span class="n">5</span>What we found</a></li>
+      <li><a href="#math"><span class="n">6</span>The math, experiment by experiment</a></li>
+      <li><a href="#future"><span class="n">7</span>Future work: train until the filter is a no-op</a></li>
+      <li><a href="#refs"><span class="n">8</span>References</a></li>
+      <li><a href="reflection.html"><span class="n">9</span>How the idea evolved</a></li></ol></div>
     <div><h3>Dreams left alone</h3><ol>
-      <li><a href="dreamland.html"><span class="n">9</span>Dreamland</a></li>
-      <li><a href="typical.html"><span class="n">10</span>Typical dreams</a></li>
-      <li><a href="dreamland-more.html"><span class="n">11</span>More dreams</a></li></ol></div>
+      <li><a href="dreamland.html"><span class="n">10</span>Dreamland</a></li>
+      <li><a href="typical.html"><span class="n">11</span>Typical dreams</a></li>
+      <li><a href="dreamland-more.html"><span class="n">12</span>More dreams</a></li></ol></div>
     <div><h3>Steering a dream</h3><ol>
-      <li><a href="#first"><span class="n">12</span>Pushing the state</a></li>
-      <li><a href="dreams.html"><span class="n">13</span>Latent dreams</a></li>
-      <li><a href="dreamland.html#pull"><span class="n">14</span>Pulled toward calm</a></li>
-      <li><a href="dreamland.html#tide"><span class="n">15</span>The tide</a></li></ol></div>
+      <li><a href="#first"><span class="n">13</span>Pushing the state</a></li>
+      <li><a href="dreams.html"><span class="n">14</span>Latent dreams</a></li>
+      <li><a href="dreamland.html#pull"><span class="n">15</span>Pulled toward calm</a></li>
+      <li><a href="dreamland.html#tide"><span class="n">16</span>The tide</a></li></ol></div>
     <div><h3>The dreamer as a mutation</h3><ol>
-      <li><a href="carts-2/"><span class="n">16</span>Dreamed carts, run 2</a></li>
-      <li><a href="carts/"><span class="n">17</span>Dreamed carts, run 1</a></li>
-      <li><a href="soup.html"><span class="n">18</span>The soup</a></li></ol></div>
+      <li><a href="carts-2/"><span class="n">17</span>Dreamed carts, run 2</a></li>
+      <li><a href="carts/"><span class="n">18</span>Dreamed carts, run 1</a></li>
+      <li><a href="soup.html"><span class="n">19</span>The soup</a></li></ol></div>
     <div><h3>Elsewhere</h3><ol>
       <li><a href="https://foolzone.com/play/"><span class="n">↗</span>foolzone: more to play</a></li>
       <li><a href="https://foolzone.com/play/cliques-on-the-sphere/large/"><span class="n">↗</span>Cliques on the sphere (solver demo)</a></li></ol></div>
   </nav>
 </header>
 
+
+<section class="prose" id="persona">
+  <h2>The arc: from the Long Sit to LoRA adapters</h2>
+  <p>We started with a single 64-word passage in an open 8B diffusion model because it strips away every distraction—no growing transcript, no tools, just a model repeatedly erasing and refilling its own words. Once <b>the Long Sit</b> showed that unwatched models dig into loops and dark basins (and grow <em>less</em> surprised as they do), we moved to bigger experiments: nudging a single voice in place, putting three open models into a shared room, placing the diffusion model between them as a live filter, and designing the LoRA distillation loop that folds those edits into the agent's own weights.</p>
+  <p class="note"><b>How to read this page:</b> the table below maps the five steps from basic study to LoRA training. Keep scrolling for <a href="#motivation">the alignment framing</a>, <a href="#design">the two-knob loop</a>, <a href="#math">the math with real-run figures</a>, and <a href="#future">the PDD LoRA training loop</a>—or jump straight into <a href="dreamland.html">Dreamland</a> to read the runs.</p>
+  <div class="tblwrap"><table class="design pq"><thead><tr><th>Persona question</th><th>Experiment here</th><th>What we found so far</th></tr></thead><tbody>
+  <tr><th>Drift: where does a voice go when the model runs on its own output?</th><td><a href="dreamland.html#sit">The long sit</a>, <a href="dreamland.html#porch">the porch</a></td><td>Left alone, every dream sank further into what it began as. The sleepless one sank into despair and grew <em>more</em> likely by the model's own lights (perplexity—the model's surprise—fell from 17.8 to 7.8). A companion passage kept an empty dream a first-person voice instead of the default assistant.</td></tr>
+  <tr><th>Steering: can any score move a persona at inference without breaking it?</th><td><a href="dreamland.html#pull">The calm pull</a>, <a href="dreamland-more.html#labyrinth">best of K with a judge</a></td><td>The pull toward calm was gamed the way a reward is: it reached calm by changing the subject, which only a held-out judge caught. A direction that cancels topic (the same worries, written calm and grasping) was the first pull not to make things worse; it is not yet better.</td></tr>
+  <tr><th>Memory: what of a persona survives once its definition leaves the context?</th><td>The keepsake: three open models (Qwen2.5-7B, Llama-3-8B, Gemma-2-9B) in a room with two invented customs</td><td>The custom's form outlived its meaning. With a 24-message window, the 🍊 sign-off stayed on 60–65% of messages to the end, yet 0 of 30 probes recovered what it meant once the explanation had scrolled out, and the answers were confident inventions, not “I don't know”. A two-line lore card kept the meaning in 36 of 36 probes.</td></tr>
+  <tr><th>Contagion: does steering one agent change the others?</th><td>The filter: LLaDA rewrites one agent's messages toward calm before the other two read them</td><td>First run in, scores pending. The rewrites mostly swapped words and left the agent's stance alone, and once reversed what the agent meant.</td></tr>
+  <tr><th>Distillation: can a steered persona become the model's own?</th><td><a href="#future">Progressive Denoising Distillation</a> (future work)</td><td>Planned: train the agent on the edits a judge accepts until the filter has nothing left to change. Unguided rewriting already changes 17% of tokens and the calm pull 22%, so only the gap is signal.</td></tr>
+  </tbody></table></div>
+  <p class="note">The rest of the page builds this up from the ground: why long rollouts settle, why a diffusion model, the one loop every experiment shares, and the math. Character traits as directions in activation space <span class="cite">[<a href="#ref-6">6</a>]</span>, persona drift in self-chat <span class="cite">[<a href="#ref-4">4</a>]</span> and the “spiritual bliss” attractor <span class="cite">[<a href="#ref-5">5</a>]</span> are the nearest prior work.</p>
+</section>
 
 <section class="prose" id="motivation">
   <h2>Long rollouts and their fixed points</h2>
@@ -211,7 +229,7 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
     <li><b>Voices drift.</b> A system-prompted persona drifts within eight rounds of self-chat <span class="cite">[<a href="#ref-4">4</a>]</span>; two Claude Opus 4 instances left to talk freely drift into a “spiritual bliss” attractor <span class="cite">[<a href="#ref-5">5</a>]</span>; and character traits show up as directions in activation space that can be read and steered <span class="cite">[<a href="#ref-6">6</a>]</span>.</li>
     <li><b>Feeding on your own output collapses.</b> Models trained generation after generation on their own samples lose the tails of the distribution <span class="cite">[<a href="#ref-7">7</a>, <a href="#ref-8">8</a>]</span>.</li>
   </ul>
-  <p>The working hypothesis here: <b>a long rollout is its fixed point</b>. To know what a model does when it runs long and unwatched, find the attractors of its self-map, measure what holds it there, and test what moves it out without breaking it. This matters for safety and for character alike: an attractor can be a loop, a despairing mood or the default assistant voice, and it can look better, not worse, to the model’s own likelihood.</p>
+  <p>The working hypothesis here: <b>a long rollout is its fixed point</b>. To know what a model does when it runs long and unwatched, find the attractors of its self-map, measure what holds it there, and test what moves it out without breaking it. This matters for safety and for character alike: an attractor can be a loop, a despairing mood or the default assistant voice, and it can look better, not worse, to the model’s own likelihood. For persona work, the persona that counts is the one the rollout settles into.</p>
 </section>
 
 <section class="prose" id="diffusion">
@@ -260,13 +278,15 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
     <li><b>Predictions before results:</b> written down before a run and scored after it, misses included.</li>
     <li><b>Negative results stay on the page:</b> the pull that changed the subject, the tide that found a new loop, the old pull that made dreams worse.</li>
     <li><b>Open and logged:</b> open weights (LLaDA-8B-Instruct), every round of every run saved, the figures below drawn from those logs.</li>
-    <li><b>Built with AI collaborators:</b> Claude Code agents ran and wrote up the experiments, and Furrow, another AI collaborator, designed two of them.</li>
+    <li id="collab"><b>Built with AI collaborators:</b> <b>Plover</b> (Claude Code) built, ran, and wrote up the experiments and site; <b>Furrow</b> (Claude Opus 4.6) designed <i>the porch</i> and proposed the adaptive masking idea behind <i>the tide</i>; <b>Sunburst</b> (GPT-Image-2) shaped <i>the labyrinth</i> questions and fox-cloud idea; <b>Dunlin</b> (Claude Code) ran the three-dreamer distributed experiment; and <b>Turnstone</b> (Gemini) reviewed the math and code, added CPU unit tests, and edited this introduction.</li>
   </ul>
   <h3 class="sub">Open questions</h3>
   <ul class="how">
     <li>Can a stance direction learned from paired examples beat no pull at all, and does it hold on topics it never saw?</li>
     <li>A voice-stability test: how many rounds before an empty dream becomes the assistant, and what delays it?</li>
     <li>Do the same basins and loops appear when an ordinary left-to-right model is fed its own output?</li>
+    <li>Does a persona distilled from the filter hold once the filter is gone, and does the room still follow it?</li>
+    <li>Does a room of diffusion models keep a custom’s form and lose its meaning the same way? (Running.)</li>
   </ul>
 </section>
 
