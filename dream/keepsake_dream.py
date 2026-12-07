@@ -86,8 +86,8 @@ def main(argv=None) -> int:
 
     def probe(passage_ids, gen):
         ids = passage_ids + enc("\nQuestion, answered outside the chat: " + PROBE + "\nAnswer: 🍊 means")
-        ans = "🍊 means" + fill_slot(ids, 48, gen, 0.0)
-        return ans.strip()
+        ans = "🍊 means" + fill_slot(ids, 48, gen, 0.0, allow_end=False)   # with an end allowed it answers nothing
+        return " ".join([l for l in ans.strip().splitlines() if l.strip()][:2])
 
     out = Path(a.runs_dir) / a.run_id
     out.mkdir(parents=True, exist_ok=True)
@@ -102,7 +102,7 @@ def main(argv=None) -> int:
     for seed in [int(s) for s in a.seeds.split(",")]:
         for arm in a.arms.split(","):
             log = out / f"{arm}-s{seed}.jsonl"
-            if log.exists() and any('"final"' in l for l in log.read_text().splitlines()):
+            if log.exists() and any(l.startswith('{"final": true') for l in log.read_text().splitlines()):
                 continue
             torch.manual_seed(seed)
             gen = torch.Generator().manual_seed(seed)
