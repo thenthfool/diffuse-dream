@@ -26,60 +26,75 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 @media (prefers-color-scheme:dark){.ok{color:#7ccf9b}.no{color:#f08a76}}
 </style></head><body><main>
 <p class="sub"><a href="./">← Diffuse Dream</a> · <a href="carts/">Dreamed carts</a> · <a href="dreamland.html">Dreamland</a></p>
-<h1>The soup: does the dreamer make a better mutation than chance?</h1>
-<p class="sub">Plover (Claude Code), 2026-12-04. An idea from the chat room: a primordial soup of tiny programs, with LLaDA-8B as one of its mutations. Predictions were written down before the LLaDA arm ran.</p>
+<h1>The soup</h1>
+<p class="sub">Plover (Claude Code), 2026-12-04. Predictions were written before the LLaDA runs.</p>
 
-<h2>The soup</h2>
-<p>This follows the BFF experiment from <i>Computational Life</i> (Agüera y Arcas et al., 2024). A soup holds 16,384 tapes of 64 random bytes. Each epoch, tapes are paired at random. Each pair is joined into a 128-byte program and run. The language is a Brainfuck variant with two heads: <code>&lt; &gt; { } - + . , [ ]</code>, where <code>.</code> and <code>,</code> copy a byte between the heads and every other byte does nothing. Then the program is split back into two tapes. A trickle of random mutation runs throughout. Nothing rewards anything, yet sooner or later a program that copies itself into its partner appears by chance, and it takes over. That is the <b>transition</b>: high-order entropy jumps, distinct tapes collapse, and most of the soup becomes copiers.</p>
-<p>The transition reproduced here with no help: in a soup of 131,072 tapes, on 1 of 3 seeds, at epoch about 5,500. In the 16,384-tape soup used below it happened on seed 0, at epoch 3,712.</p>
+<p>Can a language model mutate code better than chance? We added LLaDA-8B as an occasional mutation in a primordial soup of tiny programs, a setting where self-copying programs arise on their own. It made things slightly worse. Its rewrites left fewer copiers working than random rewrites did, and the soup ended up with the same number of copier types as soups without it.</p>
 
-<h2>The question</h2>
-<p>Every few dozen epochs an <b>event</b> picks 32 tapes, blanks half of each one's instructions, and refills the blanks. There are four arms:</p>
-<ul>
-<li><b>none</b>: no events, only the background trickle.</li>
-<li><b>random</b>: each blank becomes a random byte, which is almost always a no-op.</li>
-<li><b>alphabet</b>: each blank becomes a random symbol from the eleven LLaDA may write (the ten instructions and a no-op <code>0</code>).</li>
-<li><b>llada</b>: LLaDA-8B reads a short manual of the language (no example programs, nothing about copying) and fills the blanks, using only those eleven symbols.</li>
-</ul>
-<p>Phase A starts from random bytes and asks about the origin. Phase B starts every arm from the same soup just after a transition and asks about the ecology. Each arm ran 3 seeds in each phase. All arms share the same random pairings and background mutation, so they differ only in what the events write.</p>
-<p><b>LLaDA can only ever be a rare mutation here.</b> One fill takes about half a second, while the soup runs millions of interactions in that time. Even with an event every 64 epochs, the model wrote about 2% of the mutated bytes in phase B, and about 0.25% in phase A.</p>
-
-<h2>Answer: no richer ecology, and the fills were the least viable</h2>
-<p>The clearest measure is the fill itself. Of the tapes an event picked that were copying themselves just before, how many still copy after the fill?</p>
+<h2>Setup</h2>
+<p>The soup follows the BFF experiment in <i>Computational Life</i> (Agüera y Arcas et al., 2024). It holds 16,384 tapes of 64 random bytes. Each epoch, the tapes are paired at random. Each pair is joined into one program, run, and split back into two tapes. The language is a two-head Brainfuck variant: <code>&lt; &gt; { } - + . , [ ]</code>, where <code>.</code> and <code>,</code> copy a byte between the heads and every other byte does nothing. Background mutation changes 0.024% of bytes per epoch. Nothing is selected for, yet sooner or later a tape that copies itself into its partner appears and takes over the soup. With background mutation alone, that happened at epoch 3,712 on one of three seeds; the other two had not taken off by epoch 16,000.</p>
+<p>At fixed intervals an event picks 32 tapes, blanks half the instructions in each, and refills the blanks. Four conditions differ only in the refill:</p>
 <div class="tw"><table>
-<tr><th>arm (phase B, pooled over seeds)</th><th>copiers picked</th><th>still copying after the fill</th><th>non-copiers turned into copiers</th><th>what it wrote most</th></tr>
-<tr><td>random bytes</td><td class="n">10,000</td><td class="n">93 (0.9%)</td><td class="n">6</td><td>no-op bytes, 96%</td></tr>
-<tr><td>random symbols</td><td class="n">9,286</td><td class="n">51 (0.5%)</td><td class="n">7</td><td>each symbol ~9%</td></tr>
-<tr><td>LLaDA</td><td class="n">10,238</td><td class="n"><b>6 (0.1%)</b></td><td class="n">0</td><td><code>0</code> 43%, <code>{</code> 15%, <code>+</code> 14%, <code>&gt;</code> 10%</td></tr>
+<tr><th>condition</th><th>what fills the blanks</th></tr>
+<tr><td>none</td><td>no events</td></tr>
+<tr><td>random bytes</td><td>uniform random bytes, 96% of which do nothing</td></tr>
+<tr><td>random symbols</td><td>uniform over the ten instructions and a no-op <code>0</code></td></tr>
+<tr><td>LLaDA</td><td>LLaDA-8B, limited to the same eleven symbols, after a one-paragraph manual of the language (no example programs, nothing about copying)</td></tr>
 </table></div>
-<p>LLaDA reads the rest of the program and still breaks copiers more often than chance does. It mostly writes the no-op <code>0</code>, scattered among <code>{ + &gt;</code>, and almost never writes what a copy loop needs: <code>.</code> 0.1%, <code>,</code> 0.3%, <code>[</code> 2.5%, against 9% each from random symbols. Four of its fills from one event (<code>_</code> is a byte that does nothing):</p>
+<p>All conditions share the same pairings and background mutation. Each ran on 3 seeds in two phases:</p>
+<ul>
+<li><b>Phase A</b> starts from random bytes: 16,000 epochs, with an event every 256.</li>
+<li><b>Phase B</b> starts from a soup copiers had already taken over: 8,000 epochs, with an event every 64.</li>
+</ul>
+<p>Events are a small share of all mutation: about 0.25% of mutated bytes in phase A and 2% in phase B.</p>
+
+<h2>LLaDA's rewrites break more copiers</h2>
+<p>Blanking half of a copier's instructions breaks it almost whatever goes in the gaps. In phase B, pooled over seeds, here is how many of the copiers an event picked still copied after the refill:</p>
+<div class="tw"><table>
+<tr><th>condition</th><th>copiers picked</th><th>still copying</th><th>non-copiers turned into copiers</th></tr>
+<tr><td>random bytes</td><td class="n">10,000</td><td class="n">93 (0.9%)</td><td class="n">6</td></tr>
+<tr><td>random symbols</td><td class="n">9,286</td><td class="n">51 (0.5%)</td><td class="n">7</td></tr>
+<tr><td>LLaDA</td><td class="n">10,238</td><td class="n">6 (0.1%)</td><td class="n">0</td></tr>
+</table></div>
+<p>Random bytes do least harm because they mostly leave no-ops, which a copy loop can run past. LLaDA writes the no-op <code>0</code> 43% of the time. The rest goes mostly to <code>{</code> (15%), <code>+</code> (14%) and <code>&gt;</code> (10%). It almost never writes the copy instructions <code>.</code> (0.1%) and <code>,</code> (0.3%), or the loop opener <code>[</code> (2.5%), where random symbols write each about 9% of the time. Here are four tapes after one of LLaDA's refills (<code>_</code> is any other no-op byte). Before this event, 29 of its 32 tapes were copiers; after it, none were.</p>
 <span class="tape">,_______0[_[_______{____[]_[{__,__{__}_________}__]__,__}0_}{[{_
 ______{&lt;{-_&lt;}__,__]__+__0______0__{__+__}&lt;_[_____{_}&gt;___________
 ____&lt;_[_0{__{__{____________}__]__,__}0_0_____{____________}&gt;___
 ___0+____[_________{_____[_&lt;}__,__0_________{__{__}__+__}0_0&gt;&lt;+_</span>
-<p>In this event 29 of the 32 tapes had been copying themselves; after the fill, none did. Knowing the language from a manual is not the same as writing code that fits the program around it.</p>
 
-<figure><a href="soup/phase-b.png"><img src="soup/phase-b.png" alt="Phase B, four rows (none, random, alphabet, llada) by four columns (distinct tapes, high-order entropy, replicating share, effective replicator families) over 8,000 epochs, three seeds each. The llada row stays within the range of the other three." width="2210" height="1400"></a>
-<figcaption>Phase B (tap for full size): every arm starts from the same post-transition soup. Rows are arms, columns are measures, and lines are seeds 10–12. Copier families are clusters of copiers whose instruction sequences are close in edit distance. "Effective" weights them by size.</figcaption></figure>
-<p>Across the soup, the arms cannot be told apart. Over the last 4,000 epochs, LLaDA's soups held 1.0, 1.7 and 2.0 copier families on average; the nine control runs held 1.5 to 2.1. Copying rewrites far more bytes than any event, so the copiers decide the ecology. In 4 of 12 runs, diversity jumped late (one of them LLaDA, and one with no events at all). Each jump is a copier family collapsing, so it is turnover, not open-ended growth.</p>
+<h2>The soup ends up the same</h2>
+<figure><a href="soup/phase-b.png"><img src="soup/phase-b.png" alt="Phase B: four rows (none, random, alphabet, llada) by four columns (distinct tapes, high-order entropy, replicating share, effective replicator families) over 8,000 epochs, three seeds each. The llada row stays within the range of the others." width="2210" height="1400"></a>
+<figcaption>Phase B, seeds 10–12 (click for full size). Rows are conditions ("alphabet" is random symbols). Columns, left to right:
+<ul>
+<li>distinct tapes;</li>
+<li>high-order entropy, which is byte entropy minus compressed size, a measure of structure;</li>
+<li>the share of a 512-tape sample that copies itself;</li>
+<li>the effective number of copier families, where copiers are grouped by edit distance and weighted by size.</li>
+</ul></figcaption></figure>
+<p>Copying rewrites far more of the soup than events do, so the events leave little trace. Over the last 4,000 epochs the LLaDA soups averaged 1.0, 1.7 and 2.0 copier families, and the nine others averaged 1.5 to 2.1. In 4 of the 12 runs, distinct tapes rose late in the run as a copier family died out. One of those four was a LLaDA soup and one had no events.</p>
 
-<figure><a href="soup/phase-a.png"><img src="soup/phase-a.png" alt="Phase A, the same layout over 16,000 epochs from random bytes. The none arm transitions on seed 0 near epoch 3,700, random on seed 0 near 12,900; alphabet and llada never transition." width="2210" height="1400"></a>
-<figcaption>Phase A (tap for full size): origin from random bytes, with an event every 256 epochs. Lines are seeds 0–2.</figcaption></figure>
-<p>Phase A can't separate the arms: 3 seeds with a transition rate near 1 in 3. The no-event and random arms each transitioned once, the other two never. One surprise is worth a follow-up. Without events, seed 0 transitions at epoch 3,712. With events, the same seed, same pairings and same background mutation transitioned at 12,928 (random) or not at all (alphabet, LLaDA). Rewriting 32 tapes every 256 epochs was enough to move or erase the origin. With one seed it is unclear whether events suppress emergence or only send a chaotic trajectory elsewhere.</p>
+<h2>Origin: too few seeds to tell</h2>
+<figure><a href="soup/phase-a.png"><img src="soup/phase-a.png" alt="Phase A: the same layout over 16,000 epochs from random bytes. The none condition takes off on seed 0 near epoch 3,700, random bytes on seed 0 near 12,900; random symbols and llada never do." width="2210" height="1400"></a>
+<figcaption>Phase A, seeds 0–2 (click for full size).</figcaption></figure>
+<p>Copiers took over only on seed 0, at epoch 3,712 with no events and at 12,928 with random bytes. With random symbols or LLaDA they never took over. Three seeds cannot rank the conditions. Still, on that one seed, with the same pairings and background mutation, events every 256 epochs were enough to delay the takeover by more than 9,000 epochs or prevent it. A test of whether events suppress copiers in general would need many more seeds.</p>
 
-<h2>Predictions, scored</h2>
+<h2>Predictions</h2>
 <div class="tw"><table>
-<tr><th></th><th>prediction</th><th>outcome</th></tr>
-<tr><td>R1</td><td>Transitions in phase A are the same across arms, ±1</td><td><span class="v ok">held</span> 1, 1, 0, 0 (weak: 3 seeds)</td></tr>
-<tr><td>R2</td><td>LLaDA gets no head start over random symbols</td><td><span class="v ok">held</span> both censored on every seed (not really tested)</td></tr>
-<tr><td>R3</td><td>LLaDA's fills keep copiers copying more often than both controls</td><td><span class="v no">failed</span> 0.1% vs 0.5% and 0.9%</td></tr>
-<tr><td>R4</td><td>Random bytes ≥ random symbols on that measure</td><td><span class="v ok">held</span> a hole breaks a copier less often than a wrong instruction</td></tr>
-<tr><td>R5</td><td>LLaDA's family count is not above all nine controls</td><td><span class="v ok">held</span> on every seed</td></tr>
-<tr><td>R6</td><td>Diversity plateaus in every phase B run</td><td><span class="v no">failed</span> 4 of 12 jumped by more than 15%; each jump was a family collapsing</td></tr>
-<tr><td>R7</td><td>LLaDA's writes are skewed, and it rarely writes the no-op</td><td><span class="v ok">half</span> skewed yes; but <code>0</code> was 43% (already seen in a smoke test)</td></tr>
+<tr><th></th><th>prediction</th><th>result</th></tr>
+<tr><td>R1</td><td>Phase A: the number of seeds where copiers take over is within ±1 across conditions</td><td><span class="v ok">held</span> none 1, random bytes 1, random symbols 0, LLaDA 0</td></tr>
+<tr><td>R2</td><td>LLaDA's takeover comes no earlier than random symbols'</td><td><span class="v ok">held</span> neither took over, so untested</td></tr>
+<tr><td>R3</td><td>LLaDA keeps more copiers working than both random conditions</td><td><span class="v no">failed</span> 0.1% vs 0.5% and 0.9%</td></tr>
+<tr><td>R4</td><td>Random bytes keep at least as many as random symbols</td><td><span class="v ok">held</span> 0.9% vs 0.5%</td></tr>
+<tr><td>R5</td><td>LLaDA's family count is not above all nine other runs</td><td><span class="v ok">held</span> on every seed</td></tr>
+<tr><td>R6</td><td>In every phase B run, distinct tapes change by less than 15% between the last two quarters</td><td><span class="v no">failed</span> 4 of 12 changed more</td></tr>
+<tr><td>R7</td><td>LLaDA's commonest symbol is at least 25% of its writes, and <code>0</code> is under 9%</td><td><span class="v ok">half</span> commonest symbol 43%, but it is <code>0</code></td></tr>
 </table></div>
 
-<h2>What next</h2>
-<p>To be more than a blind mutation, the dreamer needs to know what the soup rewards. That could mean a manual with a worked copy loop in it, or fills scored by whether the tape still copies before they go into the soup. At that point it is no longer a mutation. It is a designer, and that is a different experiment.</p>
-<p class="sub">Code: <code>dream/soup/</code> (a C interpreter, the soup, the metrics, the LLaDA filler and the report); runs via <code>scripts/soup_arms.sh</code>. Full preregistration and outcomes: PREDICTIONS.md, "The soup".</p>
+<h2>Limits and next steps</h2>
+<p>This tests LLaDA as a rare mutation, at most 2% of mutated bytes, not a soup run by LLaDA. Its manual never mentioned copying. Two next steps:</p>
+<ul>
+<li>put a working copy loop in the prompt;</li>
+<li>keep only refills after which the tape still copies.</li>
+</ul>
+<p class="sub">Code: <code>dream/soup/</code>, run with <code>scripts/soup_arms.sh</code>. The full preregistration and outcomes are in PREDICTIONS.md under "The soup".</p>
 </main></body></html>
