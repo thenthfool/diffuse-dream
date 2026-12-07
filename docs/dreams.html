@@ -26,16 +26,36 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 button{font:600 .85rem var(--body);border:0;background:var(--fg);color:var(--bg);border-radius:6px;padding:.35rem .8rem;cursor:pointer;min-width:2.6rem}
 details{margin-top:.6rem;font-size:.85rem}details summary{color:var(--acc);cursor:pointer}details .txt{min-height:0;margin-top:.4rem}
 a{color:var(--acc)}
+.how p{margin:.4rem 0}.gfig{width:100%;height:auto;display:block;margin:.6rem 0;font-family:var(--body)}.gfig .m{font:10.5px var(--mono)}.gfig .s{font:13px var(--serif)}.gfig .b{font:600 13px var(--body)}.gfig .m.b{font:500 10.5px var(--mono);letter-spacing:.08em}
 </style></head><body><main>
 <p class="crumbs"><a href="./">← Diffuse Dream</a> · <a href="typical.html">Typical dreams</a> · <a href="dreamland.html">Dreamland</a></p>
 <h1>Latent dreams</h1>
 <p class="sub">LLaDA-8B-Base, a masked diffusion language model, dreaming by editing its own hidden states. Preliminary: one seed per demo, every run shown, failures included. Base often emits “Human:/Assistant:” scraps; it has seen chat data.</p>
 <div class="how">
-<b>How it works.</b> Start from a seed text. Each round: (1) read the model's hidden states at layer 12 (the latent, like StyleGAN's W+);
-(2) take a few gradient steps on an offset to that latent so that layer 24 moves toward a <i>guide</i> text's meaning
-(the direction from the seed to the guide), keeping the offset within 20% of each vector's size; (3) with the edit installed,
-re-mask the 30% of tokens the model is least sure of and let it fill them again. The highlighted words were rewritten that round.
-The control runs the same loop with no edit. Code: <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/latent.py">dream/latent.py</a>.
+<p><b>The guide.</b> Each demo has two texts. The <b>seed</b> is where the dream starts, such as a meeting memo. The <b>guide</b> is a short phrase for where it should drift, such as “a forest at night, owls, moss…”. The guide is never written into the passage. The model reads each text once, on its own, and the guide becomes a direction in its layer-24 hidden states: from the seed's average state toward the guide's. Subtracting the seed keeps only what the guide adds. The direction is set once and stays fixed.</p>
+<svg class="gfig" viewBox="0 0 880 236" role="img" aria-label="The guide is a direction: from the seed text's average layer-24 state to the guide text's. Each round edits layer 12 so layer 24 leans along it, then erases and refills the least sure 30%.">
+<defs><marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<text class="m b" x="0" y="14" fill="var(--acc)">SET ONCE: THE GUIDE DIRECTION</text>
+<rect x="0" y="26" width="178" height="54" rx="8" fill="var(--card)" stroke="var(--line)"/><text class="m" x="12" y="46" fill="var(--acc)">seed text</text><text class="s" x="12" y="66" fill="var(--fg)">“The meeting was scheduled…”</text>
+<rect x="0" y="118" width="178" height="54" rx="8" fill="var(--card)" stroke="var(--line)"/><text class="m" x="12" y="138" fill="var(--acc)">guide text</text><text class="s" x="12" y="158" fill="var(--fg)">“a forest at night, owls…”</text>
+<path d="M178 53 H284" stroke="var(--mute)" fill="none" marker-end="url(#ahg)"/><path d="M178 145 H284" stroke="var(--mute)" fill="none" marker-end="url(#ahg)"/>
+<text class="m" x="186" y="96" fill="var(--mute)">read alone,</text><text class="m" x="186" y="110" fill="var(--mute)">layer-24 mean</text>
+<rect x="290" y="26" width="130" height="146" rx="8" fill="var(--card)" stroke="var(--line)"/>
+<circle cx="314" cy="140" r="5" fill="var(--mute)"/><text class="m" x="324" y="154" fill="var(--mute)">seed</text>
+<circle cx="398" cy="54" r="5" fill="var(--acc)"/><text class="m" x="350" y="48" fill="var(--mute)">guide</text>
+<path d="M318 136 L391 61" stroke="var(--acc)" stroke-width="2.4" fill="none" marker-end="url(#ahg)"/><text class="b" x="362" y="108" fill="var(--acc)">g</text>
+<text class="s" x="0" y="198" fill="var(--fg)">g = normalize( mean h²⁴(guide) − mean h²⁴(seed) )</text>
+<text class="m" x="0" y="216" fill="var(--mute)">what the guide adds to the seed: more forest, less meeting</text>
+<line x1="430" y1="10" x2="430" y2="226" stroke="var(--line)"/>
+<text class="m b" x="452" y="14" fill="var(--acc)">EACH ROUND, WITH g FIXED</text>
+<rect x="452" y="72" width="96" height="62" rx="8" fill="var(--card)" stroke="var(--line)"/><text class="m" x="462" y="96" fill="var(--fg)">the passage</text><text class="m" x="462" y="114" fill="var(--mute)">96 tokens</text>
+<path d="M548 103 H572" stroke="var(--mute)" fill="none" marker-end="url(#ahg)"/>
+<rect x="576" y="40" width="140" height="124" rx="8" fill="var(--card)" stroke="var(--acc)"/><text class="b" x="588" y="62" fill="var(--fg)">① edit</text><text class="m" x="588" y="82" fill="var(--mute)">add an offset δ to</text><text class="m" x="588" y="96" fill="var(--mute)">layer 12; take 4</text><text class="m" x="588" y="110" fill="var(--mute)">gradient steps so</text><text class="m" x="588" y="124" fill="var(--mute)">layer 24 leans</text><text class="m" x="588" y="138" fill="var(--mute)">along g</text><text class="m" x="588" y="152" fill="var(--mute)">‖δᵢ‖ ≤ 0.2‖hᵢ‖</text>
+<path d="M716 103 H736" stroke="var(--mute)" fill="none" marker-end="url(#ahg)"/>
+<rect x="740" y="40" width="140" height="124" rx="8" fill="var(--card)" stroke="#d97706"/><text class="b" x="752" y="62" fill="var(--fg)">② forget, refill</text><text class="m" x="752" y="82" fill="var(--mute)">erase the 30% of</text><text class="m" x="752" y="96" fill="var(--mute)">tokens it is least</text><text class="m" x="752" y="110" fill="var(--mute)">sure of; refill</text><text class="m" x="752" y="124" fill="var(--mute)">them, the edit</text><text class="m" x="752" y="138" fill="var(--mute)">still installed</text>
+<path d="M810 164 C810 206 500 206 500 138" stroke="var(--mute)" fill="none" marker-end="url(#ahg)"/><text class="m" x="612" y="202" fill="var(--mute)">next round: the edit is recomputed</text>
+</svg>
+<p><b>Each round.</b> ① <b>Edit:</b> add a small offset to the passage's layer-12 states (the latent, like StyleGAN's W+) and take four gradient steps on it so that the layer-24 states lean further along the guide direction, keeping each offset within 20% of its state's size. ② <b>Forget and refill:</b> with the edit installed, erase the 30% of tokens the model is least sure of and let it fill them again. Highlighted words changed that round. <b>Control:</b> the same loop with no edit. Code: <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/latent.py">dream/latent.py</a>.</p>
 </div>
 <div id="demos"></div>
 </main><script>

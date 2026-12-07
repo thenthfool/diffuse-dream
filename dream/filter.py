@@ -183,7 +183,7 @@ def main(argv=None) -> int:
         for scn in a.scenarios.split(","):
             for arm in a.arms.split(","):
                 log = out / f"{scn}-{arm}-s{seed}.jsonl"
-                if log.exists() and any('"final"' in l for l in log.read_text().splitlines()):
+                if log.exists() and any(l.startswith('{"final": true') for l in log.read_text().splitlines()):
                     continue
                 sc = SCENARIOS[scn]
                 mx.random.seed(seed)
