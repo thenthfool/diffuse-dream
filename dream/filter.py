@@ -15,8 +15,10 @@ tokens (ρ = 0.5) and refills them in place: the length is kept and the context 
   refill   F with no guidance: controls for "LLaDA rewrote it" (style, fluency) apart from any calming
   calm     F with grid 14's calm-minus-grasping pull (goals/plainly.json, layer 24, top-64 embed, λ 2),
            measured over the message only
-  dreamer        Bram is not Llama at all: LLaDA writes his whole message by Fill (48-token slot after "Bram:",
-                 end-of-text allowed), told in its header that Bram is stressed and blunt; no pull
+  dreamer        Bram is not Llama at all: LLaDA writes his whole message by Fill (a 48-token slot, end-of-text
+                 allowed); no pull. Since 2026-12-07 it gets the actors' own instruction through LLaDA's chat template
+                 (--dreamer-prompt chat). filter-1 used a plain-text header instead, and its Bram came out short and
+                 agreeable ("Alright, let's go!"). Adding four blunt example lines (voice) made him copy them word for word.
   dreamer-calm   the same with the calm knob turned: the pull at λ 2 while LLaDA writes. Any scoring function
                  with a gradient (here: closeness to a direction in LLaDA's own layer 24) can sit on this knob
 
@@ -103,7 +105,7 @@ def main(argv=None) -> int:
     ap.add_argument("--lam", type=float, default=2.0)
     ap.add_argument("--max-tokens", type=int, default=160)
     ap.add_argument("--temperature", type=float, default=0.8)
-    ap.add_argument("--dreamer-prompt", default="voice", choices=("header", "chat", "voice"),
+    ap.add_argument("--dreamer-prompt", default="chat", choices=("header", "chat", "voice"),
                     help="header = filter-1's plain-text header; chat = the actors' instruction via LLaDA's chat template; "
                          "voice = chat plus four blunt lines from other days")
     ap.add_argument("--runs-dir", default="runs")
