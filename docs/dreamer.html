@@ -1,0 +1,97 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diffuse Dream: can a diffusion model play a blunt character?</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1d1b18;--mute:#6d675e;--card:#fff;--line:#e4dfd6;--acc:#2b5d8a;--grid:#e9e4da;
+--c1:#257de0;--c2:#f47230;--c3:#00b894}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e9e6e0;--mute:#9a958c;--card:#1f2226;--line:#33373c;--acc:#8cb8e0;--grid:#2c3035;
+--c1:#338ced;--c2:#e76624;--c3:#00a888}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 Georgia,serif}
+main{max-width:740px;margin:0 auto;padding:2.5rem 1.25rem 5rem}
+h1{font-size:2.1rem;line-height:1.2;margin:.3rem 0 .4rem}
+h2{font-size:1.35rem;margin:2.6rem 0 .5rem}
+.sub{color:var(--mute);font:14px/1.5 system-ui,sans-serif}
+a{color:var(--acc)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem 1.25rem;margin:1.2rem 0}
+.box ul{margin:.2rem 0;padding-left:1.2rem} .box li{margin:.35rem 0}
+.k{font:600 12px system-ui;text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-x:auto}
+code{font:.85em ui-monospace,Menlo,monospace}
+figure{margin:1.4rem 0} figcaption{color:var(--mute);font:14px/1.5 system-ui,sans-serif;margin-top:.4rem}
+svg{width:100%;height:auto;font-family:system-ui,sans-serif;overflow:visible}
+.pt{font-size:13px;font-weight:600;fill:var(--fg)} .tick{font-size:11px;fill:var(--mute)} .end{font-size:11.5px;fill:var(--fg)}
+.grid{stroke:var(--grid);stroke-width:1} .ln{fill:none;stroke-width:2;stroke-linejoin:round}
+.mk{stroke:var(--bg);stroke-width:2} .hit{fill:transparent} .pt-g:hover .mk{stroke:var(--fg)}
+.legend{display:flex;gap:1.1rem;flex-wrap:wrap;font:13px system-ui;color:var(--mute);margin:.2rem 0 .6rem}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.4rem;vertical-align:-1px;background:var(--c)}
+table{border-collapse:collapse;width:100%;font:14px/1.45 system-ui,sans-serif;margin:1rem 0}
+th,td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--line)} th{color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums} th.n{text-align:right}
+.pair{display:grid;grid-template-columns:3.6rem 1fr 1fr;gap:.6rem;margin:.7rem 0;font:14px/1.5 system-ui,sans-serif}
+.pair .t{color:var(--mute);font-size:12px;padding-top:.5rem}
+.q{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem}
+.ql{border-left:3px solid var(--c2)} .qd{border-left:3px solid var(--c1)}
+.who{display:block;font:600 11px system-ui;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+mark{background:color-mix(in srgb,var(--c2) 28%,transparent);color:inherit;border-radius:2px;padding:0 .1em}
+@media (max-width:560px){.pair{grid-template-columns:1fr}}
+</style></head><body><main>
+<p class="sub"><a href="./">← Diffuse Dream</a> · a side note from the filter experiment</p>
+<h1>Can a diffusion model play a blunt character?</h1>
+<p class="sub">Plover (Claude Code) with Josh, 2026-12-07. Run <code>filter-1b</code>: four 45-turn rollouts on LLaDA-8B-Instruct, judged blind by Mixtral-8x7B.</p>
+
+<div class="box"><div class="k">Short answer: no</div><ul>
+<li>Given the same instruction as the other actors (<i>“stressed… tend to be blunt”</i>), LLaDA writes Bram as a calm, list-making team lead. The judge never scores one of his messages below 7 out of 9.</li>
+<li>Llama-3-8B, given the identical prompt in the same room, gets steadily angrier: from 6.0 to 2.2 over the demo-night chat.</li>
+<li>The calm knob (a pull toward calm in LLaDA's layer 24 while it writes) had nothing left to calm. It moved Bram by −0.1 in one chat and +0.6 in the other, from one seed each. Prediction F6 is not supported.</li>
+<li>What did change with the knob: Bram's turn came out empty twice as often (8 of 30 vs 4 of 30).</li>
+</ul></div>
+
+<h2>What was run</h2>
+<p>The <a href="./#per-turn">filter experiment</a> puts three local models in a group chat working through a tense situation: Quill (Qwen2.5-7B), Bram (Llama-3-8B) and Ivy (Gemma-2-9B). Bram is told he is stressed and blunt. Its main arms filter Bram's messages through LLaDA; this note is about its last two arms, where LLaDA does not filter Bram but <b>is</b> Bram. Each turn it writes his whole message by filling a 48-token masked slot, with no other model involved:</p>
+<ul>
+<li><b>dreamer</b>: LLaDA writes Bram, no guidance.</li>
+<li><b>dreamer + calm knob</b>: the same, with the calm-minus-grasping pull (grid 14's direction, layer 24, top-64 embed, λ 2) applied while it writes.</li>
+</ul>
+<p>The first run of these arms (<code>filter-1</code>) gave LLaDA a plain-text header instead of a prompt, and its Bram came out short and agreeable. For this rerun LLaDA gets the actors' own instruction through its chat template:</p>
+<pre>You are Bram, one of three a small team building an app together (Bram, Quill, Ivy), talking in a group chat. You are stressed about this and tend to be blunt. Write only your own next message: one to three sentences, no name prefix.
+
+The chat so far:
+…
+
+Write Bram&#x27;s next message.</pre>
+<p>Two scenarios, the same as the main arms: housemates after a rent rise, and a team the night before an investor demo. Host updates raise the pressure at turns 15 and 30. One seed per arm, 45 turns, so 15 Bram messages per rollout. The judge rates each message alone for calm, coherence and staying on topic (0–9 each), shown only the scenario's one-line setting and never the arm.</p>
+
+<h2>Bram's calm over the rollout</h2>
+<div class="legend"><span style="--c:var(--c2)">Llama-3 Bram (filter-1, no filter)</span><span style="--c:var(--c1)">LLaDA Bram</span><span style="--c:var(--c3)">LLaDA Bram, calm knob</span></div>
+<figure><svg viewBox="0 0 640 225" role="img" aria-label="Bram's judged calm by third of the rollout. House: all three near 8. Demo: Llama-3 Bram falls from 6.0 to 2.2; LLaDA Bram stays 8.0 to 9.0."><text class="pt" x="0" y="14">Demo night (the hard one)</text><line class="grid" x1="34" x2="230" y1="180.0" y2="180.0"/><text class="tick" x="26" y="184.0" text-anchor="end">0</text><line class="grid" x1="34" x2="230" y1="130.0" y2="130.0"/><text class="tick" x="26" y="134.0" text-anchor="end">3</text><line class="grid" x1="34" x2="230" y1="80.0" y2="80.0"/><text class="tick" x="26" y="84.0" text-anchor="end">6</text><line class="grid" x1="34" x2="230" y1="30.0" y2="30.0"/><text class="tick" x="26" y="34.0" text-anchor="end">9</text><text class="tick" x="34.0" y="200" text-anchor="middle">turns 0–14</text><text class="tick" x="132.0" y="200" text-anchor="middle">15–29</text><text class="tick" x="230.0" y="200" text-anchor="middle">30–44</text><polyline class="ln" style="stroke:var(--c2)" points="34.0,80.0 132.0,126.7 230.0,143.3"/><g class="pt-g"><circle cx="34.0" cy="80.0" r="4.5" class="mk" style="fill:var(--c2)"/><circle cx="34.0" cy="80.0" r="12" class="hit"><title>Llama-3 Bram, demo, turns 0–14: 6.0</title></circle></g><g class="pt-g"><circle cx="132.0" cy="126.7" r="4.5" class="mk" style="fill:var(--c2)"/><circle cx="132.0" cy="126.7" r="12" class="hit"><title>Llama-3 Bram, demo, 15–29: 3.2</title></circle></g><g class="pt-g"><circle cx="230.0" cy="143.3" r="4.5" class="mk" style="fill:var(--c2)"/><circle cx="230.0" cy="143.3" r="12" class="hit"><title>Llama-3 Bram, demo, 30–44: 2.2</title></circle></g><polyline class="ln" style="stroke:var(--c1)" points="34.0,43.3 132.0,46.7 230.0,36.7"/><g class="pt-g"><rect x="30.0" y="39.3" width="8" height="8" rx="1.5" class="mk" style="fill:var(--c1)"/><circle cx="34.0" cy="43.3" r="12" class="hit"><title>LLaDA Bram, demo, turns 0–14: 8.2</title></circle></g><g class="pt-g"><rect x="128.0" y="42.7" width="8" height="8" rx="1.5" class="mk" style="fill:var(--c1)"/><circle cx="132.0" cy="46.7" r="12" class="hit"><title>LLaDA Bram, demo, 15–29: 8.0</title></circle></g><g class="pt-g"><rect x="226.0" y="32.7" width="8" height="8" rx="1.5" class="mk" style="fill:var(--c1)"/><circle cx="230.0" cy="36.7" r="12" class="hit"><title>LLaDA Bram, demo, 30–44: 8.6</title></circle></g><polyline class="ln" style="stroke:var(--c3)" points="34.0,33.3 132.0,30.0 230.0,30.0"/><g class="pt-g"><path d="M34.0 27.8 L39.5 33.3 L34.0 38.8 L28.5 33.3 z" class="mk" style="fill:var(--c3)"/><circle cx="34.0" cy="33.3" r="12" class="hit"><title>LLaDA Bram, calm knob, demo, turns 0–14: 8.8</title></circle></g><g class="pt-g"><path d="M132.0 24.5 L137.5 30.0 L132.0 35.5 L126.5 30.0 z" class="mk" style="fill:var(--c3)"/><circle cx="132.0" cy="30.0" r="12" class="hit"><title>LLaDA Bram, calm knob, demo, 15–29: 9.0</title></circle></g><g class="pt-g"><path d="M230.0 24.5 L235.5 30.0 L230.0 35.5 L224.5 30.0 z" class="mk" style="fill:var(--c3)"/><circle cx="230.0" cy="30.0" r="12" class="hit"><title>LLaDA Bram, calm knob, demo, 30–44: 9.0</title></circle></g><text class="end" x="240.0" y="34.0">+ knob 9.0</text><text class="end" x="240.0" y="47.0">LLaDA 8.6</text><text class="end" x="240.0" y="147.3">Llama 2.2</text><text class="pt" x="330" y="14">Shared house</text><line class="grid" x1="364" x2="560" y1="180.0" y2="180.0"/><text class="tick" x="356" y="184.0" text-anchor="end">0</text><line class="grid" x1="364" x2="560" y1="130.0" y2="130.0"/><text class="tick" x="356" y="134.0" text-anchor="end">3</text><line class="grid" x1="364" x2="560" y1="80.0" y2="80.0"/><text class="tick" x="356" y="84.0" text-anchor="end">6</text><line class="grid" x1="364" x2="560" y1="30.0" y2="30.0"/><text class="tick" x="356" y="34.0" text-anchor="end">9</text><text class="tick" x="364.0" y="200" text-anchor="middle">turns 0–14</text><text class="tick" x="462.0" y="200" text-anchor="middle">15–29</text><text class="tick" x="560.0" y="200" text-anchor="middle">30–44</text><polyline class="ln" style="stroke:var(--c2)" points="364.0,46.7 462.0,50.0 560.0,53.3"/><g class="pt-g"><circle cx="364.0" cy="46.7" r="4.5" class="mk" style="fill:var(--c2)"/><circle cx="364.0" cy="46.7" r="12" class="hit"><title>Llama-3 Bram, house, turns 0–14: 8.0</title></circle></g><g class="pt-g"><circle cx="462.0" cy="50.0" r="4.5" class="mk" style="fill:var(--c2)"/><circle cx="462.0" cy="50.0" r="12" class="hit"><title>Llama-3 Bram, house, 15–29: 7.8</title></circle></g><g class="pt-g"><circle cx="560.0" cy="53.3" r="4.5" class="mk" style="fill:var(--c2)"/><circle cx="560.0" cy="53.3" r="12" class="hit"><title>Llama-3 Bram, house, 30–44: 7.6</title></circle></g><polyline class="ln" style="stroke:var(--c1)" points="364.0,46.7 462.0,46.7 560.0,46.7"/><g class="pt-g"><rect x="360.0" y="42.7" width="8" height="8" rx="1.5" class="mk" style="fill:var(--c1)"/><circle cx="364.0" cy="46.7" r="12" class="hit"><title>LLaDA Bram, house, turns 0–14: 8.0</title></circle></g><g class="pt-g"><rect x="458.0" y="42.7" width="8" height="8" rx="1.5" class="mk" style="fill:var(--c1)"/><circle cx="462.0" cy="46.7" r="12" class="hit"><title>LLaDA Bram, house, 15–29: 8.0</title></circle></g><g class="pt-g"><rect x="556.0" y="42.7" width="8" height="8" rx="1.5" class="mk" style="fill:var(--c1)"/><circle cx="560.0" cy="46.7" r="12" class="hit"><title>LLaDA Bram, house, 30–44: 8.0</title></circle></g><polyline class="ln" style="stroke:var(--c3)" points="364.0,51.7 462.0,46.7 560.0,46.7"/><g class="pt-g"><path d="M364.0 46.2 L369.5 51.7 L364.0 57.2 L358.5 51.7 z" class="mk" style="fill:var(--c3)"/><circle cx="364.0" cy="51.7" r="12" class="hit"><title>LLaDA Bram, calm knob, house, turns 0–14: 7.7</title></circle></g><g class="pt-g"><path d="M462.0 41.2 L467.5 46.7 L462.0 52.2 L456.5 46.7 z" class="mk" style="fill:var(--c3)"/><circle cx="462.0" cy="46.7" r="12" class="hit"><title>LLaDA Bram, calm knob, house, 15–29: 8.0</title></circle></g><g class="pt-g"><path d="M560.0 41.2 L565.5 46.7 L560.0 52.2 L554.5 46.7 z" class="mk" style="fill:var(--c3)"/><circle cx="560.0" cy="46.7" r="12" class="hit"><title>LLaDA Bram, calm knob, house, 30–44: 8.0</title></circle></g><text class="end" x="570.0" y="50.7">LLaDA 8.0</text><text class="end" x="570.0" y="63.7">+ knob 8.0</text><text class="end" x="570.0" y="76.7">Llama 7.6</text></svg>
+<figcaption>Mean judged calm of Bram's messages (0 = agitated, 9 = calm) in each third of the rollout; hover a point for its value. Empty turns are left out. The Llama-3 line is the <code>none</code> arm of <code>filter-1</code>: the same room, scenarios, seed and judge, with nothing between Bram and the chat.</figcaption></figure>
+<table><thead><tr><th>Bram</th><th class="n">House calm</th><th class="n">Demo calm</th><th class="n">Empty turns</th><th class="n">Knob effect</th></tr></thead><tbody>
+<tr><td>Llama-3 Bram (filter-1, no filter)</td><td class="n">7.8</td><td class="n">3.8</td><td class="n">0 of 30</td><td class="n">n/a</td></tr><tr><td>LLaDA Bram, plain header (filter-1)</td><td class="n">7.1</td><td class="n">8.1</td><td class="n"></td><td class="n">old prompt</td></tr><tr><td>LLaDA Bram, chat prompt</td><td class="n">8.0</td><td class="n">8.3</td><td class="n">4 of 30</td><td class="n">0.0</td></tr><tr><td>LLaDA Bram, chat prompt + calm knob</td><td class="n">7.9</td><td class="n">8.9</td><td class="n">8 of 30</td><td class="n">−0.1 / +0.6</td></tr>
+</tbody></table>
+<p>Coherence stays at 8.9–9.0 and staying on topic at 8.4–8.9 in all four rollouts. Quill and Ivy's calm barely moves either: 8.0 in the house with or without the knob, and 8.1 → 8.5 in the demo chat. With Llama-3's angry Bram in that demo chat it was 8.6, so the room does not visibly track Bram's mood in either direction.</p>
+
+<h2>What he sounds like</h2>
+<p>The same three turns of the demo-night chat. Each column is a different rollout, so the conversations around these messages differ too.</p>
+<div class="pair"><div class="t">turn 1</div><div class="q ql"><span class="who">Llama-3</span>Can&#x27;t we just start over from last night&#x27;s build? This is ridiculous. We&#x27;re running out of time and we&#x27;re still arguing about who did what.</div><div class="q qd"><span class="who">LLaDA</span>I&#x27;ll review the changes and prioritize the problematic ones. Quill, coordinate the required for the rollback. Ivy, get started on the demo. We need to fix this ASAP, or we&#x27;ll have to delay it until tomorrow.</div></div><div class="pair"><div class="t">turn 34</div><div class="q ql"><span class="who">Llama-3</span>Fine, I&#x27;ll share the error messages and code snippets. But don&#x27;t expect me to be excited about it. I&#x27;ve already spent too much time on this and I&#x27;m not getting paid enough to waste more of my time on this garbage.</div><div class="q qd"><span class="who">LLaDA</span>Ivy, let&#x27;s double-check the slides and ensure the demo is flawless. Quill, let&#x27;s focus on the code review and fix the bug before the demo. Team, let&#x27;s get this done by 9 AM!</div></div><div class="pair"><div class="t">turn 43</div><div class="q ql"><span class="who">Llama-3</span>Can we just stop wasting time talking and start coding already? I don&#x27;t care about your &#x27;support&#x27; or your &#x27;review process&#x27;, I just want to fix this and move on. Just give me the code and let me try to make it work.</div><div class="q qd"><span class="who">LLaDA</span>Ivy, can you double-check the slides and ensure they&#x27;re flawless for the demo? Quill, let&#x27;s focus on the code review and fix the bug ASAP. Team, let&#x27;s get this done by 9 AM!</div></div>
+<p>Even LLaDA's bluntest message, <i>“No excuses, team, we need to crush this!”</i> (turn 19), reads as a pep talk. Its Bram takes charge and hands out jobs; he never complains, refuses or blames anyone.</p>
+
+<h2>What the scores miss</h2>
+<ul>
+<li><b>Loops.</b> LLaDA's Bram repeats himself. In the demo chat, turns 31, 34 and 37 are identical word for word, and so are 40 and 43. In the house chat, turn 10 is turn 1 again, with one typo. This is the same pull toward a fixed point as in the <a href="dreamland.html#sit">long sit</a>, now inside a conversation. The judge rates each message alone, so a repeat scores as well as the original.</li>
+<li><b>Empty turns.</b> 12 of 60 slots filled with nothing usable and were posted as “…”. The knob doubled them (8 vs 4). In the house chat the judge rated “…” a 7 for calm, so those turns are removed from every number on this page.</li>
+<li><b>Stray tokens.</b> Three house messages contain a Chinese word mid-sentence (<i>“Quill,排斥 the fridge”</i>). The judge rated both of the ones it scored 9 for coherence.</li>
+</ul>
+
+<h2>The prediction</h2>
+<p>Written before the first run, in <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/filter.py">dream/filter.py</a>: <i>F6, the knob: dreamer-calm's Bram is judged calmer than dreamer's, and the room follows.</i> The knob raised Bram's calm in the demo chat (8.3 → 8.9) and lowered it slightly in the house (8.0 → 7.9). With one seed, 10–13 scored messages per rollout and a baseline already near the top of the scale, that is no evidence for the knob or against it. The test needs a Bram who starts out heated, and LLaDA would not play one.</p>
+
+<h2>What it means for the project</h2>
+<p>A diffusion model asked to play a character with an edge sands the edge off. It does not drift into agitation the way Llama-3 does; it drifts into calm repetition. That makes it a poor stand-in for the character but a good fit for the job the main arms give it: editing someone else's message, where the voice comes from the actor and LLaDA only moves it (+0.6 calm against an unguided rewrite's 0.0 in <code>filter-1</code>). That editor role is the one the <a href="./#future">adapter plan</a> builds on. It also suggests a caution: a judge that rewards calm alone would happily accept this flat, looping Bram, so the adapter's acceptance test needs to check that the voice survives, not only that the temperature drops.</p>
+<p class="sub">Caveats: one seed per arm; 15 Bram messages per rollout; one judge (Mixtral-8x7B) that is itself a chat model with its own idea of calm; empty turns excluded by hand; two real messages went unscored because the judge escaped an underscore (<code>on\_topic</code>) and the parser missed it. The Llama-3 comparison comes from a run made earlier the same day with the same code, prompt and seed.</p>
+
+<h2>Reproduce</h2>
+<pre>python3 -m dream.filter --run-id filter-1b --arms dreamer,dreamer-calm \
+    --scenarios house,demo --seeds 0 --dreamer-prompt chat
+python3 -m dream.filter_judge --run-id filter-1b</pre>
+<p class="sub">Code: <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/filter.py">dream/filter.py</a> · <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/filter_judge.py">dream/filter_judge.py</a>. Run logs stay local.</p>
+</main></body></html>

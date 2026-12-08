@@ -202,7 +202,6 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .quick a{font:500 .82rem var(--body);text-decoration:none;color:var(--fg);border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px}
 .quick a:hover{border-color:var(--accent);color:var(--accent)}
-.hero .contrib{font-size:.9rem;color:var(--muted);max-width:76ch;border-left:3px solid var(--line);padding-left:12px;margin:10px 0 4px}
 .krs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:10px}
 .kr{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:16px 18px;box-shadow:0 8px 24px -18px rgb(0 0 0/.3)}
 .kr.s2{--c:var(--s2)}.kr.s4{--c:var(--s4)}
@@ -260,8 +259,8 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
   <p class="subtitle">Measuring and steering behavior drift in long model rollouts</p>
   <nav class="quick" aria-label="Jump to"><a href="#results">Key results</a><a href="#argument">The argument</a><a href="#design">Methods and logs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
   <p class="byline">By <a href="https://foolzone.com/play/">Josh Vekhter</a>, with <a href="#team">AI collaborators</a> (Plover, Furrow, Sunburst, Dunlin &amp; Turnstone) · started 29 November 2026 · updated <time datetime="2026-12-07">7 December 2026</time></p>
-  <p class="lead">Models are increasingly deployed with fixed weights, where they run far outside the distribution they were trained on. This page studies how diffusion language models, which can erase any part of their text and fill it back in, might help with the problems that arise. It follows two threads: how stable a diffusion model's writing stays under repeated corruption, a model of dreaming; and how a diffusion model can supply the training signal for LoRA adapters, which could sharply cut the samples that post-training needs and make persona space cheap to explore.</p>
-  <p class="vision"><b>The aim:</b> use what diffusion models reveal about long rollouts to build LLM judges that cut the samples needed to post-train LoRA adapters. <a href="#origin">How I got here →</a></p>
+  <p class="lead">Models are increasingly deployed with fixed weights, running far outside the distribution they were trained on. This page studies how diffusion language models—which can erase any part of their text and fill it back in—can help. It follows two threads: how stable a diffusion model's writing stays under repeated corruption (a model of dreaming), and how its in-place edits can supply the training signal for LoRA adapters, making persona space cheap to explore.</p>
+  <p class="vision"><b>The aim:</b> turn what diffusion models reveal about long rollouts into LLM judges that cut the samples needed to post-train LoRA adapters. <a href="#origin">How I got here →</a></p>
   
 
 </header>
@@ -280,8 +279,8 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
 
 <section class="prose" id="origin">
   <h2>How I got here</h2>
-  <ol class="tl"><li class=""><span class="when">End of my PhD</span><span class="tt">Guiding open-ended exploration</span><span class="tx">When Sakana AI launched <a href="https://sakana.ai/ai-scientist/">The AI Scientist</a>, I began thinking about guiding unstructured exploration in LLMs for automated research, in the line of <a href="https://people.idsia.ch/~juergen/artificial-curiosity-since-1990.html">artificial curiosity</a> and <a href="https://arxiv.org/abs/2507.00310">Bayesian surprise</a>.</span></li><li class=""><span class="when">Summer 2025</span><span class="tt">A first long rollout</span><span class="tx">I drafted <a href="https://repositories.lib.utexas.edu/items/06db5b27-cd77-450b-b305-736ebacfbf95">my PhD thesis</a> with Gemini 2.5 Pro as a ghost-writer, then revised it by hand: a long document grown out of a model's own output, and my first experiment with long rollouts.</span></li><li class=""><span class="when">Six months ago</span><span class="tt">Long rollouts, fixed weights</span><span class="tx">Open-weights models were becoming capable enough to run on very long rollouts, likely with their weights frozen. I started looking for interventions.</span></li><li class=""><span class="when">The commons game</span><span class="tt">Diffusion for sample efficiency</span><span class="tx">I built <a href="https://foolzone.com/multiagent/commons-game/study.html">a harness</a> to evaluate and post-train models on a shared-resource game, and saw how much diffusion language models could do for the sample efficiency of post-training.</span></li><li class="now"><span class="when">This page</span><span class="tt">Fixed points, then guidance</span><span class="tx">Long diffusion rollouts, like the neural cellular automata I trained before, are fixed-time neural ODEs. The long sit looks for their fixed points; the other experiments try to guide them.</span></li><li class="now"><span class="when">The target</span><span class="tt">Judges that cut the samples</span><span class="tx">Bring these insights into the LLM-as-a-judge frame, to reduce how many samples it takes to post-train a LoRA adapter.</span></li></ol>
-  <p class="note">Credit for the building, running and writing-up goes to the AI collaborators named in <a href="#team">Who made this</a>; the questions and the direction are mine.</p>
+  <ol class="tl"><li class=""><span class="when">End of my PhD</span><span class="tt">Guiding open-ended exploration</span><span class="tx">When Sakana AI launched <a href="https://sakana.ai/ai-scientist/">The AI Scientist</a>, I began thinking about guiding unstructured exploration in LLMs for automated research, in the line of <a href="https://people.idsia.ch/~juergen/artificial-curiosity-since-1990.html">artificial curiosity</a> and <a href="https://arxiv.org/abs/2507.00310">Bayesian surprise</a>.</span></li><li class=""><span class="when">Summer 2025</span><span class="tt">A first long rollout</span><span class="tx">I drafted <a href="https://repositories.lib.utexas.edu/items/06db5b27-cd77-450b-b305-736ebacfbf95">my PhD thesis</a> with Gemini 2.5 Pro as a ghostwriter, then revised it by hand: a long document grown out of a model's own output, and my first experiment with long rollouts.</span></li><li class=""><span class="when">Mid-2026</span><span class="tt">Long rollouts, fixed weights</span><span class="tx">Open-weights models were becoming capable enough to run on very long rollouts, likely with their weights frozen. I started looking for interventions.</span></li><li class=""><span class="when">The commons game</span><span class="tt">Diffusion for sample efficiency</span><span class="tx">I built <a href="https://foolzone.com/multiagent/commons-game/study.html">a harness</a> to evaluate and post-train models on a shared-resource game, and saw how much diffusion language models could do for the sample efficiency of post-training.</span></li><li class="now"><span class="when">This page</span><span class="tt">Fixed points, then guidance</span><span class="tx">Long diffusion rollouts, like the neural cellular automata I trained before, are fixed-time neural ODEs. The long sit looks for their fixed points; the other experiments try to guide them.</span></li><li class="now"><span class="when">The target</span><span class="tt">Judges that cut the samples</span><span class="tx">Bring these insights into the LLM-as-a-judge frame, to reduce how many samples it takes to post-train a LoRA adapter.</span></li></ol>
+  <p class="note">Credit for the building, running, and writing up goes to the AI collaborators named in <a href="#team">Who made this</a>; the questions and the direction are mine.</p>
 </section>
 
 <section class="prose" id="argument">
@@ -318,6 +317,7 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
     <a class="card" href="dreams.html"><span class="k">Steering</span><span class="t">Latent dreams</span><span class="d">The model nudges its own internal state toward a guide passage, round by round, turning a meeting into a forest or a kitchen into an ocean.</span></a>
     <a class="card" href="typical.html"><span class="k">Survey</span><span class="t">Typical dreams</span><span class="d">Six familiar dream themes—falling, being chased, losing teeth—grown from six everyday starting sentences.</span></a>
     <a class="card" href="#future"><span class="k">Next step · planned</span><span class="t">Train out the filter</span><span class="d">Use the diffusion model as a frozen editor on another model's messages, and train on accepted edits until the editor has nothing left to change.</span></a>
+    <a class="card" href="dreamer.html"><span class="k">Side note · run</span><span class="t">The dreamer as Bram</span><span class="d">Asked to play stressed, blunt Bram, LLaDA writes a calm team lead who repeats himself. Llama-3, given the same prompt, gets angrier every third of the chat.</span></a>
     <a class="card" href="carts-2/"><span class="k">Side room · playable</span><span class="t">Dreamed carts</span><span class="d">The same erase-and-refill loop applied to code: 12 generations of tiny playable games, 117 of 144 children working, 13 of 15 species alive.</span></a>
     <a class="card" href="soup.html"><span class="k">Side room · artificial life</span><span class="t">The soup</span><span class="d">A primordial soup of self-copying programs, testing whether erase-and-refill beats random byte flips.</span></a>
   </div>
@@ -326,29 +326,30 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
     <div><h3>The idea</h3><ol>
       <li><a href="#stage"><span class="n">1</span>Setting the stage</a></li>
       <li><a href="#results"><span class="n">2</span>Key results</a></li>
-      <li><a href="#argument"><span class="n">3</span>The argument</a></li>
-      <li><a href="#motivation"><span class="n">4</span>Background: long rollouts and their fixed points</a></li>
-      <li><a href="#diffusion"><span class="n">5</span>Why a diffusion model</a></li>
-      <li><a href="#design"><span class="n">6</span>Experimental design</a></li>
-      <li><a href="#why"><span class="n">7</span>All results so far</a></li>
-      <li><a href="#math"><span class="n">8</span>The math, experiment by experiment</a></li>
-      <li><a href="#future"><span class="n">9</span>Future work: train until the filter is a no-op</a></li>
-      <li><a href="#refs"><span class="n">10</span>References</a></li>
-      <li><a href="#team"><span class="n">11</span>Who made this</a></li>
-      <li><a href="reflection.html"><span class="n">12</span>How the idea evolved</a></li></ol></div>
+      <li><a href="#origin"><span class="n">3</span>How I got here</a></li>
+      <li><a href="#argument"><span class="n">4</span>The argument</a></li>
+      <li><a href="#motivation"><span class="n">5</span>Background: long rollouts and their fixed points</a></li>
+      <li><a href="#diffusion"><span class="n">6</span>Why a diffusion model</a></li>
+      <li><a href="#design"><span class="n">7</span>Experimental design</a></li>
+      <li><a href="#why"><span class="n">8</span>All results so far</a></li>
+      <li><a href="#math"><span class="n">9</span>The math, experiment by experiment</a></li>
+      <li><a href="#future"><span class="n">10</span>Future work: train until the filter is a no-op</a></li>
+      <li><a href="#refs"><span class="n">11</span>References</a></li>
+      <li><a href="#team"><span class="n">12</span>Who made this</a></li>
+      <li><a href="reflection.html"><span class="n">13</span>How the idea evolved</a></li></ol></div>
     <div><h3>Dreams left alone</h3><ol>
-      <li><a href="dreamland.html"><span class="n">13</span>Dreamland</a></li>
-      <li><a href="typical.html"><span class="n">14</span>Typical dreams</a></li>
-      <li><a href="dreamland-more.html"><span class="n">15</span>More dreams</a></li></ol></div>
+      <li><a href="dreamland.html"><span class="n">14</span>Dreamland</a></li>
+      <li><a href="typical.html"><span class="n">15</span>Typical dreams</a></li>
+      <li><a href="dreamland-more.html"><span class="n">16</span>More dreams</a></li></ol></div>
     <div><h3>Steering a dream</h3><ol>
-      <li><a href="#first"><span class="n">16</span>Pushing the state</a></li>
-      <li><a href="dreams.html"><span class="n">17</span>Latent dreams</a></li>
-      <li><a href="dreamland.html#pull"><span class="n">18</span>Pulled toward calm</a></li>
-      <li><a href="dreamland.html#tide"><span class="n">19</span>The tide</a></li></ol></div>
+      <li><a href="#first"><span class="n">17</span>Pushing the state</a></li>
+      <li><a href="dreams.html"><span class="n">18</span>Latent dreams</a></li>
+      <li><a href="dreamland.html#pull"><span class="n">19</span>Pulled toward calm</a></li>
+      <li><a href="dreamland.html#tide"><span class="n">20</span>The tide</a></li></ol></div>
     <div><h3>The dreamer as a mutation</h3><ol>
-      <li><a href="carts-2/"><span class="n">20</span>Dreamed carts, run 2</a></li>
-      <li><a href="carts/"><span class="n">21</span>Dreamed carts, run 1</a></li>
-      <li><a href="soup.html"><span class="n">22</span>The soup</a></li></ol></div>
+      <li><a href="carts-2/"><span class="n">21</span>Dreamed carts, run 2</a></li>
+      <li><a href="carts/"><span class="n">22</span>Dreamed carts, run 1</a></li>
+      <li><a href="soup.html"><span class="n">23</span>The soup</a></li></ol></div>
     <div><h3>Elsewhere</h3><ol>
       <li><a href="https://foolzone.com/play/"><span class="n">↗</span>foolzone: more to play</a></li>
       <li><a href="https://foolzone.com/play/cliques-on-the-sphere/large/"><span class="n">↗</span>Cliques on the sphere (solver demo)</a></li></ol></div>
@@ -524,7 +525,7 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
 \[ m' = T(m) = \mathrm{Fill}_{g}\big(\mathrm{Forget}_\rho(m \mid c)\big), \qquad C = \{\, i : m'_i \neq m_i \,\} \]
 \[ \mathcal L(\theta) = -\,\mathbb E_{(c,m,m') \in \mathcal B}\Big[ \sum_{i \in C} \log \pi_\theta(m'_i \mid c,\, m'_{&lt;i}) \Big] \;+\; \beta\, \mathrm{KL}\big(\pi_\theta \,\Vert\, \pi_0\big) \]
 \[ \delta(\theta) = \mathbb E\, \tfrac{|C|}{|m|}, \qquad \text{stop when}\quad \delta_{\text{calm}}(\theta) \approx \delta_{\text{refill}}(\theta). \]
-<p>\(\mathcal B\) keeps only the edits a judge accepts, and the KL term, taken on the chat contexts \(c\), keeps the adapted actor near the base model \(\pi_0\). The guidance \(g\) can be any score with a gradient (here, closeness to the paired calm direction in LLaDA's layer 24), and the judge can be any rubric written in plain language. So one base could grow a pool of adapters, one per knob: calm, curious, concise. The same knob drives the <i>dreamer</i> arm, where LLaDA writes Bram outright; PDD is how that knob would move into another model's weights.</p>
+<p>\(\mathcal B\) keeps only the edits a judge accepts, and the KL term, taken on the chat contexts \(c\), keeps the adapted actor near the base model \(\pi_0\). The guidance \(g\) can be any score with a gradient (here, closeness to the paired calm direction in LLaDA's layer 24), and the judge can be any rubric written in plain language. So one base could grow a pool of adapters, one per knob: calm, curious, concise. The same knob drives the <i>dreamer</i> arm, where LLaDA writes Bram outright; PDD is how that knob would move into another model's weights. In that arm LLaDA would not play Bram as blunt: given the actors' own prompt it stayed calm (never below 7 of 9), looped and sometimes left his turn empty, so the knob had nothing to calm. <a href="dreamer.html">Side note: can a diffusion model play a blunt character?</a></p>
 
 <h3>What the first filter run already says</h3>
 <p><b>The no-op is not zero.</b> Unguided refill already changes 17% of Bram's tokens, swapping words for near-synonyms; the calm pull changes 22%. Only the gap between them is the signal to distill, so “the filter has nothing to do” has to mean it changes no more than unguided refill does (right panel).</p>
