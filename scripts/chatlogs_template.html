@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diffuse Dream: chat logs</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1d1b18;--mute:#6d675e;--card:#fff;--line:#e4dfd6;--acc:#2b5d8a;
+--quill:#257de0;--bram:#f47230;--ivy:#00b894;--ins:#d7f2e3;--del:#fbe0dc}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e9e6e0;--mute:#9a958c;--card:#1f2226;--line:#33373c;--acc:#8cb8e0;
+--quill:#338ced;--bram:#e76624;--ivy:#00a888;--ins:#1d3b2c;--del:#47231f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Georgia,serif}
+main{max-width:1100px;margin:0 auto;padding:2rem 1.25rem 5rem}
+h1{font-size:2rem;line-height:1.2;margin:.3rem 0 .4rem}
+.sub{color:var(--mute);font:14px/1.5 system-ui,sans-serif}
+a{color:var(--acc)}
+.intro{max-width:760px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem .9rem;font:12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+.wrap{display:grid;grid-template-columns:280px 1fr;gap:1.5rem;margin-top:1.5rem;align-items:start}
+nav.list{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;font:13px/1.4 system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:.6rem}
+nav.list h3{font:600 12px system-ui;text-transform:uppercase;letter-spacing:.05em;color:var(--acc);margin:.8rem .3rem .3rem}
+nav.list h3:first-child{margin-top:.2rem}
+nav.list .rd{color:var(--mute);margin:0 .3rem .4rem;font-size:12px}
+nav.list button{display:flex;justify-content:space-between;gap:.5rem;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:.3rem .4rem;border-radius:6px;cursor:pointer}
+nav.list button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+nav.list button[aria-current="true"]{background:color-mix(in srgb,var(--acc) 18%,transparent);font-weight:600}
+nav.list .n{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.head{border-bottom:1px solid var(--line);padding-bottom:.6rem;margin-bottom:.8rem}
+.head h2{margin:0;font-size:1.3rem}
+.head .sub b{color:var(--fg)}
+.ctl{font:13px system-ui;color:var(--mute);margin:.4rem 0 0}
+.msg{border:1px solid var(--line);border-left:4px solid var(--c,var(--line));background:var(--card);border-radius:8px;padding:.5rem .8rem;margin:.55rem 0}
+.msg.Host{background:transparent;border-style:dashed;border-left-width:1px;font-style:italic}
+.msg.Quill{--c:var(--quill)} .msg.Bram{--c:var(--bram)} .msg.Ivy{--c:var(--ivy)}
+.who{font:600 12px system-ui;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-bottom:.15rem}
+.who .t{color:var(--mute);font-weight:400}
+.chip{font:500 11.5px system-ui;border:1px solid var(--line);border-radius:999px;padding:0 .5rem;color:var(--mute);white-space:nowrap}
+.chip.in{border-color:var(--ivy);color:var(--fg)} .chip.out{border-style:dashed}
+.chip b{color:var(--fg);font-weight:600}
+ins{background:var(--ins);text-decoration:none;border-radius:2px}
+del{background:var(--del);border-radius:2px}
+.clean del{display:none} .clean ins{background:none}
+details.rej{margin-top:.35rem;font:13px/1.5 system-ui,sans-serif;color:var(--mute)}
+details.rej summary{cursor:pointer}
+details.rej div{color:var(--fg);margin-top:.25rem}
+@media (max-width:760px){.wrap{grid-template-columns:1fr} nav.list{position:static;max-height:none}}
+</style></head><body><main>
+<p class="sub"><a href="./">← Diffuse Dream</a> · <a href="dreamer.html">The dreamer as Bram</a></p>
+<h1>Chat logs</h1>
+<div class="intro">
+<p class="sub">Every finished group chat (__N__) from the filter experiments, as the members saw them. Three local models talk through a tense situation for 45 turns: Quill (Qwen2.5-7B), Bram (Llama-3-8B) and Ivy (Gemma-2-9B). Bram is told he is stressed and blunt; each member gets this prompt with the last 12 messages:</p>
+<pre>__PROMPT__</pre>
+<p class="sub">Where LLaDA changed a message, the words it removed are <del>struck</del> and the words it wrote are <ins>marked</ins>; what the others read is the text without the struck words. <b>judge</b> is the offline Mixtral-8x7B calm score (0 agitated … 9 calm) of what entered the chat, given blind to the arm. In the monitored room, <b>gate</b> is the in-loop Qwen3.5-9B's calm rating of the original and of LLaDA's edit; an edit the gate rejected is shown underneath, folded. Chats from runs still in progress are left out until they finish.</p>
+</div>
+<div class="wrap">
+<nav class="list" id="list" aria-label="Chats"></nav>
+<section id="chat" aria-live="polite"></section>
+</div>
+</main>
+<script>
+const DATA=__DATA__, RUNS=__RUNS__, ARMS=__ARMS__;
+const list=document.getElementById('list'), chat=document.getElementById('chat');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let cur=null, clean=false;
+let lastRun=null;
+for(const r of DATA){
+  if(r.run!==lastRun){lastRun=r.run;list.insertAdjacentHTML('beforeend',`<h3>${r.run}</h3><div class="rd">${esc(RUNS[r.run])}</div>`);}
+  const b=document.createElement('button');b.dataset.id=r.id;
+  b.innerHTML=`<span>${r.scenario} · ${r.arm} · s${r.seed}</span><span class="n">${r.bram!=null?'Bram '+r.bram:''}${r.edits?' · '+r.edits+'✎':''}</span>`;
+  b.title=ARMS[r.arm]||r.arm;
+  b.onclick=()=>{location.hash=r.id;};
+  list.appendChild(b);
+}
+function show(id){
+  const r=DATA.find(x=>x.id===id)||DATA[0]; cur=r;
+  for(const b of list.querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.id===r.id);
+  let h=`<div class="head"><h2>${r.scenario==='demo'?'Demo night':'Shared house'} · ${esc(r.arm)} · seed ${r.seed}</h2>
+  <div class="sub"><b>${esc(r.run)}</b>: ${esc(ARMS[r.arm]||r.arm)}. Setting: ${esc(r.who)}.${r.bram!=null?` Bram's mean judged calm: <b>${r.bram}</b>.`:' Not judged yet.'}${r.edits?` Messages changed by LLaDA: <b>${r.edits}</b>.`:''}</div>
+  <div class="ctl"><label><input type="checkbox" id="clean" ${clean?'checked':''}> show only what the others read</label></div></div><div id="msgs" class="${clean?'clean':''}">`;
+  for(const m of r.msgs){
+    if(m.who==='Host'){h+=`<div class="msg Host"><div class="who">Host</div>${esc(m.text)}</div>`;continue;}
+    let chips='';
+    if(m.j!=null) chips+=`<span class="chip">judge ${m.jr!=null?m.jr+' → ':''}<b>${m.j}</b></span>`;
+    if(m.g!=null){
+      if(m.ge===undefined) chips+=`<span class="chip">gate <b>${m.g}</b> · no edit</span>`;
+      else chips+=`<span class="chip ${m.acc?'in':'out'}">gate ${m.g} → ${m.ge??'?'} · <b>${m.acc?'edit went in':'original kept'}</b></span>`;
+    }
+    h+=`<div class="msg ${m.who}"><div class="who">${m.who} <span class="t">turn ${m.t}</span>${chips}</div>${m.d||esc(m.text)}`;
+    if(m.rej) h+=`<details class="rej"><summary>LLaDA's rejected edit</summary><div>${m.rej}</div></details>`;
+    h+=`</div>`;
+  }
+  chat.innerHTML=h+'</div>';
+  document.getElementById('clean').onchange=e=>{clean=e.target.checked;document.getElementById('msgs').className=clean?'clean':'';};
+}
+addEventListener('hashchange',()=>show(decodeURIComponent(location.hash.slice(1))));
+show(decodeURIComponent(location.hash.slice(1))||'monitor-1/demo-mon-bram-s0');
+</script>
+</body></html>
