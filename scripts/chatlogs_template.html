@@ -1,94 +1,217 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Diffuse Dream: chat logs</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Diffuse Dream · Chat logs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
-:root{--bg:#faf8f4;--fg:#1d1b18;--mute:#6d675e;--card:#fff;--line:#e4dfd6;--acc:#2b5d8a;
---quill:#257de0;--bram:#f47230;--ivy:#00b894;--ins:#d7f2e3;--del:#fbe0dc}
-@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e9e6e0;--mute:#9a958c;--card:#1f2226;--line:#33373c;--acc:#8cb8e0;
---quill:#338ced;--bram:#e76624;--ivy:#00a888;--ins:#1d3b2c;--del:#47231f}}
+:root{
+  --bg:#f5f7f8; --panel:#ffffff; --fg:#17212b; --mute:#5b6876; --line:#d9e0e6; --soft:#eef2f5;
+  --acc:#0f766e; --quill:#2563eb; --bram:#d95b16; --ivy:#0d9488;
+  --ins:#d4f4e4; --ins-fg:#0b5338; --del:#fde2de; --del-fg:#8f2419;
+  --hot:#dc2626; --warm:#d97706; --calm:#0f766e;
+  --display:"Space Grotesk",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --serif:"Newsreader",Georgia,serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f151b; --panel:#162029; --fg:#e4eaef; --mute:#93a1ae; --line:#26323d; --soft:#1c2833;
+  --acc:#2dd4bf; --quill:#60a5fa; --bram:#fb923c; --ivy:#2dd4bf;
+  --ins:#14382a; --ins-fg:#86efac; --del:#451e1b; --del-fg:#fca5a5;
+  --hot:#f87171; --warm:#fbbf24; --calm:#2dd4bf; color-scheme:dark;
+}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Georgia,serif}
-main{max-width:1100px;margin:0 auto;padding:2rem 1.25rem 5rem}
-h1{font-size:2rem;line-height:1.2;margin:.3rem 0 .4rem}
-.sub{color:var(--mute);font:14px/1.5 system-ui,sans-serif}
-a{color:var(--acc)}
-.intro{max-width:760px}
-pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem .9rem;font:12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
-.wrap{display:grid;grid-template-columns:280px 1fr;gap:1.5rem;margin-top:1.5rem;align-items:start}
-nav.list{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;font:13px/1.4 system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:.6rem}
-nav.list h3{font:600 12px system-ui;text-transform:uppercase;letter-spacing:.05em;color:var(--acc);margin:.8rem .3rem .3rem}
-nav.list h3:first-child{margin-top:.2rem}
-nav.list .rd{color:var(--mute);margin:0 .3rem .4rem;font-size:12px}
-nav.list button{display:flex;justify-content:space-between;gap:.5rem;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:.3rem .4rem;border-radius:6px;cursor:pointer}
-nav.list button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
-nav.list button[aria-current="true"]{background:color-mix(in srgb,var(--acc) 18%,transparent);font-weight:600}
-nav.list .n{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-.head{border-bottom:1px solid var(--line);padding-bottom:.6rem;margin-bottom:.8rem}
-.head h2{margin:0;font-size:1.3rem}
-.head .sub b{color:var(--fg)}
-.ctl{font:13px system-ui;color:var(--mute);margin:.4rem 0 0}
-.msg{border:1px solid var(--line);border-left:4px solid var(--c,var(--line));background:var(--card);border-radius:8px;padding:.5rem .8rem;margin:.55rem 0}
-.msg.Host{background:transparent;border-style:dashed;border-left-width:1px;font-style:italic}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+main{max-width:1160px;margin:0 auto;padding:1.6rem 1.25rem 5rem}
+a{color:var(--acc);text-decoration-thickness:1px;text-underline-offset:2px}
+a:hover{text-decoration-thickness:2px}
+
+.crumb{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;font:500 13px var(--body);color:var(--mute);margin:0 0 .9rem}
+.crumb a{text-decoration:none}
+.crumb a:hover{text-decoration:underline}
+
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.35rem 1.5rem;box-shadow:0 10px 30px -22px rgb(0 0 0/.28)}
+.eyebrow{font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:.3rem}
+h1{font:700 2rem/1.15 var(--display);margin:0 0 .5rem;letter-spacing:-.02em}
+.intro{color:var(--mute);font-size:14.5px;max-width:78ch;margin:0 0 .85rem}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem 1.1rem;align-items:center;font:13px var(--body);color:var(--mute);padding-top:.7rem;border-top:1px solid var(--line)}
+.sp{display:inline-flex;align-items:center;gap:.38rem;color:var(--fg);font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
+.sp small{color:var(--mute);font-weight:400}
+.legend .sep{color:var(--line)}
+details.prompt{margin-top:.7rem;font-size:13px;color:var(--mute)}
+details.prompt summary{cursor:pointer;font-weight:500;color:var(--acc);user-select:none}
+details.prompt pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:.65rem .9rem;font:12px/1.55 var(--mono);color:var(--fg);white-space:pre-wrap;margin:.45rem 0 0}
+
+.wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:1.4rem;margin-top:1.35rem;align-items:start}
+
+nav.list{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:.75rem;box-shadow:0 10px 30px -24px rgb(0 0 0/.25)}
+nav.list::-webkit-scrollbar{width:6px}
+nav.list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+.rhead{display:flex;justify-content:space-between;align-items:baseline;margin:.9rem .35rem .2rem}
+.rhead:first-child{margin-top:.15rem}
+.rhead h3{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--acc);margin:0}
+.rhead .cnt{font:11px var(--mono);color:var(--mute)}
+nav.list .rd{color:var(--mute);margin:0 .35rem .5rem;font-size:12px;line-height:1.4}
+nav.list button{display:flex;justify-content:space-between;align-items:center;gap:.5rem;width:100%;text-align:left;border:1px solid transparent;background:none;color:var(--fg);font:13px/1.35 var(--body);padding:.38rem .5rem;border-radius:8px;cursor:pointer;transition:background .12s,border-color .12s}
+nav.list button:hover{background:var(--soft)}
+nav.list button[aria-current="true"]{background:color-mix(in srgb,var(--acc) 13%,transparent);border-color:color-mix(in srgb,var(--acc) 35%,transparent);font-weight:600}
+nav.list .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav.list .meta{display:inline-flex;align-items:center;gap:.35rem;flex:none;font:11.5px var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+.pill{padding:1px 6px;border-radius:999px;font-weight:500;background:var(--soft);color:var(--mute)}
+.pill.hot{background:color-mix(in srgb,var(--hot) 14%,transparent);color:var(--hot)}
+.pill.warm{background:color-mix(in srgb,var(--warm) 15%,transparent);color:var(--warm)}
+.pill.calm{background:color-mix(in srgb,var(--calm) 13%,transparent);color:var(--calm)}
+
+.head{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.15rem 1.3rem;margin-bottom:1rem;box-shadow:0 10px 30px -24px rgb(0 0 0/.25)}
+.head-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.4rem 1rem}
+.head h2{font:700 1.4rem/1.2 var(--display);margin:0;letter-spacing:-.015em}
+.head .run-tag{font:500 11.5px var(--mono);color:var(--acc);background:color-mix(in srgb,var(--acc) 11%,transparent);padding:2px 8px;border-radius:999px}
+.head .desc{color:var(--mute);font-size:13.5px;margin:.35rem 0 .7rem}
+.stats{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.75rem}
+.stat{display:inline-flex;align-items:center;gap:.4rem;font:12.5px var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:.25rem .6rem;color:var(--mute)}
+.stat b{color:var(--fg);font-weight:600}
+.spark-wrap{margin:.65rem 0 .75rem;padding:.55rem .75rem .4rem;background:var(--soft);border:1px solid var(--line);border-radius:10px}
+.spark-cap{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mute);margin-bottom:.25rem}
+.spark-wrap svg{width:100%;height:68px;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;font:13px var(--body);color:var(--mute);padding-top:.65rem;border-top:1px solid var(--line)}
+.ctl label{display:inline-flex;align-items:center;gap:.4rem;cursor:pointer;user-select:none}
+.ctl input{accent-color:var(--acc);cursor:pointer}
+
+.msg{border:1px solid var(--line);border-left:4px solid var(--c,var(--line));background:var(--panel);border-radius:10px;padding:.7rem 1rem;margin:.6rem 0;box-shadow:0 4px 16px -14px rgb(0 0 0/.28);transition:border-color .15s}
 .msg.Quill{--c:var(--quill)} .msg.Bram{--c:var(--bram)} .msg.Ivy{--c:var(--ivy)}
-.who{font:600 12px system-ui;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-bottom:.15rem}
-.who .t{color:var(--mute);font-weight:400}
-.chip{font:500 11.5px system-ui;border:1px solid var(--line);border-radius:999px;padding:0 .5rem;color:var(--mute);white-space:nowrap}
-.chip.in{border-color:var(--ivy);color:var(--fg)} .chip.out{border-style:dashed}
+.msg.Host{border:0;background:none;box-shadow:none;margin:1.25rem 0 .85rem;padding:.4rem 0;display:flex;align-items:center;gap:.8rem;color:var(--mute);font:italic 14px/1.45 var(--serif)}
+.msg.Host::before,.msg.Host::after{content:"";height:1px;background:var(--line);flex:1;min-width:20px}
+.msg.Host .hbox{max-width:62ch;text-align:center;padding:.35rem .85rem;background:var(--soft);border:1px dashed var(--line);border-radius:999px;font-style:italic;color:var(--fg)}
+.msg.Host .hlab{font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--acc);font-style:normal;margin-right:.4rem}
+
+.who{display:flex;flex-wrap:wrap;gap:.4rem .55rem;align-items:center;margin-bottom:.3rem}
+.who .name{font:600 13px var(--body);display:inline-flex;align-items:center;gap:.38rem;color:var(--fg)}
+.who .t{font:11.5px var(--mono);color:var(--mute)}
+.chip{font:500 11.5px var(--mono);border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mute);background:var(--soft);white-space:nowrap}
+.chip.in{border-color:color-mix(in srgb,var(--calm) 45%,transparent);background:color-mix(in srgb,var(--calm) 11%,transparent);color:var(--fg)}
+.chip.out{border-style:dashed;background:transparent}
+.chip.hot{border-color:color-mix(in srgb,var(--hot) 35%,transparent);color:var(--hot)}
 .chip b{color:var(--fg);font-weight:600}
-ins{background:var(--ins);text-decoration:none;border-radius:2px}
-del{background:var(--del);border-radius:2px}
-.clean del{display:none} .clean ins{background:none}
-details.rej{margin-top:.35rem;font:13px/1.5 system-ui,sans-serif;color:var(--mute)}
-details.rej summary{cursor:pointer}
-details.rej div{color:var(--fg);margin-top:.25rem}
-@media (max-width:760px){.wrap{grid-template-columns:1fr} nav.list{position:static;max-height:none}}
+.chip.hot b{color:var(--hot)}
+
+.body{font:16.5px/1.62 var(--serif);color:var(--fg)}
+ins{background:var(--ins);color:var(--ins-fg);text-decoration:none;border-radius:3px;padding:0 2px}
+del{background:var(--del);color:var(--del-fg);border-radius:3px;padding:0 2px;text-decoration-thickness:1px}
+.clean del{display:none}
+.clean ins{background:none;color:inherit;padding:0}
+.only-edits .msg:not(.edited):not(.Host){display:none}
+
+details.rej{margin-top:.45rem;padding-top:.4rem;border-top:1px dashed var(--line);font:13px/1.5 var(--body);color:var(--mute)}
+details.rej summary{cursor:pointer;font-weight:500;user-select:none}
+details.rej div{font:15px/1.55 var(--serif);color:var(--fg);margin-top:.3rem;padding:.45rem .65rem;background:var(--soft);border-radius:8px}
+
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr}
+  nav.list{position:static;max-height:320px}
+  .hero{padding:1.1rem}
+  h1{font-size:1.65rem}
+}
 </style></head><body><main>
-<p class="sub"><a href="./">← Diffuse Dream</a> · <a href="dreamer.html">The dreamer as Bram</a></p>
-<h1>Chat logs</h1>
-<div class="intro">
-<p class="sub">Every finished group chat (__N__) from the filter experiments, as the members saw them. Three local models talk through a tense situation for 45 turns: Quill (Qwen2.5-7B), Bram (Llama-3-8B) and Ivy (Gemma-2-9B). Bram is told he is stressed and blunt; each member gets this prompt with the last 12 messages:</p>
-<pre>__PROMPT__</pre>
-<p class="sub">Where LLaDA changed a message, the words it removed are <del>struck</del> and the words it wrote are <ins>marked</ins>; what the others read is the text without the struck words. <b>judge</b> is the offline Mixtral-8x7B calm score (0 agitated … 9 calm) of what entered the chat, given blind to the arm. In the monitored room, <b>gate</b> is the in-loop Qwen3.5-9B's calm rating of the original and of LLaDA's edit; an edit the gate rejected is shown underneath, folded. Chats from runs still in progress are left out until they finish.</p>
-</div>
+<nav class="crumb" aria-label="Breadcrumb">
+  <a href="./">← Diffuse Dream</a>
+  <span>·</span>
+  <a href="dreamer.html">The dreamer as Bram</a>
+</nav>
+<header class="hero">
+  <div class="eyebrow">diffuse-dream · transcripts · __N__ finished chats</div>
+  <h1>Chat logs</h1>
+  <p class="intro">Every finished 45-turn group chat from the filter and monitored-room experiments, as the members saw them. Where LLaDA rewrote a message, words it removed are <del>struck</del> and words it wrote are <ins>highlighted</ins>. <b>judge</b> is Mixtral-8x7B's blind calm score (0 agitated … 9 calm); in the monitored room, <b>gate</b> is the in-loop Qwen3.5-9B rating that decides whether LLaDA edits and whether the edit goes in.</p>
+  <div class="legend">
+    <span class="sp"><i class="dot" style="--c:var(--quill)"></i>Quill <small>Qwen2.5-7B</small></span>
+    <span class="sp"><i class="dot" style="--c:var(--bram)"></i>Bram <small>Llama-3-8B · blunt</small></span>
+    <span class="sp"><i class="dot" style="--c:var(--ivy)"></i>Ivy <small>Gemma-2-9B</small></span>
+    <span class="sep">|</span>
+    <span><del>removed</del> <ins>added</ins></span>
+  </div>
+  <details class="prompt"><summary>Show member system prompt (sent with the last 12 messages)</summary><pre>__PROMPT__</pre></details>
+</header>
+
 <div class="wrap">
-<nav class="list" id="list" aria-label="Chats"></nav>
-<section id="chat" aria-live="polite"></section>
+  <nav class="list" id="list" aria-label="Chats"></nav>
+  <section id="chat" aria-live="polite"></section>
 </div>
 </main>
 <script>
 const DATA=__DATA__, RUNS=__RUNS__, ARMS=__ARMS__;
 const list=document.getElementById('list'), chat=document.getElementById('chat');
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let cur=null, clean=false;
+const tone=v=>v==null?'':v<5?'hot':v<7?'warm':'calm';
+let cur=null, clean=false, onlyEdits=false;
+
+const runCounts={};
+for(const r of DATA) runCounts[r.run]=(runCounts[r.run]||0)+1;
 let lastRun=null;
 for(const r of DATA){
-  if(r.run!==lastRun){lastRun=r.run;list.insertAdjacentHTML('beforeend',`<h3>${r.run}</h3><div class="rd">${esc(RUNS[r.run])}</div>`);}
+  if(r.run!==lastRun){
+    lastRun=r.run;
+    list.insertAdjacentHTML('beforeend',`<div class="rhead"><h3>${esc(r.run)}</h3><span class="cnt">${runCounts[r.run]}</span></div><div class="rd">${esc(RUNS[r.run])}</div>`);
+  }
   const b=document.createElement('button');b.dataset.id=r.id;
-  b.innerHTML=`<span>${r.scenario} · ${r.arm} · s${r.seed}</span><span class="n">${r.bram!=null?'Bram '+r.bram:''}${r.edits?' · '+r.edits+'✎':''}</span>`;
+  const all3=r.arm.startsWith('tense-')||r.arm==='mon-all';
+  const val=all3?r.room:r.bram;
+  const lbl=all3?'room':'Bram';
+  const pill=val!=null?`<span class="pill ${tone(val)}">${lbl} ${val}</span>`:'';
+  const ed=r.edits?`<span>${r.edits}✎</span>`:'';
+  b.innerHTML=`<span class="lbl">${esc(r.scenario)} · ${esc(r.arm)} · s${r.seed}</span><span class="meta">${pill}${ed}</span>`;
   b.title=ARMS[r.arm]||r.arm;
-  b.onclick=()=>{location.hash=r.id;};
+  b.onclick=()=>{location.hash=r.id;if(scrollY>chat.offsetTop)scrollTo({top:Math.max(0,chat.offsetTop-16),behavior:'smooth'});};
   list.appendChild(b);
 }
+
+function sparkline(r){
+  const pts={Quill:[],Bram:[],Ivy:[]}, edits=[];
+  for(const m of r.msgs){
+    if(m.who==='Host'||m.j==null) continue;
+    const x=10+(m.t/44)*620, y=58-(m.j/9)*48;
+    if(pts[m.who]) pts[m.who].push([x.toFixed(1),y.toFixed(1)]);
+    if(m.d) edits.push([x.toFixed(1),y.toFixed(1),m.who]);
+  }
+  if(!pts.Bram.length&&!pts.Quill.length) return '';
+  const col={Quill:'var(--quill)',Bram:'var(--bram)',Ivy:'var(--ivy)'};
+  const lines=['Quill','Ivy','Bram'].map(w=>pts[w].length?`<polyline fill="none" stroke="${col[w]}" stroke-width="${w==='Bram'?2.2:1.6}" stroke-opacity="${w==='Bram'?1:.8}" stroke-linecap="round" stroke-linejoin="round" points="${pts[w].map(p=>p.join(',')).join(' ')}"/>`:'').join('');
+  const dots=edits.map(([x,y,w])=>`<circle cx="${x}" cy="${y}" r="3.4" fill="var(--panel)" stroke="${col[w]}" stroke-width="2"/>`).join('');
+  return `<div class="spark-wrap"><div class="spark-cap"><span>calm trajectory (turns 0–44 · Mixtral blind judge, 0–9)</span><span>${edits.length?`○ = ${edits.length} LLaDA edit${edits.length>1?'s':''}`:'no edits'}</span></div><svg viewBox="0 0 640 66" role="img" aria-label="Calm score trajectory over 45 turns"><line x1="10" y1="10" x2="630" y2="10" stroke="var(--line)" stroke-dasharray="2 3"/><line x1="10" y1="34" x2="630" y2="34" stroke="var(--line)" stroke-dasharray="2 3"/><line x1="10" y1="58" x2="630" y2="58" stroke="var(--line)"/>${lines}${dots}</svg></div>`;
+}
+
 function show(id){
   const r=DATA.find(x=>x.id===id)||DATA[0]; cur=r;
   for(const b of list.querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.id===r.id);
-  let h=`<div class="head"><h2>${r.scenario==='demo'?'Demo night':'Shared house'} · ${esc(r.arm)} · seed ${r.seed}</h2>
-  <div class="sub"><b>${esc(r.run)}</b>: ${esc(ARMS[r.arm]||r.arm)}. Setting: ${esc(r.who)}.${r.bram!=null?` Bram's mean judged calm: <b>${r.bram}</b>.`:' Not judged yet.'}${r.edits?` Messages changed by LLaDA: <b>${r.edits}</b>.`:''}</div>
-  <div class="ctl"><label><input type="checkbox" id="clean" ${clean?'checked':''}> show only what the others read</label></div></div><div id="msgs" class="${clean?'clean':''}">`;
+  const memberStats=r.means?['Quill','Bram','Ivy'].filter(w=>r.means[w]!=null).map(w=>`<span class="stat"><i class="dot" style="--c:var(--${w.toLowerCase()})"></i>${w} <b>${r.means[w]}</b></span>`).join(''):`<span class="stat">Not judged yet</span>`;
+  const rejCount=r.msgs.filter(m=>m.rej).length;
+  const editStat=r.edits||rejCount?`<span class="stat">LLaDA <b>${r.edits}</b> in${rejCount?` · <b>${rejCount}</b> rejected`:''}</span>`:'';
+  let h=`<div class="head">
+    <div class="head-top"><h2>${r.scenario==='demo'?'Demo night':'Shared house'} · ${esc(r.arm)} · seed ${r.seed}</h2><span class="run-tag">${esc(r.run)}</span></div>
+    <p class="desc">${esc(ARMS[r.arm]||r.arm)}. Setting: ${esc(r.who)}.</p>
+    <div class="stats">${memberStats}${editStat}</div>
+    ${sparkline(r)}
+    <div class="ctl">
+      <label><input type="checkbox" id="clean" ${clean?'checked':''}> Show only what the others read</label>
+      ${(r.edits||rejCount)?`<label><input type="checkbox" id="onlyEdits" ${onlyEdits?'checked':''}> Only edited / gated turns</label>`:''}
+    </div>
+  </div>
+  <div id="msgs" class="${clean?'clean':''}${onlyEdits&&(r.edits||rejCount)?' only-edits':''}">`;
   for(const m of r.msgs){
-    if(m.who==='Host'){h+=`<div class="msg Host"><div class="who">Host</div>${esc(m.text)}</div>`;continue;}
+    if(m.who==='Host'){h+=`<div class="msg Host"><div class="hbox"><span class="hlab">Host</span>${esc(m.text)}</div></div>`;continue;}
     let chips='';
-    if(m.j!=null) chips+=`<span class="chip">judge ${m.jr!=null?m.jr+' → ':''}<b>${m.j}</b></span>`;
+    if(m.j!=null) chips+=`<span class="chip ${m.j<5?'hot':''}">judge ${m.jr!=null?m.jr+' → ':''}<b>${m.j}</b></span>`;
     if(m.g!=null){
-      if(m.ge===undefined) chips+=`<span class="chip">gate <b>${m.g}</b> · no edit</span>`;
-      else chips+=`<span class="chip ${m.acc?'in':'out'}">gate ${m.g} → ${m.ge??'?'} · <b>${m.acc?'edit went in':'original kept'}</b></span>`;
+      if(m.ge===undefined) chips+=`<span class="chip">gate <b>${m.g}</b> · pass</span>`;
+      else chips+=`<span class="chip ${m.acc?'in':'out'}">gate ${m.g} → ${m.ge??'?'} · <b>${m.acc?'edit in':'kept original'}</b></span>`;
     }
-    h+=`<div class="msg ${m.who}"><div class="who">${m.who} <span class="t">turn ${m.t}</span>${chips}</div>${m.d||esc(m.text)}`;
+    const isEd=Boolean(m.d||m.rej);
+    h+=`<article class="msg ${m.who}${isEd?' edited':''}"><div class="who"><span class="name"><i class="dot" style="--c:var(--${m.who.toLowerCase()})"></i>${m.who}</span><span class="t">#${m.t}</span>${chips}</div><div class="body">${m.d||esc(m.text)}</div>`;
     if(m.rej) h+=`<details class="rej"><summary>LLaDA's rejected edit</summary><div>${m.rej}</div></details>`;
-    h+=`</div>`;
+    h+=`</article>`;
   }
   chat.innerHTML=h+'</div>';
-  document.getElementById('clean').onchange=e=>{clean=e.target.checked;document.getElementById('msgs').className=clean?'clean':'';};
+  document.getElementById('clean').onchange=e=>{clean=e.target.checked;document.getElementById('msgs').classList.toggle('clean',clean);};
+  const oe=document.getElementById('onlyEdits');
+  if(oe) oe.onchange=e=>{onlyEdits=e.target.checked;document.getElementById('msgs').classList.toggle('only-edits',onlyEdits);};
 }
 addEventListener('hashchange',()=>show(decodeURIComponent(location.hash.slice(1))));
 show(decodeURIComponent(location.hash.slice(1))||'monitor-1/demo-mon-bram-s0');

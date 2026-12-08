@@ -95,10 +95,17 @@ def rollout(run, path, scores):
                 if not r.get("accepted"):
                     m["rej"] = words_diff(r["raw"], r.get("edit") or "")
         msgs.append(m)
-    bram = [m["j"] for m in msgs if m.get("who") == "Bram" and m.get("j") is not None]
+    by_who = {}
+    for m in msgs:
+        if m.get("who") != "Host" and m.get("j") is not None:
+            by_who.setdefault(m["who"], []).append(m["j"])
+    means = {w: round(sum(v) / len(v), 1) for w, v in by_who.items()}
+    all_j = [v for vals in by_who.values() for v in vals]
     return {"id": f"{run}/{path.stem}", "run": run, "scenario": scn, "arm": arm, "seed": seed,
             "who": sc["who"], "msgs": msgs,
-            "bram": round(sum(bram) / len(bram), 1) if bram else None,
+            "bram": means.get("Bram"),
+            "room": round(sum(all_j) / len(all_j), 1) if all_j else None,
+            "means": means or None,
             "edits": sum(1 for m in msgs if m.get("d"))}
 
 
