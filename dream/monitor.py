@@ -49,6 +49,12 @@ Prediction added before seeds 2-5 (2026-12-08):
   M7  the path effect: over six demo seeds, Bram's last-third calm (what entered the chat) is higher under mon-bram than
       none in at least 5 of 6 seeds, and his unedited messages over the whole chat are calmer by at least 1.0 on average
 
+Result, seeds 0-5 (2026-12-08, Mixtral, 900 messages, none unparsed): M7 holds, narrowly.
+  Last third higher under mon-bram in 5 of 6 seeds (2.2→8.0, 1.8→3.8, 2.2→2.6, 5.2→3.8, 2.0→3.6, 2.0→3.0; mean 2.6 → 4.1).
+  Bram's unedited messages +1.36 on average (+0.86 without seed 0). 21 edits went in, 3.5 per chat; each moved calm
+  +0.95, which accounts for about 0.2 of the whole-chat gain of 1.6, so most of it is the changed path. A sign test on
+  5 of 6 gives p ≈ 0.11 (one-sided): suggestive, not settled. The gate's own ratings looked flatter than Mixtral's.
+
   python3 -m dream.monitor --run-id monitor-1 [--arms none,mon-bram,tense-none,tense-mon --scenarios house,demo --seeds 0]
 """
 from __future__ import annotations
