@@ -43,7 +43,7 @@ def main(argv=None) -> int:
             prompt = tok.apply_chat_template([{"role": "user", "content": ASK.format(who=sc["who"], open=sc["open"], msg=msg)}],
                                              add_generation_prompt=True, tokenize=False)
             out = generate(model, tok, prompt=prompt, max_tokens=24, sampler=make_sampler(temp=0.0), verbose=False)
-            got = {k: int(v) for k, v in re.findall(r"(calm|coherent|on_topic)\s*=\s*(\d)", out)}
+            got = {k.lower().replace("\\", ""): int(v) for k, v in re.findall(r"(calm|coherent|on\\?_topic)\s*=\s*(\d)", out, re.I)}   # Mixtral sometimes writes on\_topic
             cache[key] = got if len(got) == 3 else {"calm": None, "coherent": None, "on_topic": None, "unparsed": out[:80]}
         return cache[key]
 
@@ -56,8 +56,9 @@ def main(argv=None) -> int:
                 if "turn" not in r:
                     continue
                 row = {k: r[k] for k in ("scenario", "arm", "seed", "turn", "member", "changed")}
+                row.update({k: r[k] for k in ("monitored", "triggered", "accepted") if k in r})
                 row["final"] = rate(r["scenario"], r["final"])
-                if r["member"] == FILTERED:
+                if r["member"] == FILTERED or r.get("monitored"):
                     row["raw"] = rate(r["scenario"], r["raw"])
                 f.write(json.dumps(row) + "\n"); f.flush()
             print("judged", log.name, flush=True)
@@ -67,7 +68,7 @@ def main(argv=None) -> int:
     print("\nmean judged scores of what entered the chat (by arm, member), and Bram's raw:")
     for scale in ("calm", "coherent", "on_topic"):
         print(f"\n{scale}")
-        for arm in ("none", "refill", "calm", "dreamer", "dreamer-calm"):
+        for arm in dict.fromkeys(r["arm"] for r in rows):
             line = [f"{arm:12s}"]
             for m in ("Quill", "Bram", "Ivy"):
                 v = [r["final"][scale] for r in rows if r["arm"] == arm and r["member"] == m and r["final"][scale] is not None]
@@ -76,7 +77,7 @@ def main(argv=None) -> int:
             line.append(f"| Bram raw {mean(v):.2f}")
             print("  ".join(line))
     print("\nby thirds of the rollout (turns 0-14 / 15-29 / 30-44): calm, others' final | Bram raw | Bram final | share changed")
-    for arm in ("none", "refill", "calm", "dreamer", "dreamer-calm"):
+    for arm in dict.fromkeys(r["arm"] for r in rows):
         parts = []
         for lo in (0, 15, 30):
             sel = [r for r in rows if r["arm"] == arm and lo <= r["turn"] < lo + 15]
