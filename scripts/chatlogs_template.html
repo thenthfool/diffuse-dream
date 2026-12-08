@@ -40,7 +40,18 @@ h1{font:700 2rem/1.15 var(--display);margin:0 0 .5rem;letter-spacing:-.02em}
 .legend .sep{color:var(--line)}
 details.prompt{margin-top:.7rem;font-size:13px;color:var(--mute)}
 details.prompt summary{cursor:pointer;font-weight:500;color:var(--acc);user-select:none}
-details.prompt pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:.65rem .9rem;font:12px/1.55 var(--mono);color:var(--fg);white-space:pre-wrap;margin:.45rem 0 0}
+details.prompt pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:.65rem .9rem;font:12px/1.55 var(--mono);color:var(--fg);white-space:pre-wrap;margin:.35rem 0 .65rem}
+details.prompt .plab{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-top:.55rem}
+
+.protocol{display:grid;grid-template-columns:1.35fr 1fr;gap:.85rem;margin:.8rem 0 .75rem}
+.pbox{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem}
+.pbox h3{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--acc);margin:0 0 .35rem}
+.pbox p{margin:0;font-size:13px;line-height:1.5;color:var(--mute)}
+.pbox b{color:var(--fg)}
+.psteps{margin:0;padding-left:1.15rem;font-size:13px;line-height:1.5;color:var(--mute)}
+.psteps li{margin:.15rem 0}
+.psteps code{font:12px var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--fg)}
+@media (max-width:760px){.protocol{grid-template-columns:1fr}}
 
 .wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:1.4rem;margin-top:1.35rem;align-items:start}
 
@@ -120,7 +131,21 @@ details.rej div{font:15px/1.55 var(--serif);color:var(--fg);margin-top:.3rem;pad
 <header class="hero">
   <div class="eyebrow">diffuse-dream · transcripts · __N__ finished chats</div>
   <h1>Chat logs</h1>
-  <p class="intro">Every finished 45-turn group chat from the filter and monitored-room experiments, as the members saw them. Where LLaDA rewrote a message, words it removed are <del>struck</del> and words it wrote are <ins>highlighted</ins>. <b>judge</b> is Mixtral-8x7B's blind calm score (0 agitated … 9 calm); in the monitored room, <b>gate</b> is the in-loop Qwen3.5-9B rating that decides whether LLaDA edits and whether the edit goes in.</p>
+  <p class="intro">Every finished 45-turn group chat from the filter and monitored-room experiments, as the members saw them. Where LLaDA rewrote a message, words it removed are <del>struck</del> and words it wrote are <ins>highlighted</ins>.</p>
+  <div class="protocol">
+    <div class="pbox">
+      <h3>In-loop gate · Qwen3.5-9B (monitored room)</h3>
+      <ol class="psteps">
+        <li><b>Rate the draft</b> on three 0–9 scales: <code>calm</code>, <code>coherent</code>, <code>on_topic</code>.</li>
+        <li><b>Trigger:</b> if <code>calm ≥ 7</code>, pass unchanged. If <code>calm &lt; 7</code>, call LLaDA (erase least settled 50%, refill with calm pull λ = 2).</li>
+        <li><b>Accept:</b> re-rate the edit. Keep it <b>only if</b> <code>calm</code> rises and neither <code>coherent</code> nor <code>on_topic</code> drops by more than 1; otherwise reject and send the original.</li>
+      </ol>
+    </div>
+    <div class="pbox">
+      <h3>Offline blind judge · Mixtral-8x7B (all runs)</h3>
+      <p>Scores every message that entered the chat (plus raw drafts when monitored/filtered) using the same three 0–9 scales, shown only the one-line setting and never the arm or edit status. All summary numbers and sparklines use this blind judge.</p>
+    </div>
+  </div>
   <div class="legend">
     <span class="sp"><i class="dot" style="--c:var(--quill)"></i>Quill <small>Qwen2.5-7B</small></span>
     <span class="sp"><i class="dot" style="--c:var(--bram)"></i>Bram <small>Llama-3-8B · blunt</small></span>
@@ -128,7 +153,12 @@ details.rej div{font:15px/1.55 var(--serif);color:var(--fg);margin-top:.3rem;pad
     <span class="sep">|</span>
     <span><del>removed</del> <ins>added</ins></span>
   </div>
-  <details class="prompt"><summary>Show member system prompt (sent with the last 12 messages)</summary><pre>__PROMPT__</pre></details>
+  <details class="prompt"><summary>Show exact prompts (member system prompt &amp; judge rubric)</summary>
+    <div class="plab">Member system prompt (sent with the last 12 messages)</div>
+    <pre>__PROMPT__</pre>
+    <div class="plab">Judge rubric (identical for Qwen3.5-9B gate and Mixtral-8x7B blind judge)</div>
+    <pre>__JUDGE_PROMPT__</pre>
+  </details>
 </header>
 
 <div class="wrap">
@@ -198,14 +228,24 @@ function show(id){
   for(const m of r.msgs){
     if(m.who==='Host'){h+=`<div class="msg Host"><div class="hbox"><span class="hlab">Host</span>${esc(m.text)}</div></div>`;continue;}
     let chips='';
-    if(m.j!=null) chips+=`<span class="chip ${m.j<5?'hot':''}">judge ${m.jr!=null?m.jr+' → ':''}<b>${m.j}</b></span>`;
+    if(m.j!=null){
+      const jtip=m.j3?`title="Mixtral blind judge — calm ${m.j3[0]}, coherent ${m.j3[1]}, on_topic ${m.j3[2]}"`:'';
+      chips+=`<span class="chip ${m.j<5?'hot':''}" ${jtip}>judge ${m.jr!=null?m.jr+' → ':''}<b>${m.j}</b></span>`;
+    }
     if(m.g!=null){
-      if(m.ge===undefined) chips+=`<span class="chip">gate <b>${m.g}</b> · pass</span>`;
-      else chips+=`<span class="chip ${m.acc?'in':'out'}">gate ${m.g} → ${m.ge??'?'} · <b>${m.acc?'edit in':'kept original'}</b></span>`;
+      const g3=m.g3, ge3=m.ge3;
+      if(m.ge===undefined){
+        const gtip=g3?`title="Qwen3.5 gate — calm ${g3[0]}, coherent ${g3[1]}, on_topic ${g3[2]} (≥7 passes)"`:'';
+        chips+=`<span class="chip" ${gtip}>gate <b>${m.g}</b> · pass</span>`;
+      }else{
+        const detail=g3&&ge3?` · coh ${g3[1]}→${ge3[1]} · topic ${g3[2]}→${ge3[2]}`:'';
+        const verdict=m.acc?'<b>accepted</b>':`<b>rejected</b>${m.why?' ('+esc(m.why)+')':''}`;
+        chips+=`<span class="chip ${m.acc?'in':'out'}">gate calm ${m.g}→${m.ge??'?'}${detail} · ${verdict}</span>`;
+      }
     }
     const isEd=Boolean(m.d||m.rej);
     h+=`<article class="msg ${m.who}${isEd?' edited':''}"><div class="who"><span class="name"><i class="dot" style="--c:var(--${m.who.toLowerCase()})"></i>${m.who}</span><span class="t">#${m.t}</span>${chips}</div><div class="body">${m.d||esc(m.text)}</div>`;
-    if(m.rej) h+=`<details class="rej"><summary>LLaDA's rejected edit</summary><div>${m.rej}</div></details>`;
+    if(m.rej) h+=`<details class="rej"><summary>LLaDA's rejected edit${m.why?' — '+esc(m.why):''}</summary><div>${m.rej}</div></details>`;
     h+=`</article>`;
   }
   chat.innerHTML=h+'</div>';

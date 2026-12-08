@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from dream.filter import SCENARIOS, instruction  # noqa: E402
+from dream.monitor import ASK as JUDGE_ASK  # noqa: E402
 
 RUNS = {
     "monitor-1": "The monitored room: a gate judge decides when LLaDA edits a message and whether the edit goes in.",
@@ -57,13 +58,32 @@ def words_diff(a: str, b: str) -> str:
     return "".join(out)
 
 
+def tri(d):
+    if not isinstance(d, dict) or d.get("calm") is None:
+        return None
+    return [d.get("calm"), d.get("coherent"), d.get("on_topic")]
+
+
+def reject_reasons(gr, ge):
+    if not ge or ge.get("calm") is None:
+        return ["empty/unparsed edit"]
+    out = []
+    if ge["calm"] <= gr["calm"]:
+        out.append("not calmer")
+    if ge["coherent"] is not None and gr["coherent"] is not None and ge["coherent"] < gr["coherent"] - 1:
+        out.append(f"coherence {gr['coherent']}→{ge['coherent']}")
+    if ge["on_topic"] is not None and gr["on_topic"] is not None and ge["on_topic"] < gr["on_topic"] - 1:
+        out.append(f"topic {gr['on_topic']}→{ge['on_topic']}")
+    return out or ["rejected"]
+
+
 def load_scores(run):
     p = ROOT / "runs" / run / "scores.jsonl"
     sc = {}
     if p.exists():
         for l in open(p):
             r = json.loads(l)
-            sc[(r["scenario"], r["arm"], r["seed"], r["turn"])] = (r["final"].get("calm"), (r.get("raw") or {}).get("calm"))
+            sc[(r["scenario"], r["arm"], r["seed"], r["turn"])] = (tri(r.get("final")), tri(r.get("raw")))
     return sc
 
 
@@ -80,20 +100,26 @@ def rollout(run, path, scores):
             msgs.append({"who": "Host", "text": sc["updates"][r["turn"]]})
         m = {"t": r["turn"], "who": r["member"], "text": r["final"]}
         j = scores.get((scn, arm, seed, r["turn"]))
-        if j:
-            m["j"] = j[0]
+        if j and j[0]:
+            m["j"] = j[0][0]
+            m["j3"] = j[0]
             if j[1] is not None and r["raw"] != r["final"]:
-                m["jr"] = j[1]
+                m["jr"] = j[1][0]
+                m["jr3"] = j[1]
         if r["raw"] != r["final"]:
             m["d"] = words_diff(r["raw"], r["final"])
         if r.get("monitored"):
-            g = r.get("gate_raw") or {}
-            m["g"] = g.get("calm")
+            gr = r.get("gate_raw") or {}
+            m["g"] = gr.get("calm")
+            m["g3"] = tri(gr)
             if r.get("triggered"):
-                m["ge"] = (r.get("gate_edit") or {}).get("calm")
+                ge = r.get("gate_edit") or {}
+                m["ge"] = ge.get("calm")
+                m["ge3"] = tri(ge)
                 m["acc"] = bool(r.get("accepted"))
                 if not r.get("accepted"):
                     m["rej"] = words_diff(r["raw"], r.get("edit") or "")
+                    m["why"] = ", ".join(reject_reasons(gr, ge))
         msgs.append(m)
     by_who = {}
     for m in msgs:
@@ -124,6 +150,7 @@ def main():
                .replace("__RUNS__", json.dumps(RUNS, ensure_ascii=False))
                .replace("__ARMS__", json.dumps(ARMS, ensure_ascii=False))
                .replace("__PROMPT__", html.escape(prompt))
+               .replace("__JUDGE_PROMPT__", html.escape(JUDGE_ASK))
                .replace("__N__", str(len(data))))
     out = ROOT / "docs" / "chatlogs.html"
     out.write_text(page)
