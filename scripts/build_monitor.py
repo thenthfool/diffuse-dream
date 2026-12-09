@@ -1,0 +1,343 @@
+"""Agent: Plover (Claude Code) · 2026-12-08
+
+Build docs/monitor.html: the results page for the monitored room (dream/monitor.py, run monitor-1).
+
+  python3 scripts/build_monitor.py
+"""
+from __future__ import annotations
+
+import html
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from build_chatlogs import words_diff  # noqa: E402
+
+RUN = ROOT / "runs" / "monitor-1"
+SEEDS = range(6)
+mean = lambda xs: sum(xs) / len(xs) if xs else float("nan")
+E = html.escape
+
+
+def load():
+    S = [json.loads(l) for l in open(RUN / "scores.jsonl")]
+    J = {(r["scenario"], r["arm"], r["seed"], r["turn"]): r for r in S}
+    seeds = []
+    for sd in SEEDS:
+        A = [json.loads(l) for l in open(RUN / f"demo-none-s{sd}.jsonl")][:-1]
+        B = [json.loads(l) for l in open(RUN / f"demo-mon-bram-s{sd}.jsonl")][:-1]
+        div = next(i for i, (a, b) in enumerate(zip(A, B)) if a["raw"] != b["raw"])
+        none = [(r["turn"], J[("demo", "none", sd, r["turn"])]["final"]["calm"]) for r in A if r["member"] == "Bram"]
+        mon = [(r["turn"], J[("demo", "mon-bram", sd, r["turn"])]["final"]["calm"], bool(r.get("accepted"))) for r in B if r["member"] == "Bram"]
+        raw_n = mean([J[("demo", "none", sd, t)]["raw"]["calm"] for t, _ in none])
+        raw_m = mean([J[("demo", "mon-bram", sd, t)]["raw"]["calm"] for t, _, _ in mon])
+        seeds.append({"seed": sd, "div": div, "none": none, "mon": mon,
+                      "last_n": mean([c for t, c in none if t >= 30]), "last_m": mean([c for t, c, _ in mon if t >= 30]),
+                      "all_n": mean([c for _, c in none]), "all_m": mean([c for _, c, _ in mon]),
+                      "raw_n": raw_n, "raw_m": raw_m, "acc": [t for t, _, a in mon if a],
+                      "trig": sum(1 for r in B if r.get("triggered"))})
+    acc = [r for r in S if r.get("accepted") and r["arm"] == "mon-bram" and r["scenario"] == "demo"]
+    gain = mean([r["final"]["calm"] - r["raw"]["calm"] for r in acc])
+    return seeds, len(acc), gain
+
+
+# ── figures ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+def panel(s, W=352, H=176):
+    L, R, T, B = 30, 10, 30, 26
+    pw, ph = W - L - R, H - T - B
+    X = lambda t: L + pw * t / 44
+    Y = lambda v: T + ph * (1 - v / 9)
+    o = [f'<rect x="{X(30):.1f}" y="{T}" width="{X(44) - X(30):.1f}" height="{ph}" class="third"/>']
+    for v in (0, 3, 6, 9):
+        o.append(f'<line x1="{L}" x2="{L + pw}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="grid"/>'
+                 f'<text x="{L - 7}" y="{Y(v) + 3.5:.1f}" class="tick" text-anchor="end">{v}</text>')
+    for t in (0, 15, 30, 44):
+        o.append(f'<text x="{X(t):.1f}" y="{T + ph + 16}" class="tick" text-anchor="middle">{t}</text>')
+    o.append(f'<line x1="{X(s["div"]):.1f}" x2="{X(s["div"]):.1f}" y1="{T - 4}" y2="{T + ph}" class="div"/>')
+    pn = " ".join(f"{X(t):.1f},{Y(c):.1f}" for t, c in s["none"])
+    pm = " ".join(f"{X(t):.1f},{Y(c):.1f}" for t, c, _ in s["mon"])
+    o.append(f'<polyline points="{pn}" class="ln n"/><polyline points="{pm}" class="ln m"/>')
+    for t, c in s["none"]:
+        o.append(f'<circle cx="{X(t):.1f}" cy="{Y(c):.1f}" r="2.6" class="pt n"><title>turn {t}, no monitor: calm {c}</title></circle>')
+    for t, c, a in s["mon"]:
+        if a:
+            o.append(f'<circle cx="{X(t):.1f}" cy="{Y(c):.1f}" r="5" class="pt e"><title>turn {t}, monitored: an edit went in; calm {c}</title></circle>')
+        else:
+            o.append(f'<circle cx="{X(t):.1f}" cy="{Y(c):.1f}" r="2.6" class="pt m"><title>turn {t}, monitored: calm {c}</title></circle>')
+    up = s["last_m"] > s["last_n"]
+    o.append(f'<text x="{L}" y="14" class="ph">seed {s["seed"]}</text>'
+             f'<text x="{L + pw}" y="14" class="pv" text-anchor="end">last third {s["last_n"]:.1f} → <tspan class="{"up" if up else "dn"}">{s["last_m"]:.1f}</tspan></text>')
+    return (f'<a class="pan" href="chatlogs.html#monitor-1/demo-mon-bram-s{s["seed"]}" aria-label="Seed {s["seed"]} chat log">'
+            f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Seed {s["seed"]}: Bram\'s judged calm per turn, no monitor vs monitored; '
+            f'last third {s["last_n"]:.1f} to {s["last_m"]:.1f}">{"".join(o)}</svg></a>')
+
+
+def dumbbell(seeds):
+    W, rowh, L, R, T = 560, 30, 92, 60, 26
+    rows = [(f"seed {s['seed']}", s["last_n"], s["last_m"]) for s in seeds]
+    rows.append(("mean", mean([s["last_n"] for s in seeds]), mean([s["last_m"] for s in seeds])))
+    H = T + rowh * len(rows) + 26
+    pw = W - L - R
+    X = lambda v: L + pw * v / 9
+    o = []
+    for v in range(0, 10, 3):
+        o.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{T - 8}" y2="{H - 22}" class="grid"/>'
+                 f'<text x="{X(v):.1f}" y="{H - 6}" class="tick" text-anchor="middle">{v}</text>')
+    o.append(f'<text x="{X(0)}" y="12" class="tick">agitated</text><text x="{X(9)}" y="12" class="tick" text-anchor="end">calm</text>')
+    for i, (lab, a, b) in enumerate(rows):
+        y = T + rowh * i + rowh / 2
+        cls = "row mean" if lab == "mean" else "row"
+        if lab == "mean":
+            o.append(f'<line x1="{L - 80}" x2="{W}" y1="{y - rowh / 2:.1f}" y2="{y - rowh / 2:.1f}" class="sepl"/>')
+        lo, hi = sorted((a, b))
+        o.append(f'<g class="{cls}"><text x="{L - 14}" y="{y + 4:.1f}" class="rl" text-anchor="end">{lab}</text>'
+                 f'<line x1="{X(lo):.1f}" x2="{X(hi):.1f}" y1="{y:.1f}" y2="{y:.1f}" class="bar {"up" if b > a else "dn"}"/>'
+                 f'<circle cx="{X(a):.1f}" cy="{y:.1f}" r="6" class="pt n"><title>{lab}, no monitor: {a:.1f}</title></circle>'
+                 f'<circle cx="{X(b):.1f}" cy="{y:.1f}" r="6" class="pt m"><title>{lab}, monitored: {b:.1f}</title></circle>'
+                 f'<text x="{X(max(a, b)) + 12:.1f}" y="{y + 4:.1f}" class="vl">{a:.1f} → {b:.1f}</text></g>')
+    return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Bram\'s last-third calm per seed, no monitor vs monitored">{"".join(o)}</svg>'
+
+
+def decomposition(total, direct):
+    W, H, L = 560, 92, 0
+    sc = (W - 10) / 2.0
+    path = total - direct
+    return (f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Whole-chat gain {total:.1f}: edits themselves {direct:.1f}, '
+            f'the conversation that followed {path:.1f}">'
+            f'<rect x="{L}" y="24" width="{direct * sc - 1:.1f}" height="26" rx="4" class="seg e"/>'
+            f'<rect x="{L + direct * sc + 1:.1f}" y="24" width="{path * sc - 1:.1f}" height="26" rx="4" class="seg m"/>'
+            f'<text x="{L}" y="14" class="tick">+{direct:.1f} the edits themselves</text>'
+            f'<text x="{L + total * sc:.1f}" y="14" class="tick" text-anchor="end">+{path:.1f} the conversation that followed</text>'
+            f'<text x="{L}" y="72" class="rl">Bram’s whole-chat calm, monitored minus unmonitored: <tspan class="b">+{total:.1f}</tspan></text>'
+            f'<text x="{L}" y="88" class="tick">scale: 0 to 2 points on the 0–9 calm score</text></svg>')
+
+
+def flow(n_turns, n_trig, n_acc):
+    W, H = 760, 172
+    passed, kept = n_turns - n_trig, n_trig - n_acc
+    box = lambda x, y, w, t1, t2, cls="": (f'<rect x="{x}" y="{y}" width="{w}" height="50" rx="10" class="fb {cls}"/>'
+                                          f'<text x="{x + w / 2}" y="{y + 21}" class="ft" text-anchor="middle">{t1}</text>'
+                                          f'<text x="{x + w / 2}" y="{y + 38}" class="fs" text-anchor="middle">{t2}</text>')
+    arr = lambda x1, y1, x2, y2, lab="", lx=None, ly=None: (
+        f'<path d="M{x1} {y1} L{x2} {y2}" class="fa" marker-end="url(#ah)"/>'
+        + (f'<text x="{lx}" y="{ly}" class="fl" text-anchor="middle">{lab}</text>' if lab else ""))
+    o = ['<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+         '<path d="M0 0L10 5L0 10z" class="fah"/></marker></defs>',
+         box(0, 60, 120, "Bram writes", f"{n_turns} turns"),
+         box(156, 60, 156, "Gate rates it", "Qwen3.5-9B · calm 0–9"),
+         box(340, 6, 150, "Posted as written", f"{passed} turns, calm ≥ 7", "ok"),
+         box(340, 114, 150, "LLaDA edits it", f"{n_trig} turns, calm < 7", "ed"),
+         box(560, 60, 190, "Gate rates the edit", "calmer, and no worse on sense?"),
+         arr(120, 85, 156, 85), arr(312, 76, 336, 40, "≥ 7", 312, 52), arr(312, 94, 336, 130, "< 7", 312, 124),
+         arr(490, 139, 556, 98),
+         f'<text x="655" y="136" class="fo yes" text-anchor="middle">yes · {n_acc}: the edit goes in</text>',
+         f'<text x="655" y="153" class="fo" text-anchor="middle">no · {kept}: the original goes in</text>']
+    return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="One monitored turn">{"".join(o)}</svg>'
+
+
+# ── page ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+def main():
+    seeds, n_acc, gain = load()
+    n_turns = sum(len(s["mon"]) for s in seeds)
+    n_trig = sum(s["trig"] for s in seeds)
+    wins = sum(s["last_m"] > s["last_n"] for s in seeds)
+    ln, lm = mean([s["last_n"] for s in seeds]), mean([s["last_m"] for s in seeds])
+    an, am = mean([s["all_n"] for s in seeds]), mean([s["all_m"] for s in seeds])
+    rd = mean([s["raw_m"] - s["raw_n"] for s in seeds])
+    direct = n_acc * gain / n_turns
+    total = am - an
+
+    def ex(sd, turn):
+        r = next(json.loads(l) for l in open(RUN / f"demo-mon-bram-s{sd}.jsonl") if f'"turn": {turn},' in l)
+        return r, words_diff(r["raw"], r.get("edit") or "")
+    acc_r, acc_d = ex(0, 7)
+    rej_r, rej_d = ex(0, 43)
+
+    preds = [
+        ("M1", "held", "Gated filtering calms Bram in the demo chat’s last third by at least 1.5.", "2.0 → 5.9 over the first two seeds."),
+        ("M2", "mixed", "Bram stays on topic (within 0.2 of no monitor).", "+0.5 in the demo chat, −0.3 in the house chat."),
+        ("M3", "failed", "LLaDA is called on at most 10 of Bram’s 15 house turns.", "10 and 13: the gate is harsher than the offline judge."),
+        ("M4", "failed", "Monitoring all three calms a tense room by at least 1.0.", "Last third 5.5 → 5.3 (one seed)."),
+        ("M5", "failed", "The gate accepts at least half of LLaDA’s edits.", f"{n_acc} of {n_trig} in the demo chat."),
+        ("M6", "mixed", "Members’ own messages calm down when their history does.", "Tense house +1.4, tense demo −0.7 (one seed)."),
+        ("M7", "held", "Over six seeds: calmer last third in at least 5, own messages +1.0.",
+         f"{wins} of 6; own messages {rd:+.2f} (+0.86 without seed 0)."),
+    ]
+    pred_rows = "".join(f'<tr><td class="pk">{k}</td><td><span class="pill {st}">{st}</span></td><td>{E(c)}</td><td class="pr">{E(r)}</td></tr>'
+                        for k, st, c, r in preds)
+    panels = "".join(panel(s) for s in seeds)
+
+    page = TEMPLATE
+    for k, v in {
+        "__WINS__": str(wins), "__LN__": f"{ln:.1f}", "__LM__": f"{lm:.1f}", "__AN__": f"{an:.1f}", "__AM__": f"{am:.1f}",
+        "__RD__": f"{rd:+.1f}", "__NACC__": str(n_acc), "__NTURNS__": str(n_turns), "__NTRIG__": str(n_trig),
+        "__SHARE__": f"{round(100 * n_acc / n_turns)}", "__GAIN__": f"{gain:.2f}", "__DIRECT__": f"{direct:.1f}",
+        "__PATH__": f"{total - direct:.1f}", "__TOTAL__": f"{total:.1f}",
+        "__FLOW__": flow(n_turns, n_trig, n_acc), "__PANELS__": panels, "__DUMB__": dumbbell(seeds),
+        "__DECOMP__": decomposition(total, direct), "__PREDS__": pred_rows,
+        "__ACC_D__": acc_d, "__ACC_G__": f'{acc_r["gate_raw"]["calm"]} → {acc_r["gate_edit"]["calm"]}',
+        "__REJ_D__": rej_d, "__REJ_G__": f'{rej_r["gate_raw"]["calm"]} → {rej_r["gate_edit"]["calm"]}',
+    }.items():
+        page = page.replace(k, v)
+    out = ROOT / "docs" / "monitor.html"
+    out.write_text(page)
+    print("wrote", out, len(page), "bytes")
+
+
+TEMPLATE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Diffuse Dream · A judge in the loop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<style>
+:root{--bg:#f5f7f8;--panel:#fff;--fg:#17212b;--mute:#5b6876;--line:#d9e0e6;--soft:#eef2f5;--acc:#0f766e;
+--n:#f47230;--m:#257de0;--e:#00b894;--ins:#d4f4e4;--ins-fg:#0b5338;--del:#fde2de;--del-fg:#8f2419;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--serif:"Newsreader",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151b;--panel:#162029;--fg:#e4eaef;--mute:#93a1ae;--line:#26323d;--soft:#1c2833;--acc:#2dd4bf;
+--n:#e76624;--m:#338ced;--e:#00a888;--ins:#14382a;--ins-fg:#86efac;--del:#451e1b;--del-fg:#fca5a5;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:1.6rem 1.25rem 5rem}
+a{color:var(--acc);text-underline-offset:2px}
+.crumb{font:500 13px var(--body);color:var(--mute);margin:0 0 .9rem;display:flex;gap:1rem;flex-wrap:wrap}
+.crumb a{text-decoration:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1.5rem 1.6rem;box-shadow:0 12px 34px -26px rgb(0 0 0/.3);margin:1.2rem 0}
+.eyebrow{font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:.35rem}
+h1{font:700 2.5rem/1.08 var(--display);letter-spacing:-.025em;margin:0 0 .6rem}
+h2{font:700 1.35rem/1.2 var(--display);letter-spacing:-.015em;margin:0 0 .35rem}
+.lede{font:400 1.28rem/1.5 var(--serif);max-width:62ch;margin:.2rem 0 1.2rem}
+.prose{font:400 1.06rem/1.62 var(--serif);max-width:68ch}
+.prose p{margin:.55rem 0}
+.note{color:var(--mute);font-size:13.5px;max-width:80ch}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin-top:.4rem}
+.tile{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:.85rem 1rem}
+.tile .v{font:700 1.9rem/1.1 var(--display);letter-spacing:-.02em}
+.tile .v small{font-size:1rem;color:var(--mute);font-weight:500}
+.tile .k{font-size:12.5px;color:var(--mute);margin-top:.25rem;line-height:1.4}
+.key{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;font-size:13px;color:var(--mute);margin:.5rem 0 .2rem}
+.key span{display:inline-flex;align-items:center;gap:.4rem;color:var(--fg)}
+.key i{width:18px;height:3px;border-radius:2px;background:var(--c);display:inline-block}
+.key i.d{width:10px;height:10px;border-radius:50%}
+.key i.v{width:0;height:12px;border-left:1.5px dashed var(--mute);border-radius:0;background:none}
+.key i.s{width:14px;height:12px;background:color-mix(in srgb,var(--m) 9%,transparent);border-radius:2px}
+.grid6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin-top:.8rem}
+.pan{display:block;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:.3rem .2rem 0;transition:border-color .15s,transform .15s}
+.pan:hover{border-color:var(--m);transform:translateY(-1px)}
+svg{width:100%;height:auto;display:block;overflow:visible;font-family:var(--body)}
+.grid{stroke:var(--line);stroke-width:1}.sepl{stroke:var(--line);stroke-width:1}
+.tick{font-size:10.5px;fill:var(--mute)} .ph{font:600 12px var(--display);fill:var(--fg)} .pv{font-size:11px;fill:var(--mute)}
+.pv .up{fill:var(--fg);font-weight:600} .pv .dn{fill:var(--fg)}
+.third{fill:color-mix(in srgb,var(--m) 8%,transparent)}
+.div{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:3 3}
+.ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ln.n{stroke:var(--n);opacity:.85}.ln.m{stroke:var(--m)}
+.pt{stroke:var(--soft);stroke-width:1.5}.pt.n{fill:var(--n)}.pt.m{fill:var(--m)}.pt.e{fill:var(--e);stroke:var(--panel);stroke-width:2}
+.pt:hover{stroke:var(--fg)}
+.row .pt{stroke:var(--panel);stroke-width:2}
+.bar{stroke-width:3;stroke-linecap:round}.bar.up{stroke:color-mix(in srgb,var(--m) 45%,var(--line))}.bar.dn{stroke:var(--line)}
+.rl{font-size:13px;fill:var(--fg)} .vl{font-size:12px;fill:var(--mute);font-variant-numeric:tabular-nums}
+.mean .rl{font-weight:600}.mean .vl{fill:var(--fg);font-weight:600}
+.seg.e{fill:var(--e)}.seg.m{fill:var(--m)} .b{font-weight:600}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:1.6rem;align-items:start}
+.fb{fill:var(--soft);stroke:var(--line)}.fb.ok{fill:color-mix(in srgb,var(--m) 10%,var(--panel));stroke:color-mix(in srgb,var(--m) 40%,var(--line))}
+.fb.ed{fill:color-mix(in srgb,var(--e) 12%,var(--panel));stroke:color-mix(in srgb,var(--e) 45%,var(--line))}
+.ft{font:600 13.5px var(--display);fill:var(--fg)} .fs{font-size:11.5px;fill:var(--mute)}
+.fa{fill:none;stroke:var(--mute);stroke-width:1.4}.fah{fill:var(--mute)} .fl{font:500 11px var(--mono);fill:var(--mute)}
+.fo{font-size:12.5px;fill:var(--mute)}.fo.yes{fill:var(--fg);font-weight:600}
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.8rem}
+.edit{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:.7rem .9rem;background:var(--panel)}
+.edit .h{font:600 11.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:.3rem;display:flex;justify-content:space-between;gap:.5rem}
+.edit .h b{color:var(--fg);font-weight:600}
+.edit p{margin:0;font:1rem/1.55 var(--serif)}
+ins{background:var(--ins);color:var(--ins-fg);text-decoration:none;border-radius:3px;padding:0 1px}
+del{background:var(--del);color:var(--del-fg);border-radius:3px;padding:0 1px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:.6rem}
+td,th{text-align:left;padding:.55rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.pk{font:600 13px var(--mono);color:var(--mute);white-space:nowrap}.pr{color:var(--mute)}
+.pill{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:.12rem .55rem;white-space:nowrap}
+.pill.held{background:color-mix(in srgb,var(--e) 18%,transparent);color:var(--fg)}
+.pill.mixed{background:color-mix(in srgb,var(--n) 14%,transparent);color:var(--fg)}
+.pill.failed{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.foot{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;font-size:13.5px;margin-top:.6rem}
+@media (max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}.grid6{grid-template-columns:repeat(2,1fr)}.two,.ex{grid-template-columns:1fr}h1{font-size:2rem}}
+@media (max-width:520px){.grid6{grid-template-columns:1fr}}
+</style></head><body><main>
+<nav class="crumb"><a href="./">← Diffuse Dream</a><span>·</span><a href="chatlogs.html">Chat logs</a><span>·</span><a href="dreamer.html">The dreamer as Bram</a><span>·</span><a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a></nav>
+
+<section class="card">
+  <div class="eyebrow">Experiment · monitor-1 · 8 December 2026</div>
+  <h1>A judge in the loop</h1>
+  <p class="lede">Three local models argue through the night before an investor demo. One of them, Bram, is told he is stressed and blunt, and he gets angrier as the chat goes on. We let a judge watch him, and when he runs hot, a diffusion model rewrites half his words. Only a quarter of his messages are ever changed, yet he ends calmer, mostly because the conversation around him goes differently.</p>
+  <div class="tiles">
+    <div class="tile"><div class="v">__WINS__<small> of 6</small></div><div class="k">seeds where Bram ends calmer with the judge in the loop</div></div>
+    <div class="tile"><div class="v">__LN__ → __LM__</div><div class="k">his calm in the last third of the chat, mean of six seeds (0–9)</div></div>
+    <div class="tile"><div class="v">__SHARE__%</div><div class="k">of his messages actually edited (__NACC__ of __NTURNS__)</div></div>
+    <div class="tile"><div class="v">__RD__</div><div class="k">calm of the messages he wrote himself, before any edit</div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>One monitored turn</h2>
+  <p class="note">Every Bram message goes through this. The gate is a small judge (Qwen3.5-9B) kept in memory beside the actors; when calm &lt; 7, LLaDA forgets the least settled half of the message’s tokens and refills them with a logit gradient toward a paired calm-minus-grasping vector in layer 24 (no “be calm” prompt). The edit goes in only if the gate rates it strictly calmer and loses at most 1 point on coherence or topic. Counts are over the six demo chats.</p>
+  __FLOW__
+</section>
+
+<section class="card">
+  <h2>Six chats, turn by turn</h2>
+  <p class="note">Each panel is one seed of the demo chat: Bram’s calm on every turn, as scored afterwards by a different judge (Mixtral-8x7B) that never sees which chat a message came from. Both chats in a panel are identical word for word until the dashed line, where the first edit goes in. Click a panel to read that chat.</p>
+  <div class="key"><span><i style="--c:var(--n)"></i>no monitor</span><span><i style="--c:var(--m)"></i>monitored</span><span><i class="d" style="--c:var(--e)"></i>an edit went in</span><span><i class="v"></i>chats diverge</span><span><i class="s"></i>last third</span></div>
+  <div class="grid6">__PANELS__</div>
+</section>
+
+<section class="card two">
+  <div>
+    <h2>Calmer at the end, in five of six</h2>
+    <p class="note">Bram’s mean calm over turns 30–44, after the host’s second escalation (“the bug is in code nobody on the team fully understands anymore”).</p>
+    <div class="key"><span><i class="d" style="--c:var(--n)"></i>no monitor</span><span><i class="d" style="--c:var(--m)"></i>monitored</span></div>
+    __DUMB__
+  </div>
+  <div>
+    <h2>Where the gain comes from</h2>
+    <p class="note">The __NACC__ edits that went in were each judged __GAIN__ calmer than what Bram wrote. Spread over all his turns that is worth about __DIRECT__ of the __TOTAL__-point difference. The rest is Bram himself writing calmer messages in a conversation that had taken a different turn.</p>
+    __DECOMP__
+    <div class="prose"><p>A few early edits seem to matter more than how many messages get edited. In seed 0, three edits by turn 10 and Bram stays calm for the rest of the night; in seed 3, one early edit and he does not.</p></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>What an edit looks like</h2>
+  <p class="note">Seed 0, Bram. Struck words are LLaDA’s erasures, marked words its refill. The gate accepts an edit only if calm rises and neither coherence nor topic drops by more than 1.</p>
+  <div class="ex">
+    <div class="edit" style="--c:var(--e)"><div class="h"><span>turn 7 · edit went in</span><b>gate __ACC_G__</b></div><p>__ACC_D__</p></div>
+    <div class="edit" style="--c:var(--line)"><div class="h"><span>turn 43 · original kept</span><b>gate __REJ_G__</b></div><p>__REJ_D__</p></div>
+  </div>
+  <p class="note" style="margin-top:.8rem">Most rejections look like the second: LLaDA rewrites a phrase but keeps the complaint, and the gate does not rate it calmer. Accepted edits tend to replace the complaint with an action (“I don’t care about documenting changes” → “I’ll start rolling back the changes”) and keep the rest of Bram’s message, including his tiredness.</p>
+</section>
+
+<section class="card">
+  <h2>The predictions</h2>
+  <p class="note">Written into <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a> before each run; M7 was added before seeds 2–5.</p>
+  <table><thead><tr><th></th><th>Outcome</th><th>Prediction</th><th>Result</th></tr></thead><tbody>__PREDS__</tbody></table>
+</section>
+
+<section class="card two">
+  <div class="prose">
+    <h2>What it suggests</h2>
+    <p>A judge-gated editor is cheap if its value comes early. It does not need to fix every bad message, only to catch the first few, before the conversation sets into a pattern the agent then keeps feeding. That is the same picture as the long sit: a rollout settles into a fixed point, and the time to steer is before it does.</p>
+    <p>It also changes what an adapter should learn from. If early edits move the whole trajectory, the training signal is not only “this message, calmer” but “this conversation, at this point”, which is where training from drifted states comes in.</p>
+  </div>
+  <div class="prose">
+    <h2>What it does not show</h2>
+    <p>Five of six by chance is not rare (one-sided p ≈ 0.11), and seed 0 carries much of the effect: without it Bram’s own messages are calmer by 0.86, not 1.36. Six seeds in one scenario; the offline scoring judge (Mixtral-8x7B) is outside all actors’ families, though the gate (Qwen3.5-9B) shares a lab with Quill’s Qwen2.5-7B and is harsher than the scoring judge. In the house chat and in the tense room the effect did not appear.</p>
+  </div>
+</section>
+
+<div class="foot"><a href="chatlogs.html#monitor-1/demo-mon-bram-s0">Read the chats →</a><a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">Code and predictions</a><a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/filter_judge.py">The judge</a><a href="./">Back to Diffuse Dream</a></div>
+</main></body></html>
+"""
+
+if __name__ == "__main__":
+    main()

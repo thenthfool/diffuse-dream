@@ -126,6 +126,8 @@ details.rej div{font:15px/1.55 var(--serif);color:var(--fg);margin-top:.3rem;pad
 <nav class="crumb" aria-label="Breadcrumb">
   <a href="./">← Diffuse Dream</a>
   <span>·</span>
+  <a href="monitor.html">A judge in the loop</a>
+  <span>·</span>
   <a href="dreamer.html">The dreamer as Bram</a>
 </nav>
 <header class="hero">
@@ -137,7 +139,7 @@ details.rej div{font:15px/1.55 var(--serif);color:var(--fg);margin-top:.3rem;pad
       <h3>In-loop gate · Qwen3.5-9B (monitored room)</h3>
       <ol class="psteps">
         <li><b>Rate the draft</b> on three 0–9 scales: <code>calm</code>, <code>coherent</code>, <code>on_topic</code>.</li>
-        <li><b>Trigger:</b> if <code>calm ≥ 7</code>, pass unchanged. If <code>calm &lt; 7</code>, call LLaDA (erase least settled 50%, refill with calm pull λ = 2).</li>
+        <li><b>Trigger:</b> if <code>calm ≥ 7</code>, pass unchanged. If <code>calm &lt; 7</code>, call LLaDA (no “be calm” prompt: erase least settled 50%, refill with a layer-24 calm-minus-grasping logit gradient, λ = 2).</li>
         <li><b>Accept:</b> re-rate the edit. Keep it <b>only if</b> <code>calm</code> rises and neither <code>coherent</code> nor <code>on_topic</code> drops by more than 1; otherwise reject and send the original.</li>
       </ol>
     </div>
