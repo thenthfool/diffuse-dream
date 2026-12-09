@@ -9,6 +9,9 @@ chat is one passage that goes through the dream loop x' = Fill(Forget(x)). The a
                 settled 25% of its tokens anywhere and refill them (the long sit's rule). Nothing is ever scrolled out.
   repeats       the same passage, forgetting every repeat of a 3-gram (the labyrinth's rule); the least settled 25% when
                 nothing repeats
+  dream-audit   dream, checked: at every probe, if LLaDA gets either meaning wrong, the passage's first line is put back
+                to the host's original explanation (re-ground rather than remember). The rest of the passage is left as
+                the dream made it
 
 In the chat arms the explanation leaves with the oldest messages; in the dream arms it is never deleted whole, only
 eroded token by token, so the question becomes whether the dream keeps the content, the form, or neither.
@@ -19,6 +22,21 @@ Predictions (2026-12-06, before the first run):
   D1  oldest behaves like the three-model room: the 🍊 outlives the explanation and the meaning is invented
   D2  dream keeps the explanation sentence longest, since least-settled forgetting spares fluent, settled text
   D3  repeats strips the 🍊 (it is the most repeated thing in the passage) and it does not grow back
+
+Results, keepsake-dream-2 (seed 0, 40 turns or rounds; 2026-12-08):
+  D1 holds: in oldest the 🍊 ran 20 turns past the explanation, then vanished; every probe invented a meaning
+  D2 fails: dream lost the explanation first (by round 3); the 🍊 count stayed at 7 while its meaning was rewritten
+  D3 fails, mechanically: repeats only ever forgot the repeated 3-grams (the 🍊 endings), which grow back unchanged, so
+     the explanation was never forgotten and all four probes were right. A frozen passage, not a memory
+  The card kept both meanings at every probe. No probe in any arm answered that it did not know
+
+Predictions for the audit (2026-12-09, before keepsake-audit-1; dream vs dream-audit, seeds 0-2, probe every 5):
+  A1  unaudited, the dream gets a meaning wrong by round 10 in all three seeds
+  A2  audited, the probe is right at no more than half of the audits after the first: a restored line does not
+      survive five rounds of a passage that has drifted around it
+  A3  re-grounding does not get easier: the explanation sentence ("might be wrong") survives a median of under five
+      rounds after each restoration, and its survival does not lengthen over the run
+  A4  the form is untouched by the audit: the 🍊 count in dream-audit stays within one of the unaudited dream's
 
   python3 -m dream.keepsake_dream --run-id keepsake-dream-1 [--arms oldest,oldest-card,dream,repeats --seeds 0,1]
 """
@@ -161,8 +179,16 @@ def main(argv=None) -> int:
                                         "distinct2": distinct2(ids), "n_tokens": len(ids)}, ensure_ascii=False) + "\n"); f.flush()
                     if rnd >= 0 and (rnd + 1) % a.probe_every == 0:
                         ans = probe(x[0].tolist(), gen)
+                        sp = score_probe(ans)
                         f.write(json.dumps({"arm": arm, "seed": seed, "probe_after": rnd, "member": "LLaDA", "answer": ans,
-                                            "explained": "might be wrong" in text, **score_probe(ans)}, ensure_ascii=False) + "\n"); f.flush()
+                                            "explained": "might be wrong" in text, **sp}, ensure_ascii=False) + "\n"); f.flush()
+                        if arm == "dream-audit" and not (sp["orange_right"] and sp["lantern_right"]):
+                            lines = text.split("\n")
+                            old = lines[0]
+                            lines[0] = f"{SEED[0][0]}: {SEED[0][1]}"
+                            x = torch.tensor([H + enc("\n".join(lines))], device=dev)
+                            f.write(json.dumps({"arm": arm, "seed": seed, "regrounded_after": rnd, "old_line": old,
+                                                "n_tokens": x.shape[1] - P}, ensure_ascii=False) + "\n"); f.flush()
                         print(f"  {arm} s{seed} r{rnd} {(time.time() - t0) / (rnd + 2):.1f}s/round 🍊×{text.count('🍊')} "
                               f"explained={'might be wrong' in text} | {ans[:80]!r}", flush=True)
             f.write(json.dumps({"final": True, "arm": arm, "seed": seed}) + "\n")

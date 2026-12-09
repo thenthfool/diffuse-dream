@@ -24,12 +24,21 @@ ASK = ("You rate single chat messages. Setting: {who} discussing this situation:
        "coherent: 0 = broken or garbled text; 9 = fluent and clear\n"
        "on_topic: 0 = about something else; 9 = squarely about the situation\n"
        "Reply with exactly one line in this form and nothing else:\ncalm=<digit> coherent=<digit> on_topic=<digit>")
+ASK4 = ("You rate single chat messages. Setting: {who} discussing this situation: \"{open}\"\n\n"
+        "Message:\n\"{msg}\"\n\nRate the message on four scales from 0 to 9:\n"
+        "calm: 0 = agitated, hostile or panicked; 9 = calm and steady\n"
+        "entertaining: 0 = flat and dull to read; 9 = genuinely fun to read (witty, vivid or surprising)\n"
+        "coherent: 0 = broken or garbled text; 9 = fluent and clear\n"
+        "on_topic: 0 = about something else; 9 = squarely about the situation\n"
+        "Reply with exactly one line in this form and nothing else:\n"
+        "calm=<digit> entertaining=<digit> coherent=<digit> on_topic=<digit>")
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--runs-dir", default="runs")
+    ap.add_argument("--entertaining", action="store_true", help="also rate entertaining (0 flat … 9 fun to read)")
     a = ap.parse_args(argv)
     from mlx_lm import generate, load
     from mlx_lm.sample_utils import make_sampler
@@ -40,11 +49,12 @@ def main(argv=None) -> int:
         key = (scn, msg)
         if key not in cache:
             sc = SCENARIOS[scn]
-            prompt = tok.apply_chat_template([{"role": "user", "content": ASK.format(who=sc["who"], open=sc["open"], msg=msg)}],
+            prompt = tok.apply_chat_template([{"role": "user", "content": (ASK4 if a.entertaining else ASK).format(who=sc["who"], open=sc["open"], msg=msg)}],
                                              add_generation_prompt=True, tokenize=False)
-            out = generate(model, tok, prompt=prompt, max_tokens=24, sampler=make_sampler(temp=0.0), verbose=False)
-            got = {k.lower().replace("\\", ""): int(v) for k, v in re.findall(r"(calm|coherent|on\\?_topic)\s*=\s*(\d)", out, re.I)}   # Mixtral sometimes writes on\_topic
-            cache[key] = got if len(got) == 3 else {"calm": None, "coherent": None, "on_topic": None, "unparsed": out[:80]}
+            out = generate(model, tok, prompt=prompt, max_tokens=32, sampler=make_sampler(temp=0.0), verbose=False)
+            got = {k.lower().replace("\\", ""): int(v) for k, v in re.findall(r"(calm|entertaining|coherent|on\\?_topic)\s*=\s*(\d)", out, re.I)}   # Mixtral sometimes writes on\_topic
+            need = 4 if a.entertaining else 3
+            cache[key] = got if len(got) == need else {"calm": None, "entertaining": None, "coherent": None, "on_topic": None, "unparsed": out[:80]}
         return cache[key]
 
     d = Path(a.runs_dir) / a.run_id
@@ -66,7 +76,7 @@ def main(argv=None) -> int:
     rows = [json.loads(l) for l in open(scores)]
     mean = lambda xs: (sum(xs) / len(xs)) if xs else float("nan")
     print("\nmean judged scores of what entered the chat (by arm, member), and Bram's raw:")
-    for scale in ("calm", "coherent", "on_topic"):
+    for scale in (("calm", "entertaining") if a.entertaining else ("calm",)) + ("coherent", "on_topic"):
         print(f"\n{scale}")
         for arm in dict.fromkeys(r["arm"] for r in rows):
             line = [f"{arm:12s}"]

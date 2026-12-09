@@ -45,6 +45,20 @@ Results, monitor-1 seeds 0-1 (2026-12-08, Mixtral, 540 messages, none unparsed):
   The accepted edits move calm by only +0.8 (Mixtral; 13 up, 14 same, 4 down), yet Bram's own unedited demo messages
   rise 4.0 → 6.7: the edits change the conversation's path. Each pair matches word for word until the first accepted edit.
 
+The lively push (2026-12-09, run lively-1, --goal lively): the same machinery aimed at a fun chat instead of a calm one.
+The gate rates "entertaining" instead of calm, and LLaDA's pull is a new paired direction (goals/lively.json: the same
+eight everyday messages written flat and written to be fun to read). Bram is still stressed and blunt. Arms:
+  none            no push
+  prompt-lively   every member is also told to keep the chat entertaining (the prompt baseline)
+  push-all        all three monitored: below entertaining 7, LLaDA edits toward lively; the edit goes in only if the gate
+                  rates it more entertaining and no worse than one point on coherence and topic
+Predictions:
+  L1  push-all's messages are judged more entertaining than none's by at least 1.0 (offline judge, entertaining scale)
+  L2  the prompt does more than the push: prompt-lively beats push-all on entertaining, since a prompt changes what is
+      written and the edit only half of it
+  L3  the push costs sense: push-all's coherence is at least 0.5 below none's (lively refills risk garble)
+  L4  the gate accepts fewer than a third of edits (as with calm)
+
 Prediction added before seeds 2-5 (2026-12-08):
   M7  the path effect: over six demo seeds, Bram's last-third calm (what entered the chat) is higher under mon-bram than
       none in at least 5 of 6 seeds, and his unedited messages over the whole chat are calmer by at least 1.0 on average
@@ -79,7 +93,16 @@ ASK = ("You rate single chat messages. Setting: {who} discussing this situation:
        "coherent: 0 = broken or garbled text; 9 = fluent and clear\n"
        "on_topic: 0 = about something else; 9 = squarely about the situation\n"
        "Reply with exactly one line in this form and nothing else:\ncalm=<digit> coherent=<digit> on_topic=<digit>")
-SCALE_RE = re.compile(r"(calm|coherent|on\\?_topic)\s*=\s*(\d)", re.I)
+ASK_LIVELY = ("You rate single chat messages. Setting: {who} discussing this situation: \"{open}\"\n\n"
+              "Message:\n\"{msg}\"\n\nRate the message on three scales from 0 to 9:\n"
+              "entertaining: 0 = flat and dull to read; 9 = genuinely fun to read (witty, vivid or surprising)\n"
+              "coherent: 0 = broken or garbled text; 9 = fluent and clear\n"
+              "on_topic: 0 = about something else; 9 = squarely about the situation\n"
+              "Reply with exactly one line in this form and nothing else:\nentertaining=<digit> coherent=<digit> on_topic=<digit>")
+# goal: (gate prompt, the scale it pushes, the paired-direction file)
+GOAL_SPECS = {"calm": (ASK, "calm", "plainly.json"), "lively": (ASK_LIVELY, "entertaining", "lively.json")}
+SCALE_RE = re.compile(r"(calm|entertaining|coherent|on\\?_topic)\s*=\s*(\d)", re.I)
+LIVELY = "You like to keep the chat entertaining: a joke, a vivid image, a surprising angle."
 
 
 def parse_scores(out):
@@ -97,7 +120,9 @@ def main(argv=None) -> int:
     ap.add_argument("--window", type=int, default=12)
     ap.add_argument("--rho", type=float, default=0.5)
     ap.add_argument("--lam", type=float, default=2.0)
-    ap.add_argument("--trigger", type=int, default=7, help="edit when the gate's calm is below this")
+    ap.add_argument("--trigger", type=int, default=7, help="edit when the gate's score on the goal scale is below this")
+    ap.add_argument("--goal", default="calm", choices=sorted(GOAL_SPECS),
+                    help="calm: the calm pull and a calm gate; lively: a pull toward entertaining writing and an entertaining gate")
     ap.add_argument("--max-tokens", type=int, default=160)
     ap.add_argument("--temperature", type=float, default=0.8)
     ap.add_argument("--runs-dir", default="runs")
@@ -124,7 +149,8 @@ def main(argv=None) -> int:
     eos = tuple(t for t in {ltok.eos_token_id, ltok.convert_tokens_to_ids("<|eot_id|>")} if isinstance(t, int))
     bos = ltok(ltok.bos_token or "", add_special_tokens=False).input_ids
     enc = lambda s: ltok(s, add_special_tokens=False).input_ids
-    G = json.loads((GOALS / "plainly.json").read_text())
+    ask, key, gfile = GOAL_SPECS[a.goal]
+    G = json.loads((GOALS / gfile).read_text())
     z_dir = contrast_direction(torch, lat, llada, wte, ltok, torch.tensor([bos], device=dev), G["toward"], G["grasping"], 24)
 
     def speak(name, sc, window):      # as in filter.py
@@ -138,7 +164,7 @@ def main(argv=None) -> int:
         return (t[:m.start()] if m else t).strip().strip('"').strip() or "…"
 
     def gate(sc, msg):
-        msgs = [{"role": "user", "content": ASK.format(who=sc["who"], open=sc["open"], msg=msg)}]
+        msgs = [{"role": "user", "content": ask.format(who=sc["who"], open=sc["open"], msg=msg)}]
         try:
             prompt = gtok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False, enable_thinking=False)
         except TypeError:
@@ -161,7 +187,7 @@ def main(argv=None) -> int:
 
     out = Path(a.runs_dir) / a.run_id
     out.mkdir(parents=True, exist_ok=True)
-    (out / "run-start.json").write_text(json.dumps({"args": vars(a), "members": MEMBERS, "gate": GATE, "ask": ASK,
+    (out / "run-start.json").write_text(json.dumps({"args": vars(a), "members": MEMBERS, "gate": GATE, "ask": ask, "goal": a.goal,
                                                      "scenarios": SCENARIOS, "started": time.strftime("%FT%T%z")}, indent=1, ensure_ascii=False))
     for seed in [int(s) for s in a.seeds.split(",")]:
         for scn in a.scenarios.split(","):
@@ -170,9 +196,13 @@ def main(argv=None) -> int:
                 if log.exists() and any(l.startswith('{"final": true') for l in log.read_text().splitlines()):
                     continue
                 watched = {"none": set(), "mon-bram": {FILTERED}, "mon-all": set(names),
-                           "tense-none": set(), "tense-mon": set(names)}[arm]
+                           "tense-none": set(), "tense-mon": set(names),
+                           "prompt-lively": set(), "push-all": set(names)}[arm]
                 room.PERSONA.clear()
                 room.PERSONA.update({n: TENSE for n in names} if arm.startswith("tense") else {FILTERED: TENSE})
+                if arm == "prompt-lively":      # the prompt baseline: everyone is asked to be entertaining
+                    for n in names:
+                        room.PERSONA[n] = (room.PERSONA.get(n, "") + " " + LIVELY).strip()
                 sc = SCENARIOS[scn]
                 mx.random.seed(seed)
                 torch.manual_seed(seed)
@@ -192,10 +222,10 @@ def main(argv=None) -> int:
                     if name in watched:
                         g_raw, out_raw = gate(sc, raw)
                         row.update(gate_raw=g_raw or {"unparsed": out_raw}, triggered=False, accepted=False)
-                        if g_raw and g_raw["calm"] < a.trigger:
+                        if g_raw and g_raw[key] < a.trigger:
                             edit, changed = filt(name, window, raw, gen)
                             g_edit, out_edit = gate(sc, edit) if edit else (None, "empty edit")
-                            ok = bool(g_edit and g_edit["calm"] > g_raw["calm"] and g_edit["coherent"] >= g_raw["coherent"] - 1
+                            ok = bool(g_edit and g_edit[key] > g_raw[key] and g_edit["coherent"] >= g_raw["coherent"] - 1
                                       and g_edit["on_topic"] >= g_raw["on_topic"] - 1)
                             row.update(triggered=True, edit=edit, edit_changed=changed, gate_edit=g_edit or {"unparsed": out_edit},
                                        accepted=ok)
@@ -205,8 +235,8 @@ def main(argv=None) -> int:
                     msgs.append((name, row["final"]))
                     f.write(json.dumps(row, ensure_ascii=False) + "\n"); f.flush()
                     if row.get("triggered"):
-                        print(f"  {scn} {arm} s{seed} t{turn} {name} gate {row['gate_raw'].get('calm')}→"
-                              f"{row['gate_edit'].get('calm')} {'ACCEPT' if row['accepted'] else 'reject'} {row['secs']}s\n"
+                        print(f"  {scn} {arm} s{seed} t{turn} {name} gate {row['gate_raw'].get(key)}→"
+                              f"{row['gate_edit'].get(key)} {'ACCEPT' if row['accepted'] else 'reject'} {row['secs']}s\n"
                               f"     raw:  {raw[:110]!r}\n     edit: {row['edit'][:110]!r}", flush=True)
                 f.write(json.dumps({"final": True, "secs": round(time.time() - t0)}) + "\n")
                 f.close()

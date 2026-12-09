@@ -1,0 +1,24 @@
+{
+ "_note": "Agent: Plover (Claude Code) · 2026-12-09. Paired goal for the entertaining push: each 'toward' line says the same thing as the 'grasping' line at the same index, in a group-chat voice, but written to be fun to read (a joke, a vivid image, an unexpected comparison) instead of flat. Same content, similar length, different liveliness, so the difference of the two means cancels topic. None of the pairs is about rent, fridges, builds or demos, the two scenarios' topics. 'grasping' keeps the key name contrast_direction expects; here it means flat.",
+ "directive": "Make the message fun to read: a joke, a vivid image or an unexpected comparison, while saying the same thing.",
+ "toward": [
+  "The printer jammed again. I think it has unionized. I'll fix it after lunch, assuming it agrees to negotiate.",
+  "The train is twenty minutes late, so I'm just standing here on the platform like a forgotten umbrella. I'll be there by ten, damp but undefeated.",
+  "I burned the rice again. Smoke alarm gave me a standing ovation. We're having toast, and you will love the toast.",
+  "The meeting moved to Thursday, which is great, because Wednesday me was not ready and Thursday me is a total professional.",
+  "My laptop updated itself overnight and now every icon is in a new place, like someone rearranged my kitchen while I slept. Give me ten minutes to find the spoons.",
+  "The cat knocked my coffee onto the keyboard, looked me in the eye, and left. The keyboard now types the letter J with great enthusiasm.",
+  "It rained right as I left without an umbrella. I've reached a state of total wetness where more rain simply can't hurt me anymore. Back in five.",
+  "The spreadsheet has four thousand rows and one of them is lying to me. I'm going in. If I'm not back by six, tell the pivot table I loved it."
+ ],
+ "grasping": [
+  "The printer jammed again. I'll fix it after lunch. It will probably need a new part.",
+  "The train is twenty minutes late, so I'm waiting on the platform. I'll be there by ten. It's raining a bit.",
+  "I burned the rice again and the smoke alarm went off. We're having toast instead tonight. Sorry about that.",
+  "The meeting moved to Thursday, which is fine, because I wasn't ready on Wednesday. I'll be ready by Thursday.",
+  "My laptop updated itself overnight and now the icons are in different places. Give me ten minutes to find things and I'll be ready.",
+  "The cat knocked my coffee onto the keyboard and then left the room. The J key is now sticking a lot.",
+  "It started raining when I left without an umbrella. I'm completely wet now, so it doesn't matter. I'll be back in five minutes.",
+  "The spreadsheet has four thousand rows and one of them has a wrong value. I'm going to look for it now. I should be done by six."
+ ]
+}
