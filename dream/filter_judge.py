@@ -60,7 +60,7 @@ def main(argv=None) -> int:
     d = Path(a.runs_dir) / a.run_id
     scores = d / "scores.jsonl"
     with scores.open("w") as f:
-        for log in sorted(d.glob("*-s*.jsonl")):
+        for log in sorted(d.glob("*-s[0-9]*.jsonl")):
             for l in open(log):
                 r = json.loads(l)
                 if "turn" not in r:

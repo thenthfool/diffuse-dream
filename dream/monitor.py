@@ -58,6 +58,14 @@ Predictions:
       written and the edit only half of it
   L3  the push costs sense: push-all's coherence is at least 0.5 below none's (lively refills risk garble)
   L4  the gate accepts fewer than a third of edits (as with calm)
+Partial results (2026-12-09, provisional: scored by the gate model itself; house push-all still running):
+  entertaining 0-9, mean of all three members   none   prompt-lively   push-all
+    demo                                         2.5        7.4          2.1
+    house                                        2.1        6.9           -
+  The push does nothing: every one of push-all's 45 demo turns was sent to LLaDA and the gate accepted 3 edits, each a
+  rephrasing rather than a joke. The prompt alone makes the chat entertaining (Quill and Ivy start a "Bug Slayer"
+  treasure-hunt bit, and Bram plays the straight man), at a cost in on-topic in the house chat (8.8 → 7.4).
+  So far: L1 fails, L2 holds, L3 fails (coherence 8.9 vs 8.7), L4 holds (3/45).
 
 Prediction added before seeds 2-5 (2026-12-08):
   M7  the path effect: over six demo seeds, Bram's last-third calm (what entered the chat) is higher under mon-bram than

@@ -24,7 +24,11 @@ RUNS = {
     "monitor-1": "The monitored room: a gate judge decides when LLaDA edits a message and whether the edit goes in.",
     "filter-1": "The filter: Bram's every message passes through LLaDA before it enters the chat.",
     "filter-1b": "The dreamer, rerun: LLaDA writes Bram's whole message, prompted like the actors.",
+    "lively-1": "The entertaining push: the same gate and editor aimed at a fun chat instead of a calm one. Scores are provisional until the blind judge runs.",
 }
+# which 0-9 scale a run is about; lively-1 is scored by the gate model until Mixtral has rated it
+SCALE = {"lively-1": "entertaining"}
+PROVISIONAL = {"lively-1": "gate-scores-provisional.jsonl"}
 ARMS = {
     "none": "no filter or monitor",
     "refill": "every Bram message: half its tokens forgotten and refilled by LLaDA, unguided",
@@ -35,6 +39,8 @@ ARMS = {
     "mon-all": "all three monitored",
     "tense-none": "tense room (all three told they are stressed and blunt), no monitor",
     "tense-mon": "tense room, all three monitored",
+    "prompt-lively": "no editor; every member is also told to keep the chat entertaining (the prompt baseline)",
+    "push-all": "all three monitored: below entertaining 7, LLaDA edits toward lively writing; the edit goes in only if the gate rates it more entertaining",
 }
 ARM_ORDER = list(ARMS)
 
@@ -58,18 +64,18 @@ def words_diff(a: str, b: str) -> str:
     return "".join(out)
 
 
-def tri(d):
-    if not isinstance(d, dict) or d.get("calm") is None:
+def tri(d, key="calm"):
+    if not isinstance(d, dict) or d.get(key) is None:
         return None
-    return [d.get("calm"), d.get("coherent"), d.get("on_topic")]
+    return [d.get(key), d.get("coherent"), d.get("on_topic")]
 
 
-def reject_reasons(gr, ge):
-    if not ge or ge.get("calm") is None:
+def reject_reasons(gr, ge, key="calm"):
+    if not ge or ge.get(key) is None:
         return ["empty/unparsed edit"]
     out = []
-    if ge["calm"] <= gr["calm"]:
-        out.append("not calmer")
+    if ge[key] <= gr[key]:
+        out.append("not calmer" if key == "calm" else f"not more {key}")
     if ge["coherent"] is not None and gr["coherent"] is not None and ge["coherent"] < gr["coherent"] - 1:
         out.append(f"coherence {gr['coherent']}→{ge['coherent']}")
     if ge["on_topic"] is not None and gr["on_topic"] is not None and ge["on_topic"] < gr["on_topic"] - 1:
@@ -78,16 +84,26 @@ def reject_reasons(gr, ge):
 
 
 def load_scores(run):
+    """(scores by turn, the judge's name). Falls back to a provisional gate-model scoring where one exists."""
+    key = SCALE.get(run, "calm")
     p = ROOT / "runs" / run / "scores.jsonl"
     sc = {}
     if p.exists():
         for l in open(p):
             r = json.loads(l)
-            sc[(r["scenario"], r["arm"], r["seed"], r["turn"])] = (tri(r.get("final")), tri(r.get("raw")))
-    return sc
+            sc[(r["scenario"], r["arm"], r["seed"], r["turn"])] = (tri(r.get("final"), key), tri(r.get("raw"), key))
+        return sc, "Mixtral blind judge"
+    q = ROOT / "runs" / run / PROVISIONAL.get(run, "-")
+    if q.exists():
+        for l in open(q):
+            r = json.loads(l)
+            sc[(r["scenario"], r["arm"], r["seed"], r["turn"])] = (tri(r.get("gate"), key), None)
+        return sc, "Qwen3.5 gate, provisional"
+    return sc, "Mixtral blind judge"
 
 
-def rollout(run, path, scores):
+def rollout(run, path, scores, judge="Mixtral blind judge"):
+    key = SCALE.get(run, "calm")
     rows = [json.loads(l) for l in open(path)]
     if not any(r.get("final") is True for r in rows):
         return None                                            # unfinished
@@ -110,16 +126,16 @@ def rollout(run, path, scores):
             m["d"] = words_diff(r["raw"], r["final"])
         if r.get("monitored"):
             gr = r.get("gate_raw") or {}
-            m["g"] = gr.get("calm")
-            m["g3"] = tri(gr)
+            m["g"] = gr.get(key)
+            m["g3"] = tri(gr, key)
             if r.get("triggered"):
                 ge = r.get("gate_edit") or {}
-                m["ge"] = ge.get("calm")
-                m["ge3"] = tri(ge)
+                m["ge"] = ge.get(key)
+                m["ge3"] = tri(ge, key)
                 m["acc"] = bool(r.get("accepted"))
                 if not r.get("accepted"):
                     m["rej"] = words_diff(r["raw"], r.get("edit") or "")
-                    m["why"] = ", ".join(reject_reasons(gr, ge))
+                    m["why"] = ", ".join(reject_reasons(gr, ge, key))
         msgs.append(m)
     by_who = {}
     for m in msgs:
@@ -128,7 +144,7 @@ def rollout(run, path, scores):
     means = {w: round(sum(v) / len(v), 1) for w, v in by_who.items()}
     all_j = [v for vals in by_who.values() for v in vals]
     return {"id": f"{run}/{path.stem}", "run": run, "scenario": scn, "arm": arm, "seed": seed,
-            "who": sc["who"], "msgs": msgs,
+            "who": sc["who"], "msgs": msgs, "scale": key, "judge": judge,
             "bram": means.get("Bram"),
             "room": round(sum(all_j) / len(all_j), 1) if all_j else None,
             "means": means or None,
@@ -138,9 +154,9 @@ def rollout(run, path, scores):
 def main():
     data = []
     for run in RUNS:
-        scores = load_scores(run)
+        scores, judge = load_scores(run)
         for p in sorted((ROOT / "runs" / run).glob("*-s[0-9]*.jsonl")):
-            r = rollout(run, p, scores)
+            r = rollout(run, p, scores, judge)
             if r:
                 data.append(r)
     data.sort(key=lambda r: (list(RUNS).index(r["run"]), r["scenario"] != "demo", r["seed"], ARM_ORDER.index(r["arm"])))
