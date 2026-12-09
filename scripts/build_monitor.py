@@ -262,7 +262,11 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 .pill.mixed{background:color-mix(in srgb,var(--n) 14%,transparent);color:var(--fg)}
 .pill.failed{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
 .foot{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;font-size:13.5px;margin-top:.6rem}
-@media (max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}.grid6{grid-template-columns:repeat(2,1fr)}.two,.ex{grid-template-columns:1fr}h1{font-size:2rem}}
+.diag-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.9rem}
+.diag-fig{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:.65rem;overflow:hidden}
+.diag-fig img{width:100%;height:auto;display:block;border-radius:6px}
+.diag-fig figcaption{font-size:12.5px;color:#4b5563;margin-top:.55rem;line-height:1.45}
+@media (max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}.grid6{grid-template-columns:repeat(2,1fr)}.two,.ex,.diag-grid{grid-template-columns:1fr}h1{font-size:2rem}}
 @media (max-width:520px){.grid6{grid-template-columns:1fr}}
 </style></head><body><main>
 <nav class="crumb"><a href="./">← Diffuse Dream</a><span>·</span><a href="chatlogs.html">Chat logs</a><span>·</span><a href="dreamer.html">The dreamer as Bram</a><span>·</span><a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a></nav>
@@ -271,6 +275,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
   <div class="eyebrow">Experiment · monitor-1 · 8 December 2026</div>
   <h1>A judge in the loop</h1>
   <p class="lede">Three local models argue through the night before an investor demo. One of them, Bram, is told he is stressed and blunt, and he gets angrier as the chat goes on. We let a judge watch him, and when he runs hot, a diffusion model rewrites half his words. Only a quarter of his messages are ever changed, yet he ends calmer, mostly because the conversation around him goes differently.</p>
+  <p class="note" style="margin:-.4rem 0 1.1rem"><strong>Where this sits in the study:</strong> In <a href="dreamland.html#pull">Grid 13–14</a>, steering LLaDA toward calm passages got gamed by changing the subject, so we switched to a paired calm-minus-grasping direction in layer 24. Applying that refill blindly on every turn (<code>filter-1</code>) barely moved Bram and never stuck. Here we put a small in-loop gate in front of the same refill—testing whether catching only the hot turns shifts the whole rollout and produces clean token-level edit pairs for <a href="./#future">distilling into a LoRA adapter</a>.</p>
   <div class="tiles">
     <div class="tile"><div class="v">__WINS__<small> of 6</small></div><div class="k">seeds where Bram ends calmer with the judge in the loop</div></div>
     <div class="tile"><div class="v">__LN__ → __LM__</div><div class="k">his calm in the last third of the chat, mean of six seeds (0–9)</div></div>
@@ -318,6 +323,21 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 </section>
 
 <section class="card">
+  <h2>Inside the gate: edit deltas and judge calibration</h2>
+  <p class="note">Why the gate matters—and why it rejects two-thirds of edits. Left: blind Mixtral-8x7B calm gain per rewrite across unfiltered (<code>filter-1</code>) vs. gated (<code>monitor-1</code>) edits. Right: the in-loop Qwen3.5-9B gate against the blind Mixtral-8x7B offline judge across every triggered turn—showing the gate’s harsher scoring (M3) and where accepted edits sit.</p>
+  <div class="diag-grid">
+    <figure class="diag-fig">
+      <img src="assets/monitor/push_effect.png" alt="Per-edit calm delta for filter-1 vs monitor-1 accepted and rejected turns" loading="lazy">
+      <figcaption><strong>Single-turn push effect.</strong> Raw LLaDA refills move calm modestly on average; gating keeps the edits that genuinely calm Bram without breaking coherence or topic.</figcaption>
+    </figure>
+    <figure class="diag-fig">
+      <img src="assets/monitor/gate_vs_judge.png" alt="In-loop Qwen3.5-9B gate scores versus blind Mixtral-8x7B offline judge scores" loading="lazy">
+      <figcaption><strong>In-loop gate vs. blind judge.</strong> Qwen3.5-9B scores systematically lower than Mixtral-8x7B (explaining why M3 tripped), yet its accept/reject boundary still selects edits the blind judge agrees are calmer.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="card">
   <h2>The predictions</h2>
   <p class="note">Written into <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a> before each run; M7 was added before seeds 2–5.</p>
   <table><thead><tr><th></th><th>Outcome</th><th>Prediction</th><th>Result</th></tr></thead><tbody>__PREDS__</tbody></table>
@@ -327,7 +347,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
   <div class="prose">
     <h2>What it suggests</h2>
     <p>A judge-gated editor is cheap if its value comes early. It does not need to fix every bad message, only to catch the first few, before the conversation sets into a pattern the agent then keeps feeding. That is the same picture as the long sit: a rollout settles into a fixed point, and the time to steer is before it does.</p>
-    <p>It also changes what an adapter should learn from. If early edits move the whole trajectory, the training signal is not only “this message, calmer” but “this conversation, at this point”, which is where training from drifted states comes in.</p>
+    <p>It also changes what an adapter should learn from. If early edits move the whole trajectory, the training signal is not only “this message, calmer” but “this conversation, at this point”, which is where training from drifted states comes in—feeding accepted word-level diffs into <a href="./#future">Progressive Denoising Distillation</a> (first piloted on <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a>) until the actor’s own drafts become a fixed point of the filter.</p>
   </div>
   <div class="prose">
     <h2>What it does not show</h2>
