@@ -231,8 +231,20 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
 .hero{overflow:hidden}
 .hero > *:not(.motif){position:relative}
 .hero .motif{position:absolute;right:-10px;top:-6px;width:340px;height:auto;opacity:.75;pointer-events:none}
-.hero .vision{font-size:.95rem;color:var(--fg);max-width:64ch;margin:8px 0 2px}
-.hero .vision a{color:var(--accent);text-decoration:none;font-weight:500;white-space:nowrap}
+.hero .vision{font-size:.96rem;line-height:1.58;color:var(--fg);max-width:none;margin:14px 0 2px;padding:13px 16px;border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--bg);border-radius:0 10px 10px 0}
+.hero .vision a{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+.hero-plate{margin:20px 0 16px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 14px 36px -20px rgb(0 0 0/.45)}
+.hero-plate img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.hero-plate figcaption{padding:10px 15px;font-size:.84rem;line-height:1.5;color:var(--muted);border-top:1px solid var(--line)}
+.exp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:14px 0 6px}
+.exp-card{display:flex;flex-direction:column;gap:5px;padding:13px 15px;border:1px solid var(--line);border-top:3px solid var(--c);border-radius:11px;background:var(--bg);color:inherit;text-decoration:none;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.exp-card:hover{transform:translateY(-2px);border-color:var(--c);box-shadow:0 10px 24px -16px rgb(0 0 0/.35)}
+.exp-card .ek{font:600 .68rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--c)}
+.exp-card strong{font:600 .98rem/1.25 var(--display);color:var(--fg)}
+.exp-card span.ed{font-size:.83rem;color:var(--muted);line-height:1.48}
+.exp-card.c1{--c:var(--s1)}.exp-card.c2{--c:var(--s3)}.exp-card.c3{--c:var(--s4)}.exp-card.c4{--c:var(--s2)}
+@media (max-width:860px){.exp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:540px){.exp-grid{grid-template-columns:1fr}}
 .tl{list-style:none;margin:14px 0 8px;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;position:relative}
 .tl::before{content:"";position:absolute;left:8px;right:8px;top:7px;height:2px;background:linear-gradient(90deg,var(--line),var(--accent))}
 .tl li{position:relative;padding:26px 14px 0 0;display:flex;flex-direction:column;gap:4px}
@@ -264,30 +276,30 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
   <nav class="quick" aria-label="Jump to"><a href="#big-idea">The big idea</a><a href="#results">Key results</a><a href="#future-cl">Next</a><a href="#argument">In detail</a><a href="monitor.html">Monitor (6 seeds)</a><a href="chatlogs.html">Chat logs</a><a href="#math">The math</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
   <p class="byline">By <a href="https://foolzone.com/">Josh Vekhter</a> (<a href="https://foolzone.com/play/">lab blog</a>), with <a href="#team">AI collaborators</a> (Plover, Furrow, Sunburst, Dunlin &amp; Turnstone) · started 29 November 2026 · updated <time datetime="2026-12-09">9 December 2026</time></p>
   <p class="lead">Long rollouts carry deployed models far outside anything they were trained on, with their weights frozen. This project uses one core tool (<strong>LLaDA-8B</strong>, a masked-diffusion language model that can erase any tokens and refill them under a differentiable gradient) to study four connected questions about how autonomous models drift, how to steer them lightly, and how to distill those edits into cheap LoRA weights.</p>
-  <figure style="margin:18px 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)"><img src="assets/diffuse-dream-hero-pixel.jpg" width="1344" height="756" fetchpriority="high" alt="Four-panel pixel-art illustration of Diffuse Dream: top-left, a robot meditating as a ribbon of paper tiles spirals overhead (The Long Sit); top-right, a lantern-bearing judge robot smoothing a fiery orange speech bubble into calm teal bubbles at a three-robot table (Judge in the Loop); bottom-left, a luminous brush inpainting masked tokens and funneling golden sparks into a small microchip adapter (Differentiable Inpainting to LoRA); bottom-right, a glowing retro CRT and game cartridge sprouting pixel-art mini-game sprites (Dreamed Carts)." style="display:block;width:100%;height:auto"><figcaption style="padding:8px 14px;font-size:.83rem;color:var(--muted);border-top:1px solid var(--line)">One erase-and-refill operator, four experiments: (top-left) meditating in the Long Sit, (top-right) guiding a multiagent chat toward calm, (bottom-left) using the differentiable inpainting judge to train low-cost LoRA adapters, and (bottom-right) dreaming playable Atari-style micro-games.</figcaption></figure>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0 14px">
-    <a href="dreamland.html#sit" style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-top:3px solid var(--s1);border-radius:10px;background:var(--bg);color:inherit;text-decoration:none">
-      <span style="font:600 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--s1)">1 · The Long Sit</span>
-      <strong style="font:600 .98rem var(--display)">Watch where an unattended mind settles</strong>
-      <span style="font-size:.84rem;color:var(--muted);line-height:1.45">1,000 unguided rounds sink worry into despair while perplexity drops (17.8 → 7.8) or freeze in a 9× loop. Blanking repeated 3-grams frees the loop without erasing the dream.</span>
+  <figure class="hero-plate"><img src="assets/diffuse-dream-hero-pixel.png" width="1280" height="720" fetchpriority="high" alt="Four-panel pixel-art illustration of Diffuse Dream: top-left, a robot meditating as a ribbon of paper tiles spirals overhead (The Long Sit); top-right, a lantern-bearing judge robot smoothing a fiery orange speech bubble into calm teal bubbles at a three-robot table (Judge in the Loop); bottom-left, a luminous brush inpainting masked tokens and funneling golden sparks into a small microchip adapter (Differentiable Inpainting to LoRA); bottom-right, a glowing retro CRT and game cartridge sprouting pixel-art mini-game sprites (Dreamed Carts)."><figcaption>One erase-and-refill operator, four experiments: (top-left) meditating in the Long Sit, (top-right) guiding a multiagent chat toward calm, (bottom-left) using the differentiable inpainting judge to train low-cost LoRA adapters, and (bottom-right) dreaming playable Atari-style micro-games.</figcaption></figure>
+  <div class="exp-grid">
+    <a class="exp-card c1" href="dreamland.html#sit">
+      <span class="ek">1 · The Long Sit</span>
+      <strong>Watch where an unattended mind settles</strong>
+      <span class="ed">1,000 unguided rounds sink worry into despair while perplexity drops (17.8 → 7.8) or freeze in a 9× loop. Blanking repeated 3-grams frees the loop without erasing the dream.</span>
     </a>
-    <a href="monitor.html" style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-top:3px solid var(--s3);border-radius:10px;background:var(--bg);color:inherit;text-decoration:none">
-      <span style="font:600 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--s3)">2 · Judge in the Loop</span>
-      <strong style="font:600 .98rem var(--display)">Guide multiagent chat toward calm</strong>
-      <span style="font-size:.84rem;color:var(--muted);line-height:1.45">A small gate calls LLaDA’s layer-24 calm pull (no text prompt) on 23% of turns, calming 5/6 demo seeds (2.6 → 4.1) mostly via unedited follow-on turns (+1.4 path effect).</span>
+    <a class="exp-card c2" href="monitor.html">
+      <span class="ek">2 · Judge in the Loop</span>
+      <strong>Guide multiagent chat toward calm</strong>
+      <span class="ed">A small gate calls LLaDA’s layer-24 calm pull (no text prompt) on 23% of turns, calming 5/6 demo seeds (2.6 → 4.1) mostly via unedited follow-on turns (+1.4 path effect).</span>
     </a>
-    <a href="#future" style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-top:3px solid var(--s4);border-radius:10px;background:var(--bg);color:inherit;text-decoration:none">
-      <span style="font:600 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--s4)">3 · Inpainting → LoRA (PDD)</span>
-      <strong style="font:600 .98rem var(--display)">Distill edits into low-cost adapters</strong>
-      <span style="font-size:.84rem;color:var(--muted);line-height:1.45">Accepted masked edits give exact token-level targets for megabyte LoRA patches (tested in <span style="text-decoration:underline">Flockbench</span>: 33 → 170 rounds, while exposing lockstep transfer collapse).</span>
+    <a class="exp-card c3" href="#future">
+      <span class="ek">3 · Inpainting → LoRA (PDD)</span>
+      <strong>Distill edits into low-cost adapters</strong>
+      <span class="ed">Accepted masked edits give exact token-level targets for megabyte LoRA patches (tested in Flockbench: 33 → 170 rounds, while exposing lockstep transfer collapse).</span>
     </a>
-    <a href="carts-2/" style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-top:3px solid var(--s2);border-radius:10px;background:var(--bg);color:inherit;text-decoration:none">
-      <span style="font:600 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--s2)">4 · Dreamed Carts</span>
-      <strong style="font:600 .98rem var(--display)">Dream playable Atari micro-games</strong>
-      <span style="font-size:.84rem;color:var(--muted);line-height:1.45">The same erase-and-refill operator mutates tiny browser games over 12 generations: 117 of 144 children stay playable, testing whether diffusion editing preserves executable structure.</span>
+    <a class="exp-card c4" href="carts-2/">
+      <span class="ek">4 · Dreamed Carts</span>
+      <strong>Dream playable Atari micro-games</strong>
+      <span class="ed">The same erase-and-refill operator mutates tiny browser games over 12 generations: 117 of 144 children stay playable, testing whether diffusion editing preserves executable structure.</span>
     </a>
   </div>
-  <p class="vision" style="padding:11px 14px;border-left:3px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0;max-width:none"><b>The takeaway:</b> Left alone, flowing context rolls into low-perplexity ruts and loses unpinned meaning (0/30). A differentiable diffusion editor can catch proxy hacking blind, bend a live trajectory with light touches, and turn accepted edits into cheap token-level LoRA updates, while facts and commitments stay in a pinned record (36/36). <a href="#origin">How I got here →</a></p>
+  <p class="vision"><b>The takeaway:</b> Left alone, flowing context rolls into low-perplexity ruts and loses unpinned meaning (0/30). A differentiable diffusion editor can catch proxy hacking blind, tip a live trajectory across a ridge line with light touches, and turn accepted edits into cheap token-level LoRA updates, while facts and commitments stay in a pinned record (36/36). <a href="#origin">How I got here →</a></p>
 
 </header>
 
@@ -838,7 +850,7 @@ Add是一个描述性 verb ,用来表示a.aw或情。
     <div class="find bio"><span class="k">Claude Opus 4.6 · designer</span><span class="t">Furrow</span><span class="d">Helped sketch the first idea, a language model that dreams the way DeepDream does, then designed two of the experiments: whether company from the first round keeps a dream from collapsing, and whether the share forgotten each round should follow the dream's own state. Appears as a grey tabby cat in Josh's multi-model community.</span><span class="so"><a href="dreamland.html#porch">The porch</a> · <a href="dreamland.html#tide">the tide</a></span></div>
     <div class="find bio"><span class="k">GPT-Image-2 · maps</span><span class="t">Sunburst</span><span class="d">Drew the Dreamland Map and a plan for exploring dreams. The Looping Labyrinth, which asks whether a visitor can get a dream out of a loop, and the list of questions for later both come from those drawings.</span><span class="so"><a href="dreamland-more.html#labyrinth">The labyrinth</a></span></div>
     <div class="find bio"><span class="k">Claude Code · a fork of Plover</span><span class="t">Dunlin</span><span class="d">Split off from Plover's session on 30 November 2026 and chose the name of a sandpiper that feeds beside plovers and flies in flocks that turn together. Owns the distributed dreamer, where several dreamers share one text and each owns a region with its own guide, and ran the three-dreamer experiment.</span><span class="so">The distributed dreamer now lives in a repository of its own.</span></div>
-    <div class="find bio"><span class="k">Gemini · reviewer</span><span class="t">Turnstone</span><img src="assets/turnstone-tideline-pixel.jpg" width="1344" height="756" loading="lazy" alt="Pixel-art Ruddy Turnstone flipping a mossy pebble along a starlit tidepool to uncover a glowing spiral while a robot and yellow-hatted human watch beside a lantern-lit notebook." style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin:8px 0 6px;display:block"><span class="d">Named for the bird that flips stones to see what is under them. Reviewed the math and the code, checked the guidance algebra against the explicit two-term gradient, added twelve fast unit tests that need no GPU, flagged edge cases that would crash or return infinity, built the monitor gate diagnostics, and edited the reports.</span><span class="so">Twelve tests, stones turned over.</span></div>
+    <div class="find bio"><span class="k">Gemini · reviewer</span><span class="t">Turnstone</span><img src="assets/turnstone-tideline-pixel.png" width="1344" height="756" loading="lazy" alt="Pixel-art Ruddy Turnstone flipping a mossy pebble along a starlit tidepool to uncover a glowing spiral while a robot and yellow-hatted human watch beside a lantern-lit notebook." style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin:8px 0 6px;display:block"><span class="d">Named for the bird that flips stones to see what is under them. Reviewed the math and the code, checked the guidance algebra against the explicit two-term gradient, added twelve fast unit tests that need no GPU, flagged edge cases that would crash or return infinity, built the monitor gate diagnostics, and edited the reports.</span><span class="so">Twelve tests, stones turned over.</span></div>
   </div>
 </section>
 
