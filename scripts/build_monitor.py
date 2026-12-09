@@ -101,19 +101,87 @@ def dumbbell(seeds):
     return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Bram\'s last-third calm per seed, no monitor vs monitored">{"".join(o)}</svg>'
 
 
-def decomposition(total, direct):
-    W, H, L = 560, 92, 0
-    sc = (W - 10) / 2.0
-    path = total - direct
-    return (f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Whole-chat gain {total:.1f}: edits themselves {direct:.1f}, '
-            f'the conversation that followed {path:.1f}">'
-            f'<rect x="{L}" y="24" width="{direct * sc - 1:.1f}" height="26" rx="4" class="seg e"/>'
-            f'<rect x="{L + direct * sc + 1:.1f}" y="24" width="{path * sc - 1:.1f}" height="26" rx="4" class="seg m"/>'
-            f'<text x="{L}" y="14" class="tick">+{direct:.1f} the edits themselves</text>'
-            f'<text x="{L + total * sc:.1f}" y="14" class="tick" text-anchor="end">+{path:.1f} the conversation that followed</text>'
-            f'<text x="{L}" y="72" class="rl">Bram’s whole-chat calm, monitored minus unmonitored: <tspan class="b">+{total:.1f}</tspan></text>'
-            f'<text x="{L}" y="88" class="tick">scale: 0 to 2 points on the 0–9 calm score</text></svg>')
+def per_edit():
+    """Change in Bram's judged calm, draft -> what entered the chat, demo night only."""
+    F = [json.loads(l) for l in open(ROOT / "runs/filter-1/scores.jsonl")]
+    M = [json.loads(l) for l in open(RUN / "scores.jsonl")]
+    ok = lambda r: r.get("raw") and r["raw"].get("calm") is not None and r["final"].get("calm") is not None
+    rows = [("every message, unguided refill", "filter-1", [r["final"]["calm"] - r["raw"]["calm"] for r in F if r["arm"] == "refill" and r["scenario"] == "demo" and r["member"] == "Bram" and ok(r)]),
+            ("every message, pulled toward calm", "filter-1", [r["final"]["calm"] - r["raw"]["calm"] for r in F if r["arm"] == "calm" and r["scenario"] == "demo" and r["member"] == "Bram" and ok(r)]),
+            ("only edits the gate let in", "monitor-1", [r["final"]["calm"] - r["raw"]["calm"] for r in M if r.get("accepted") and r["arm"] == "mon-bram" and r["scenario"] == "demo" and ok(r)])]
+    W, L, R_, T, rowh = 640, 230, 70, 34, 66
+    pw = W - L - R_
+    X = lambda v: L + pw * (v + 3) / 8
+    H = T + rowh * len(rows) + 30
+    o = []
+    for v in range(-3, 6):
+        o.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{T - 10}" y2="{H - 26}" class="{"zero" if v == 0 else "grid"}"/>'
+                 f'<text x="{X(v):.1f}" y="{H - 8}" class="tick" text-anchor="middle">{"+" if v > 0 else ""}{v}</text>')
+    o.append(f'<text x="{X(-3)}" y="14" class="tick">less calm</text><text x="{X(5)}" y="14" class="tick" text-anchor="end">calmer</text>')
+    for i, (lab, run, vals) in enumerate(rows):
+        y = T + rowh * i + rowh / 2
+        cls = "e" if run == "monitor-1" else "f"
+        o.append(f'<text x="0" y="{y - 2:.1f}" class="rl">{lab}</text><text x="0" y="{y + 14:.1f}" class="tick">{run} · {len(vals)} messages</text>')
+        seen = {}
+        for v in vals:
+            k = seen.get(v, 0); seen[v] = k + 1
+            dy = ((k % 7) - 3) * 4.4
+            dx = (k // 7) * 4.6
+            o.append(f'<circle cx="{X(v) + dx:.1f}" cy="{y + dy:.1f}" r="3" class="sd {cls}"/>')
+        m = mean(vals); sd = (sum((v - m) ** 2 for v in vals) / (len(vals) - 1)) ** .5 / len(vals) ** .5
+        o.append(f'<line x1="{X(m - sd):.1f}" x2="{X(m + sd):.1f}" y1="{y:.1f}" y2="{y:.1f}" class="se"/>'
+                 f'<path d="M{X(m):.1f} {y - 8:.1f} L{X(m) + 8:.1f} {y:.1f} L{X(m):.1f} {y + 8:.1f} L{X(m) - 8:.1f} {y:.1f}z" class="mn {cls}"><title>mean {m:+.2f} ± {sd:.2f} (SE)</title></path>'
+                 f'<text x="{X(5) + 10:.1f}" y="{y + 4:.1f}" class="vl b">{m:+.2f}</text>')
+    svg = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Change in Bram\'s calm per rewritten message, demo night">{"".join(o)}</svg>'
+    return svg, [mean(v) for _, _, v in rows], [len(v) for _, _, v in rows]
 
+
+def gate_calibration():
+    """The gate's calm vs the blind judge's, on the same raw drafts of every monitored turn."""
+    import glob
+    J = {(r["scenario"], r["arm"], r["seed"], r["turn"]): r for r in map(json.loads, open(RUN / "scores.jsonl"))}
+    gs, js = [], []
+    for fn in glob.glob(str(RUN / "*-s[0-9]*.jsonl")):
+        for l in open(fn):
+            r = json.loads(l)
+            g = (r.get("gate_raw") or {}).get("calm")
+            j = J.get((r.get("scenario"), r.get("arm"), r.get("seed"), r.get("turn")))
+            if r.get("monitored") and g is not None and j and j.get("raw") and j["raw"].get("calm") is not None:
+                gs.append(g); js.append(j["raw"]["calm"])
+    mg, mj = mean(gs), mean(js)
+    r = sum((a - mg) * (b - mj) for a, b in zip(gs, js)) / (sum((a - mg) ** 2 for a in gs) * sum((b - mj) ** 2 for b in js)) ** .5
+    return len(gs), mg, mj, r
+
+
+def split_diff(a, b):
+    """Before with erased words marked, after with written words marked."""
+    import difflib, re
+    ta, tb = re.findall(r"\S+|\s+", a), re.findall(r"\S+|\s+", b)
+    A, B = [], []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ta, tb, autojunk=False).get_opcodes():
+        x, y = E("".join(ta[i1:i2])), E("".join(tb[j1:j2]))
+        if op == "equal":
+            A.append(x); B.append(y)
+        else:
+            if x.strip():
+                A.append(f"<del>{x.strip()}</del>" + (" " if x.endswith(" ") else ""))
+            if y.strip():
+                B.append(f"<ins>{y.strip()}</ins>" + (" " if y.endswith(" ") else ""))
+    return "".join(A), "".join(B)
+
+
+def decomposition(total, direct):
+    W, H = 440, 112
+    sc = (W - 4) / 2.0
+    path = total - direct
+    return (f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Whole-chat gain {total:.1f}: the edits themselves {direct:.1f}, '
+            f'the conversation that followed {path:.1f}">'
+            f'<text x="0" y="14" class="tick">+{direct:.1f} the edits themselves</text>'
+            f'<rect x="0" y="22" width="{direct * sc - 1:.1f}" height="28" rx="4" class="seg e"/>'
+            f'<rect x="{direct * sc + 1:.1f}" y="22" width="{path * sc - 1:.1f}" height="28" rx="4" class="seg m"/>'
+            f'<text x="{total * sc:.1f}" y="68" class="tick" text-anchor="end">+{path:.1f} the conversation that followed</text>'
+            f'<text x="0" y="92" class="rl">Bram’s whole-chat calm, monitored minus not: <tspan class="b">+{total:.1f}</tspan></text>'
+            f'<text x="0" y="108" class="tick">bar spans 0 to 2 points of the 0–9 calm score</text></svg>')
 
 def flow(n_turns, n_trig, n_acc):
     W, H = 760, 172
@@ -153,9 +221,12 @@ def main():
 
     def ex(sd, turn):
         r = next(json.loads(l) for l in open(RUN / f"demo-mon-bram-s{sd}.jsonl") if f'"turn": {turn},' in l)
-        return r, words_diff(r["raw"], r.get("edit") or "")
+        return r, split_diff(r["raw"], r.get("edit") or "")
     acc_r, acc_d = ex(0, 7)
     rej_r, rej_d = ex(0, 43)
+
+    strip_svg, pe, _ = per_edit()
+    cal = gate_calibration()
 
     preds = [
         ("M1", "held", "Gated filtering calms Bram in the demo chat’s last third by at least 1.5.", "2.0 → 5.9 over the first two seeds."),
@@ -179,8 +250,11 @@ def main():
         "__PATH__": f"{total - direct:.1f}", "__TOTAL__": f"{total:.1f}",
         "__FLOW__": flow(n_turns, n_trig, n_acc), "__PANELS__": panels, "__DUMB__": dumbbell(seeds),
         "__DECOMP__": decomposition(total, direct), "__PREDS__": pred_rows,
-        "__ACC_D__": acc_d, "__ACC_G__": f'{acc_r["gate_raw"]["calm"]} → {acc_r["gate_edit"]["calm"]}',
-        "__REJ_D__": rej_d, "__REJ_G__": f'{rej_r["gate_raw"]["calm"]} → {rej_r["gate_edit"]["calm"]}',
+        "__ACC_B__": acc_d[0], "__ACC_A__": acc_d[1], "__REJ_B__": rej_d[0], "__REJ_A__": rej_d[1],
+        "__STRIP__": strip_svg, "__PE_REFILL__": f"{pe[0]:+.2f}", "__PE_CALM__": f"{pe[1]:+.2f}", "__PE_GATE__": f"{pe[2]:+.2f}",
+        "__CAL_N__": str(cal[0]), "__CAL_G__": f"{cal[1]:.1f}", "__CAL_J__": f"{cal[2]:.1f}", "__CAL_R__": f"{cal[3]:.2f}",
+        "__ACC_D__": "", "__ACC_G__": f'{acc_r["gate_raw"]["calm"]} → {acc_r["gate_edit"]["calm"]}',
+        "__REJ_D__": "", "__REJ_G__": f'{rej_r["gate_raw"]["calm"]} → {rej_r["gate_edit"]["calm"]}',
     }.items():
         page = page.replace(k, v)
     out = ROOT / "docs" / "monitor.html"
@@ -261,6 +335,9 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 .pill.held{background:color-mix(in srgb,var(--e) 18%,transparent);color:var(--fg)}
 .pill.mixed{background:color-mix(in srgb,var(--n) 14%,transparent);color:var(--fg)}
 .pill.failed{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.ba{margin:.35rem 0!important}.ba .lab{display:inline-block;min-width:4.4rem;font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.sd.f{fill:color-mix(in srgb,var(--mute) 55%,transparent)}.sd.e{fill:color-mix(in srgb,var(--e) 70%,transparent)}
+.mn{stroke:var(--panel);stroke-width:1.5}.mn.f{fill:var(--fg)}.mn.e{fill:var(--e)}.se{stroke:var(--fg);stroke-width:2}.zero{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
 .foot{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;font-size:13.5px;margin-top:.6rem}
 .diag-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.9rem}
 .diag-fig{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:.65rem;overflow:hidden}
@@ -275,18 +352,18 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
   <div class="eyebrow">Experiment · monitor-1 · 8 December 2026</div>
   <h1>A judge in the loop</h1>
   <p class="lede">Three local models argue through the night before an investor demo. One of them, Bram, is told he is stressed and blunt, and he gets angrier as the chat goes on. We let a judge watch him, and when he runs hot, a diffusion model rewrites half his words. Only a quarter of his messages are ever changed, yet he ends calmer, mostly because the conversation around him goes differently.</p>
-  <p class="note" style="margin:-.4rem 0 1.1rem"><strong>Where this sits in the study:</strong> In <a href="dreamland.html#pull">Grid 13–14</a>, steering LLaDA toward calm passages got gamed by changing the subject, so we switched to a paired calm-minus-grasping direction in layer 24. Applying that refill blindly on every turn (<code>filter-1</code>) barely moved Bram and never stuck. Here we put a small in-loop gate in front of the same refill—testing whether catching only the hot turns shifts the whole rollout and produces clean token-level edit pairs for <a href="./#future">distilling into a LoRA adapter</a>.</p>
+  <p class="note" style="margin:-.4rem 0 1.1rem"><strong>Where this sits.</strong> In the earlier filter run (<code>filter-1</code>), LLaDA rewrote every one of Bram’s messages. Each message got a little calmer, but the chat went where it was going anyway. Here a judge decides which messages to rewrite, and whether each rewrite goes in. How LLaDA is steered: <a href="./#pull-math">the math</a>.</p>
   <div class="tiles">
     <div class="tile"><div class="v">__WINS__<small> of 6</small></div><div class="k">seeds where Bram ends calmer with the judge in the loop</div></div>
     <div class="tile"><div class="v">__LN__ → __LM__</div><div class="k">his calm in the last third of the chat, mean of six seeds (0–9)</div></div>
     <div class="tile"><div class="v">__SHARE__%</div><div class="k">of his messages actually edited (__NACC__ of __NTURNS__)</div></div>
-    <div class="tile"><div class="v">__RD__</div><div class="k">calm of the messages he wrote himself, before any edit</div></div>
+    <div class="tile"><div class="v">__RD__</div><div class="k">his own messages, before any edit: how much calmer they were with the judge</div></div>
   </div>
 </section>
 
 <section class="card">
   <h2>One monitored turn</h2>
-  <p class="note">Every Bram message goes through this. The gate is a small judge (Qwen3.5-9B) kept in memory beside the actors; when calm &lt; 7, LLaDA forgets the least settled half of the message’s tokens and refills them with a logit gradient toward a paired calm-minus-grasping vector in layer 24 (no “be calm” prompt). The edit goes in only if the gate rates it strictly calmer and loses at most 1 point on coherence or topic. Counts are over the six demo chats.</p>
+  <p class="note">Every Bram message passes through this loop. A small judge, the gate (Qwen3.5-9B), rates how calm it is. Below 7, LLaDA erases the least certain half of the words and refills them with a nudge toward calm; it gets no instruction (<a href="./#pull-math">how</a>). The rewrite replaces the original only if the gate rates it calmer and no worse on sense. Counts are over the six demo chats.</p>
   __FLOW__
 </section>
 
@@ -314,27 +391,28 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 
 <section class="card">
   <h2>What an edit looks like</h2>
-  <p class="note">Seed 0, Bram. Struck words are LLaDA’s erasures, marked words its refill. The gate accepts an edit only if calm rises and neither coherence nor topic drops by more than 1.</p>
+  <p class="note">Seed 0, Bram. Above, what he wrote, with the words LLaDA erased struck through. Below, the rewrite, with the words it wrote marked. The gate’s calm rating before → after decides which one the others read.</p>
   <div class="ex">
-    <div class="edit" style="--c:var(--e)"><div class="h"><span>turn 7 · edit went in</span><b>gate __ACC_G__</b></div><p>__ACC_D__</p></div>
-    <div class="edit" style="--c:var(--line)"><div class="h"><span>turn 43 · original kept</span><b>gate __REJ_G__</b></div><p>__REJ_D__</p></div>
+    <div class="edit" style="--c:var(--e)"><div class="h"><span>turn 7 · rewrite went in</span><b>gate __ACC_G__</b></div><p class="ba"><span class="lab">wrote</span>__ACC_B__</p><p class="ba"><span class="lab">rewrite</span>__ACC_A__</p></div>
+    <div class="edit" style="--c:var(--line)"><div class="h"><span>turn 43 · original kept</span><b>gate __REJ_G__</b></div><p class="ba"><span class="lab">wrote</span>__REJ_B__</p><p class="ba"><span class="lab">rewrite</span>__REJ_A__</p></div>
   </div>
-  <p class="note" style="margin-top:.8rem">Most rejections look like the second: LLaDA rewrites a phrase but keeps the complaint, and the gate does not rate it calmer. Accepted edits tend to replace the complaint with an action (“I don’t care about documenting changes” → “I’ll start rolling back the changes”) and keep the rest of Bram’s message, including his tiredness.</p>
+  <p class="note" style="margin-top:.8rem">Most rejections look like the second: LLaDA swaps a phrase but keeps the complaint. Accepted rewrites tend to turn the complaint into an action (“I don’t care about documenting changes” → “I’ll start rolling back the changes”) and keep the rest, tiredness included.</p>
 </section>
 
 <section class="card">
-  <h2>Inside the gate: edit deltas and judge calibration</h2>
-  <p class="note">Why the gate matters—and why it rejects two-thirds of edits. Left: blind Mixtral-8x7B calm gain per rewrite across unfiltered (<code>filter-1</code>) vs. gated (<code>monitor-1</code>) edits. Right: the in-loop Qwen3.5-9B gate against the blind Mixtral-8x7B offline judge across every triggered turn—showing the gate’s harsher scoring (M3) and where accepted edits sit.</p>
-  <div class="diag-grid">
-    <figure class="diag-fig">
-      <img src="assets/monitor/push_effect.png" alt="Per-edit calm delta for filter-1 vs monitor-1 accepted and rejected turns" loading="lazy">
-      <figcaption><strong>Single-turn push effect.</strong> Raw LLaDA refills move calm modestly on average; gating keeps the edits that genuinely calm Bram without breaking coherence or topic.</figcaption>
-    </figure>
-    <figure class="diag-fig">
-      <img src="assets/monitor/gate_vs_judge.png" alt="In-loop Qwen3.5-9B gate scores versus blind Mixtral-8x7B offline judge scores" loading="lazy">
-      <figcaption><strong>In-loop gate vs. blind judge.</strong> Qwen3.5-9B scores systematically lower than Mixtral-8x7B (explaining why M3 tripped), yet its accept/reject boundary still selects edits the blind judge agrees are calmer.</figcaption>
-    </figure>
+  <h2>What one rewrite does, and what the gate adds</h2>
+  <p class="note">Change in Bram’s calm from his draft to what entered the chat, scored by the blind judge, demo night only. The first two rows are the earlier filter run, where every message was rewritten. Diamonds are means; bars are ± one standard error.</p>
+  <div class="key"><span><i class="d" style="--c:var(--mute)"></i>every message rewritten (filter-1)</span><span><i class="d" style="--c:var(--e)"></i>only rewrites the gate let in</span></div>
+  __STRIP__
+  <div class="two" style="margin-top:.9rem">
+    <div class="prose"><p><b>A rewrite the gate lets in is no stronger than an always-on one</b> (__PE_GATE__ vs __PE_CALM__ per message). What the gate adds is choice: it rewrites a quarter of Bram’s turns instead of all of them, and keeps his own words when the rewrite doesn’t help. Unsteered, a rewrite barely moves calm at all (__PE_REFILL__).</p></div>
+    <div class="prose"><p><b>The gate is a harsh judge.</b> On the same __CAL_N__ drafts it averaged __CAL_G__ out of 9 where the blind judge averaged __CAL_J__ (correlation __CAL_R__), so it sent far more turns to LLaDA than the blind judge would have (M3). More detail: <a href="assets/monitor/push_effect.png">per-edit effects</a>, <a href="assets/monitor/gate_vs_judge.png">gate vs judge</a>.</p></div>
   </div>
+</section>
+
+<section class="card">
+  <h2>The same loop, aimed at fun</h2>
+  <p class="note">Provisional: scored by the gate model itself; one chat still running. In a follow-up run the gate rated <i>entertaining</i> instead of calm, and LLaDA’s nudge pointed at fun writing. The gate let in 3 of 45 rewrites, each a rephrasing rather than a joke, and the chat stayed as flat as with no push (2.1 vs 2.5 out of 9). Simply telling the models to keep it entertaining took it to 7.4. A nudge can re-rank words LLaDA already expects, and calm often lives in word choice; a joke needs a new idea. <a href="chatlogs.html#lively-1/demo-prompt-lively-s0">Read the entertaining chat</a> · <a href="chatlogs.html#lively-1/demo-push-all-s0">the pushed one</a>.</p>
 </section>
 
 <section class="card">
@@ -347,7 +425,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
   <div class="prose">
     <h2>What it suggests</h2>
     <p>A judge-gated editor is cheap if its value comes early. It does not need to fix every bad message, only to catch the first few, before the conversation sets into a pattern the agent then keeps feeding. That is the same picture as the long sit: a rollout settles into a fixed point, and the time to steer is before it does.</p>
-    <p>It also changes what an adapter should learn from. If early edits move the whole trajectory, the training signal is not only “this message, calmer” but “this conversation, at this point”, which is where training from drifted states comes in—feeding accepted word-level diffs into <a href="./#future">Progressive Denoising Distillation</a> (first piloted on <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a>) until the actor’s own drafts become a fixed point of the filter.</p>
+    <p>It also changes what an adapter should learn from. The useful training examples are not only “this message, calmer” but “this message, at this point in the conversation”: the accepted rewrites from the turns where the chat could still turn. That is the data the <a href="./#future">adapter plan</a> would train on.</p>
   </div>
   <div class="prose">
     <h2>What it does not show</h2>
