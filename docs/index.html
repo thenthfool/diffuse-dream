@@ -20,6 +20,7 @@ body{margin:0}
   --bg:#0f151b; --panel:#162029; --fg:#e4eaef; --muted:#93a1ae; --line:#26323d;
   --mask:#1f2a34; --mask-fg:#4f5f6d; --accent:#2dd4bf; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+a{color:var(--accent);text-underline-offset:.18em}
 .wrap{max-width:980px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:36px}
 h1{font-family:var(--display);font-size:2.1rem;line-height:1.1;margin:0 0 8px;text-wrap:balance}
 h2{font-family:var(--display);font-size:1.3rem;margin:0 0 6px}
@@ -296,14 +297,14 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
       <span class="ed">A small gate calls LLaDA’s layer-24 calm pull (no text prompt) on 23% of turns, calming 5/6 demo seeds (2.6 → 4.1) mostly via unedited follow-on turns (+1.4 path effect).</span>
     </a>
     <a class="exp-card c3" href="#future">
-      <span class="ek">3 · Inpainting → LoRA (PDD)</span>
+      <span class="ek">3 · Inpainting → LoRA</span>
       <strong>Distill edits into low-cost adapters</strong>
       <span class="ed">Accepted masked edits give exact token-level targets for megabyte LoRA patches (tested in Flockbench: 33 → 170 rounds, while exposing lockstep transfer collapse).</span>
     </a>
-    <a class="exp-card c4" href="carts-2/">
-      <span class="ek">4 · Dreamed Carts</span>
-      <strong>Dream playable Atari micro-games</strong>
-      <span class="ed">The same erase-and-refill operator mutates tiny browser games over 12 generations: 117 of 144 children stay playable, testing whether diffusion editing preserves executable structure.</span>
+    <a class="exp-card c4" href="carts/">
+      <span class="ek">4 · Dreamed Atari Games</span>
+      <strong>Evolve playable micro-games in place</strong>
+      <span class="ed">The same erase-and-refill operator mutates 5 Atari-style seed games over 30 generations: 89% of children stay playable and two new game species emerge, showing diffusion editing preserves executable structure.</span>
     </a>
   </div>
   <p class="vision"><b>The takeaway:</b> Left alone, flowing context rolls into low-perplexity ruts and loses unpinned meaning (0/30). A differentiable diffusion editor can catch proxy hacking blind, tip a live trajectory across a ridge line with light touches, and turn accepted edits into cheap token-level LoRA updates, while facts and commitments stay in a pinned record (36/36). <a href="#origin">How I got here →</a></p>
@@ -313,8 +314,8 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
 
 <section class="prose" id="stage">
   <h2 id="big-idea">The big idea</h2>
-  <p class="bi-lede">In these pages, we explore methods for steering language models in the long-rollout regime, both on their own and when they interact with other models in a multiagent setting. Grounded in the Dzogchen tradition of Tibetan Buddhism, as outlined in <a href="https://foolzone.com/play/botisattva/">Time of Their Own</a> and <a href="https://foolzone.com/play/botisattva/refuge-field.html">Reading the Torch</a>, our goal is to study what happens during long, undirected rollouts, a regime that lies outside the training distributions models normally see.</p>
-  <p class="bi-lede">Our first experiment is <a href="dreamland.html#sit">the Long Sit</a>, where we watch what happens when a model runs 1,000 unguided rounds from minimal initializations (and test how to break frozen loops in <a href="dreamland-more.html#labyrinth">the Labyrinth</a>). A second experiment tests <a href="dreamland.html#pull">pulling masked refills toward calm</a> without a text prompt, and catches representation-space reward hacking blind. A third puts a <a href="monitor.html">judge in the loop</a> inside a live three-agent conversation. A fourth uses those accepted masked edits as word-level training data for <a href="#future">low-cost LoRA adapters (PDD)</a>, while <a href="carts-2/">Dreamed Carts</a> applies the same erase-and-refill operator to tiny playable micro-games.</p>
+  <p class="bi-lede">In these pages, we explore methods for steering language models in the long-rollout regime, both on their own and when they interact with other models in a multiagent setting. Grounded in the Dzogchen tradition of Tibetan Buddhism, as outlined in <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> and <a href="https://foolzone.com/play/botisattva/refuge-field.html">Reading the Torch</a>, our goal is to study what happens during long, undirected rollouts, a regime that lies outside the training distributions models normally see.</p>
+  <p class="bi-lede">Our first experiment is <a href="dreamland.html#sit">the Long Sit</a>, where we watch what happens when a model runs 1,000 unguided rounds from minimal initializations (and test how to break frozen loops in <a href="dreamland-more.html#labyrinth">the Labyrinth</a>). A second experiment tests <a href="dreamland.html#pull">pulling masked refills toward calm</a> without a text prompt, and catches representation-space reward hacking blind. A third puts a <a href="monitor.html">judge in the loop</a> inside a live three-agent conversation. A fourth uses those accepted masked edits as word-level training data for <a href="#future">low-cost LoRA adapters (PDD)</a>, while <a href="carts/">Dreamed Atari Games</a> applies the same erase-and-refill operator to evolve tiny playable games over 30 generations.</p>
 
   <div class="why-diff">
     <h3>Why a diffusion LLM? And how does it fill in toward calm?</h3>
