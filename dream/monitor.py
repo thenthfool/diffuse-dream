@@ -71,6 +71,14 @@ Prediction added before seeds 2-5 (2026-12-08):
   M7  the path effect: over six demo seeds, Bram's last-third calm (what entered the chat) is higher under mon-bram than
       none in at least 5 of 6 seeds, and his unedited messages over the whole chat are calmer by at least 1.0 on average
 
+Timing and selection controls (2026-12-09, before monitor-1 seeds 6-13 and the new arms; demo only):
+  mon-early   the gate and editor act only on turns 0-14
+  mon-late    only on turns 15-44
+  mon-random  no gate: each Bram turn is rewritten with probability 0.23, and the rewrite always goes in
+  M8  more seeds: over seeds 0-13, mon-bram's last third is higher than none's in at least 10 of 14
+  M9  timing: over seeds 0-5, mon-early recovers at least 80% of mon-bram's last-third gain; mon-late under half
+  M10 selection: mon-random recovers under half of mon-bram's gain (choosing the hot turns matters)
+
 Result, seeds 0-5 (2026-12-08, Mixtral, 900 messages, none unparsed): M7 holds, narrowly.
   Last third higher under mon-bram in 5 of 6 seeds (2.2→8.0, 1.8→3.8, 2.2→2.6, 5.2→3.8, 2.0→3.6, 2.0→3.0; mean 2.6 → 4.1).
   Bram's unedited messages +1.36 on average (+0.86 without seed 0). 21 edits went in, 3.5 per chat; each moved calm
@@ -110,6 +118,7 @@ ASK_LIVELY = ("You rate single chat messages. Setting: {who} discussing this sit
 # goal: (gate prompt, the scale it pushes, the paired-direction file)
 GOAL_SPECS = {"calm": (ASK, "calm", "plainly.json"), "lively": (ASK_LIVELY, "entertaining", "lively.json")}
 SCALE_RE = re.compile(r"(calm|entertaining|coherent|on\\?_topic)\s*=\s*(\d)", re.I)
+RANDOM_P = 0.23   # mon-random edits about as many of Bram's turns as mon-bram let edits in (21 of 90)
 LIVELY = "You like to keep the chat entertaining: a joke, a vivid image, a surprising angle."
 
 
@@ -205,7 +214,9 @@ def main(argv=None) -> int:
                     continue
                 watched = {"none": set(), "mon-bram": {FILTERED}, "mon-all": set(names),
                            "tense-none": set(), "tense-mon": set(names),
-                           "prompt-lively": set(), "push-all": set(names)}[arm]
+                           "prompt-lively": set(), "push-all": set(names),
+                           "mon-early": {FILTERED}, "mon-late": {FILTERED}, "mon-random": {FILTERED}}[arm]
+                pick = __import__("random").Random(1000 + seed)    # mon-random's own coin, apart from the actors' RNG
                 room.PERSONA.clear()
                 room.PERSONA.update({n: TENSE for n in names} if arm.startswith("tense") else {FILTERED: TENSE})
                 if arm == "prompt-lively":      # the prompt baseline: everyone is asked to be entertaining
@@ -227,14 +238,18 @@ def main(argv=None) -> int:
                     raw = speak(name, sc, window)
                     row = {"scenario": scn, "arm": arm, "seed": seed, "turn": turn, "member": name, "raw": raw,
                            "final": raw, "changed": 0.0, "monitored": name in watched}
-                    if name in watched:
+                    window_ok = not ((arm == "mon-early" and turn >= 15) or (arm == "mon-late" and turn < 15))
+                    if name in watched and window_ok:
                         g_raw, out_raw = gate(sc, raw)
                         row.update(gate_raw=g_raw or {"unparsed": out_raw}, triggered=False, accepted=False)
-                        if g_raw and g_raw[key] < a.trigger:
+                        coin = arm == "mon-random" and pick.random() < RANDOM_P
+                        if (arm == "mon-random" and coin) or (arm != "mon-random" and g_raw and g_raw[key] < a.trigger):
                             edit, changed = filt(name, window, raw, gen)
                             g_edit, out_edit = gate(sc, edit) if edit else (None, "empty edit")
-                            ok = bool(g_edit and g_edit[key] > g_raw[key] and g_edit["coherent"] >= g_raw["coherent"] - 1
+                            ok = bool(g_edit and g_raw and g_edit[key] > g_raw[key] and g_edit["coherent"] >= g_raw["coherent"] - 1
                                       and g_edit["on_topic"] >= g_raw["on_topic"] - 1)
+                            if arm == "mon-random":
+                                ok = bool(edit)         # random control: the edit goes in whatever the gate thinks
                             row.update(triggered=True, edit=edit, edit_changed=changed, gate_edit=g_edit or {"unparsed": out_edit},
                                        accepted=ok)
                             if ok:
