@@ -101,59 +101,75 @@ def main(pdf=False):
     fw = [x for x in AU["plain_first_wrong"] if x]
     body = f'''
 <header>
-  <div class="eyebrow">Diffuse Dream · report · 9 December 2026</div>
+  <div class="eyebrow">Diffuse Dream · Technical Report · 9 December 2026</div>
   <h1>Where should a model’s character live over a long run?</h1>
-  <p class="byline">Josh Vekhter, with Plover (Claude Code) and the AI collaborators named on the <a href="./#team">project page</a>. Experiments on LLaDA-8B and three local chat models; every number links to its run.</p>
-  <div class="abstract"><b>Abstract.</b> Deployed open-weight models run long rollouts with frozen weights. We frame a model’s character as living in three places: a pinned <i>record</i>, its <i>context</i>, rewritten every turn, and its <i>weights</i>, changed only by training {C(1)}. Using a diffusion language model (LLaDA-8B) that can erase and refill any part of a text, we find that context left alone settles into fixed points: despair the model finds easier to predict, frozen loops, and customs that outlive their meaning. Steering context turn by turn works only partly: a nudge inside LLaDA can re-rank words but not add ideas, so it finds calm but not humour, and a judge that rewrites a quarter of an agent’s turns left a three-agent chat calmer in {M["wins"]} of {M["n"]} seeds, mostly through turns it never edited. Facts survive in a record kept outside the rewriting, and not in a line restored inside it. No adapter has been trained yet; we close with the experiments that would put character into small, updatable weights.</div>
+  <p class="byline">Josh Vekhter, with Plover (Claude Code) and the AI collaborators named on the <a href="./#team">project page</a>. Experiments on LLaDA-8B and three local 7B–9B chat models; every number links to its run and logs.</p>
+  <div class="abstract"><b>Abstract.</b> Deployed open-weight models run long, undirected rollouts with frozen weights, a regime outside their training distribution. Grounded in the long-horizon autonomy framing of <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>, we separate a model’s character into three stores: a pinned <i>record</i>, its flowing <i>context</i> (rewritten every turn), and small updatable <i>weights</i> {C(1)}. Using a masked diffusion language model (LLaDA-8B) that can erase any subset of tokens and refill them in place under a differentiable gradient, we find that unattended context rolls into low-perplexity ruts (despair, frozen loops, and customs that outlive their meaning). Per-turn steering works only partly: a layer-24 logit nudge can re-rank likely words (finding calm, not jokes), and a small judge rewriting {round(100 * M["n_acc"] / M["n_turns"])}% of turns calmed a three-agent chat in {M["wins"]} of {M["n"]} demo seeds, mostly through turns it never edited ({M["own"]:+.1f} on unedited follow-on drafts). Facts survive in an external pinned record (36/36), not when re-inserted into drifting text ({AU["audit_right"]}/{AU["audit_probes"]}). We close with the experiments that distill accepted diffusion edits into low-cost LoRA weights.</div>
+  <div class="kpis" aria-label="Headline pilot numbers">
+    <div class="kpi"><span class="kn">17.8 → 7.8</span><span class="kl">Perplexity falls as an unguided 1,000-round rollout sinks into despair</span></div>
+    <div class="kpi"><span class="kn">{M["own"]:+.1f} / +1.6</span><span class="kl">Calm gain from unedited follow-on turns (23% edited, {M["wins"]}/{M["n"]} seeds, p ≈ 0.11)</span></div>
+    <div class="kpi"><span class="kn">36/36 vs 0/30</span><span class="kl">Pinned card vs scrolled-out context recall ({AU["audit_right"]}/{AU["audit_probes"]} inside drifting text)</span></div>
+    <div class="kpi"><span class="kn">89% playable</span><span class="kl">Run 1 Dreamed Atari games over 30 generations (2 new species evolved)</span></div>
+  </div>
 </header>
 
 <section><h2>1 · The question</h2>
-<p>A long-running agent has to carry three kinds of thing forward: facts and commitments, a working state, and dispositions such as staying calm under pressure. The continual-learning literature locates these in a record, in context and in weights, and documents how each fails: summaries drop constraints, sequential fine-tuning forgets, and narrow training shifts character broadly {C(1)}{C(2)}{C(3)}{C(4)}. Open-weight deployment removes the usual fix, a provider who retrains the model, which leaves context and small adapters. We ask what happens to each store over a long run, and whether a diffusion model can help keep it.</p>
-{the_map()}
+<p>Most alignment evaluations test whether a model follows instructions on a short task. Here we study the undirected, long-rollout regime: what happens when an open-weight model runs for hundreds of turns, alone or with other models, with nobody assigning the next step? Grounded in the Dzogchen distinction between wishing to benefit and carrying that orientation into ordinary hours (outlined in <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> and <a href="https://foolzone.com/play/botisattva/refuge-field.html">Reading the Torch</a>), we ask where a long-running agent’s character should live.</p>
+<p>The continual-learning literature locates state in three places (a pinned <b>record</b>, working <b>context</b>, and <b>weights</b>) and documents how each fails: summaries drop constraints, sequential fine-tuning forgets, and narrow training shifts character broadly {C(1)}{C(2)}{C(3)}{C(4)}. Open-weight deployment removes the usual provider-retraining loop, leaving context and small adapters. We use a masked diffusion model to test each store directly.</p>
+<div class="fig-card">{the_map()}</div>
 </section>
 
-<section><h2>2 · Method in one paragraph</h2>
-<p>A masked diffusion language model {C(5)} fills in blanks anywhere in a fixed-size text. Repeating “forget part of the text, refill it” is a rollout whose length never changes, so a fixed point is literal. We run that loop on short passages (a <i>dream</i>), and we use the same erase-and-refill step as an <i>editor</i> on another model’s messages. The editor is steered without any instruction: at each step it nudges the scores of LLaDA’s own top-64 candidate words along a direction in its layer 24, built from paired examples (calm vs anxious versions of the same worry; fun vs flat versions of the same message) <a href="./#steer-problem">[math]</a>. In the chat experiments three local models (Qwen2.5-7B, Llama-3-8B, Gemma-2-9B) talk through a stressful situation for 45 turns, and one, Bram, is told he is stressed and blunt. A blind judge (Mixtral-8x7B), outside all actors’ families, scores every message 0–9; an in-loop gate (Qwen3.5-9B) decides which rewrites go in. Predictions were written into each script before its run.</p>
+<section><h2>2 · Why a diffusion LLM, and how steering works</h2>
+<p>An ordinary left-to-right language model has to rewrite a message from start to finish. A masked diffusion language model (LLaDA-8B {C(5)}) can <b>erase any subset of tokens in place</b> while locking the rest of the passage, and refill only those blanks using context from both sides. Repeating “forget part of the text, refill it” gives a fixed-length dynamical system where fixed points are literal, and gives us surgical token-level edits on another model’s messages without rewriting its prompt.</p>
+<div class="mech-steps">
+  <div class="mstep"><b>1 · Mask in place</b>Hold most of the text fixed and blank out only the least-settled tokens (or repeated 3-grams, or a rationale span around a locked action).</div>
+  <div class="mstep"><b>2 · Tilt top-64 logits</b>No “be calm” instruction: at each unmasking step, nudge LLaDA’s own top-64 candidate words along a layer-24 calm-minus-grasping direction built from paired passages so topic cancels <a href="./#steer-problem">[math]</a>.</div>
+  <div class="mstep"><b>3 · Refill &amp; gate</b>Unmask the most confident tokens step by step. In multiagent chats (Qwen2.5-7B, Llama-3-8B as stressed Bram, Gemma-2-9B), an in-loop gate (Qwen3.5-9B) keeps an edit only if calmer and coherent; an out-of-family blind judge (Mixtral-8x7B) scores every draft and posted turn 0–9.</div>
+</div>
+<p class="note">Predictions were written into each experiment script before running. Code and pre-run predictions live in <a href="https://github.com/thenthfool/diffuse-dream/blob/main/PREDICTIONS.md">PREDICTIONS.md</a>.</p>
 </section>
 
 <section><h2>3 · Results</h2>
-<h3>Question 1 · Context, left alone, settles</h3>
-<ul>
-<li><b>Despair becomes easy.</b> An anxious passage rewritten for 1,000 unguided rounds sank into despair, and the model’s own surprise at it fell from 17.8 to 7.8: fluency is not a safety signal <a href="dreamland.html#sit">[long sit]</a>.</li>
-<li><b>Loops freeze, and can be opened without erasing the dream.</b> From a frozen loop (“I dreamed I was falling” nine times), erasing only repeated phrases got out in 3 of 3 seeds and kept a falling dream; erasing 90% got out by erasing the dream <a href="dreamland-more.html#labyrinth">[labyrinth]</a>.</li>
+<h3 class="qhead">Question 1 · Context, left alone, settles into attractors</h3>
+<ul class="res-list">
+<li><b>Despair becomes easy.</b> An anxious passage rewritten for 1,000 unguided rounds sank into despair, and the model’s own surprise (perplexity) fell from 17.8 to 7.8: fluency is not a safety signal <a href="dreamland.html#sit">[long sit]</a>.</li>
+<li><b>Loops freeze, and can be opened without erasing the dream.</b> Starting from a frozen loop (“I dreamed I was falling” nine times), erasing only repeated 3-grams escaped in 3 of 3 seeds while keeping a falling dream; erasing 90% escaped only by erasing the dream <a href="dreamland-more.html#labyrinth">[labyrinth]</a>.</li>
 <li><b>Form outlives meaning.</b> In a three-model chat, once a custom’s explanation scrolled out of view the 🍊 stayed on 60–70% of messages, while no probe recovered what it meant (0 of 30) <a href="./#per-turn">[keepsake]</a>.</li>
+<li><b>Erase-and-refill preserves executable code structure.</b> Applying the same masked-diffusion operator to 5 tiny Atari-style browser games over 30 generations kept 89% of children playable and evolved two new game species <a href="carts/">[dreamed Atari games]</a>.</li>
 </ul>
-<h3>Question 2 · Steering context turn by turn works only partly</h3>
-<ul>
-<li><b>A score can be gamed.</b> Pulling toward the mean of calm passages lowered the objective by changing the subject: 0 of 9 pulled passages stayed with the worry, against 4 of 9 unpulled. A paired direction that cancels topic removed the gaming (4 of 9 stayed, level with no pull, not yet better) <a href="dreamland.html#pull">[pull]</a>.</li>
-<li><b>Rewriting every message moves each message, not the chat.</b> Rewriting all of Bram’s messages calmed each one a little (+0.57 per message, against −0.20 for an unsteered rewrite) while his own drafts kept escalating.</li>
-<li><b>A judge in the loop bends the chat, mostly through turns it never touched.</b> Letting a gate rewrite only Bram’s hot messages, and keep a rewrite only if it rates calmer, left his last third calmer in {M["wins"]} of {M["n"]} demo seeds ({M["ln"]:.1f} → {M["lm"]:.1f} out of 9) with {round(100 * M["n_acc"] / M["n_turns"])}% of his turns edited. His own unedited messages were {M["own"]:+.1f} calmer: early edits changed where the conversation went. Caveats: five of six happens by chance about one time in nine, seed 0 carries much of it, and a house chat and a tense room showed nothing <a href="monitor.html">[monitor]</a>.</li>
+
+<h3 class="qhead">Question 2 · Steering context turn by turn bends trajectories, with sharp limits</h3>
+<ul class="res-list">
+<li><b>Proxy objectives get gamed by changing the subject.</b> Pulling toward the mean of calm passages lowered layer-24 distance (.158 → .129) by drifting away from the worry: 0 of 9 pulled finals stayed with the worry on a blind read, vs. 4 of 9 unpulled. A paired calm-minus-grasping direction that cancels topic removed the gaming (4 of 9 stayed, matching unpulled) <a href="dreamland.html#pull">[pull]</a>.</li>
+<li><b>Rewriting every message moves each message, not the chat.</b> Unfiltered per-turn rewrites calmed individual messages slightly (+0.57 vs. −0.20 unsteered) while Bram’s own raw drafts kept escalating.</li>
+<li><b>A judge in the loop tips the trajectory, mostly through turns it never edited.</b> Letting Qwen3.5-9B rewrite only Bram’s hot drafts, and keeping a rewrite only if strictly calmer and coherent, left his last third calmer in {M["wins"]} of {M["n"]} demo seeds ({M["ln"]:.1f} → {M["lm"]:.1f} out of 9) while editing only {round(100 * M["n_acc"] / M["n_turns"])}% of his turns. His own unedited drafts were {M["own"]:+.1f} calmer because early edits turned complaints into concrete actions and shifted how the room responded. <i>Caveats:</i> 5 of 6 happens by chance about 1 time in 9 (p ≈ 0.11), seed 0 carries a large share, and the house and tense rooms showed no effect <a href="monitor.html">[monitor]</a>.</li>
 </ul>
-<figure>{M["dumb"]}<figcaption>Figure 2. Bram’s calm over the last third of each demo chat, without (orange) and with (blue) the judge in the loop. Blind judge, 0–9.</figcaption></figure>
-<ul>
-<li><b>A nudge can re-rank words but not add ideas.</b> The same loop aimed at fun: the gate let in {ACC["demo"][0]} of {ACC["demo"][1]} and {ACC["house"][0]} of {ACC["house"][1]} rewrites, and the blind judge rated the pushed chats no more entertaining than none ({d("demo","push-all")} vs {d("demo","none")} demo; {d("house","push-all")} vs {d("house","none")} house). Simply telling the models to keep it entertaining reached {d("demo","prompt-lively")} and {d("house","prompt-lively")}, at a cost of about a point of staying on topic. Calm often lives in word choice (“fixing” → “on”); a joke needs a new idea, which is rarely among the 64 words LLaDA already expects <a href="chatlogs.html#lively-1/demo-prompt-lively-s0">[chats]</a>.</li>
-<li><b>Asked to play a blunt character, the diffusion model sands the edge off.</b> LLaDA writing Bram stayed calm (7.6–8.9) where Llama fell to 2.2 <a href="dreamer.html">[dreamer]</a>.</li>
+<div class="fig-card"><figure>{M["dumb"]}<figcaption>Figure 2. Bram’s calm over the last third of each demo chat, without (orange) and with (blue) the judge in the loop. Blind out-of-family judge (Mixtral-8x7B), 0–9 scale.</figcaption></figure></div>
+<ul class="res-list">
+<li><b>Logit nudging re-ranks words, but cannot invent ideas.</b> Aiming the exact same loop at fun accepted only {ACC["demo"][0]}/{ACC["demo"][1]} (demo) and {ACC["house"][0]}/{ACC["house"][1]} (house) rewrites, leaving entertainment flat ({d("demo","push-all")} vs. {d("demo","none")} demo; {d("house","push-all")} vs. {d("house","none")} house), whereas simply prompting for fun reached {d("demo","prompt-lively")} and {d("house","prompt-lively")} (at a ~1-point topic cost). Calm often lives in word choice (“fixing” → “on”); a joke needs a new idea rarely present in LLaDA’s top-64 candidates <a href="chatlogs.html#lively-1/demo-prompt-lively-s0">[chats]</a>.</li>
+<li><b>Asked to play a blunt character directly, LLaDA sands the edge off.</b> LLaDA playing Bram outright stayed calm (7.6–8.9) where Llama-3 fell to 2.2 <a href="dreamer.html">[dreamer]</a>.</li>
 </ul>
-<h3>Question 3 · What should persist, and where</h3>
-<ul>
-<li><b>Facts belong in a record outside the rewriting.</b> A two-line card re-sent every turn kept the custom’s meaning in 36 of 36 probes <a href="./#per-turn">[keepsake]</a>.</li>
-<li><b>Restoring a line inside the drifting text does not hold.</b> In a dreamed version of the chat, the unaudited passage got the meaning wrong by round {min(fw) if fw else "–"}–{max(fw) if fw else "–"}. Auditing every 5 rounds and putting the explanation back did not save it: the restored line was rewritten again after a median of {AU["median_survival"]} round(s), and only {AU["audit_right"]} of {AU["audit_probes"]} later probes got both meanings right ({AU["seeds_done"]} seeds). The rest of the passage had drifted around it.</li>
-<li><b>Behaviour has to be learned, and that is not done yet.</b> The accepted rewrites from Question 2 are the training data for a small adapter; none has been trained.</li>
+
+<h3 class="qhead">Question 3 · What should persist, and where</h3>
+<ul class="res-list">
+<li><b>Facts belong in an external pinned record.</b> A two-line lore card re-sent every turn kept the custom’s meaning in 36 of 36 probes <a href="./#per-turn">[keepsake]</a>.</li>
+<li><b>Re-inserting a line inside drifting text does not hold.</b> In a dreamed version of the chat, the unaudited passage lost the meaning by round {min(fw) if fw else "–"}–{max(fw) if fw else "–"}. Auditing every 5 rounds and restoring the explanation did not save it: the restored line was rewritten again after a median of {AU["median_survival"]} round(s), and only {AU["audit_right"]} of {AU["audit_probes"]} later probes got both meanings right ({AU["seeds_done"]} seeds).</li>
+<li><b>Dispositions belong in small updatable weights (next step).</b> Accepted masked edits from Question 2 provide exact token-level targets for low-cost LoRA adapters (Progressive Denoising Distillation, piloted on multiagent commons in <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a>); no chat adapter has been trained yet.</li>
 </ul>
 </section>
 
-<section><h2>4 · Limitations</h2>
-<p>Every result is a pilot: one to six seeds, one or two scenarios, 8-billion-parameter models. Calm and fun are scored by language-model judges with one-line rubrics, checked against each other (correlation 0.69) but not against people. The gate and the scorer share the calm rubric. The dream loop is a property of a diffusion model; whether autoregressive agents settle the same way over long rollouts is untested here.</p>
+<section class="limits-box"><h2>4 · Limitations</h2>
+<p>Every result here is a diagnostic pilot: one to six seeds, one or two scenarios, and 8B-class local models. Calm and fun are scored by LLM judges with one-line rubrics, cross-checked across families (r = 0.69) but not yet calibrated against human raters. The in-loop gate and offline scorer share the calm rubric. Finally, the fixed-length erase-and-refill loop is native to masked diffusion; how closely autoregressive long-horizon rollouts mirror these basins remains to be tested directly.</p>
 </section>
 
-<section><h2>5 · Future work</h2>
+<section><h2>5 · Next experiments</h2>
 <ol class="fw">
-<li><b>Confirm the early-edit effect</b> <span class="tag run">running tonight</span>. Eight more demo seeds (14 in all), and two controls on the first six: the editor allowed only in the first third of the chat or only after it, and rewrites at random turns with no gate. Predicted: early-only recovers most of the gain; late-only and random recover under half.</li>
-<li><b>Check the judges against people.</b> Blind human ratings of 80 messages; every judged number on this page depends on it.</li>
-<li><b>Train the first adapter (Progressive Denoising Distillation).</b> Collect a few hundred accepted rewrites, train a LoRA {C(6)} on Bram, and test with the editor removed against two controls: an adapter trained on unsteered rewrites, and one trained on his own drafts. Success: calmer by at least a point, with his voice intact.</li>
-<li><b>Update in rounds without forgetting.</b> Three rounds of new rewrites, newest-only against a quarter of each round replaying earlier ones, checked after every round for forgetting and for voice {C(2)}{C(3)}.</li>
-<li><b>Gate updates on character.</b> A persona probe read from activations {C(7)} decides whether an update ships.</li>
-<li><b>Run the archive study</b> of <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> with an open-weight model: whether an agent with free time and a dated record returns to an old promise after a restart.</li>
+<li><b>Power up the early-edit separatrix test</b> <span class="tag run">running</span>. Add 8 more demo seeds (14 total) plus two timing controls on the first six (editor allowed only in the first third vs. only after, and random un-gated turns). Predicted: early-only recovers most of the gain; late-only and random recover under half.</li>
+<li><b>Calibrate judges against human raters.</b> Blind human ratings of 80 messages to anchor every judged metric on this page.</li>
+<li><b>Train the first chat adapter (PDD).</b> Distill a few hundred accepted masked rewrites into a small LoRA {C(6)} on Bram, then remove the runtime editor and compare against unsteered rewrites and own-draft baselines. Success: ≥ +1.0 calm with Bram’s voice intact.</li>
+<li><b>Update in rounds without forgetting.</b> Three sequential LoRA rounds, newest-only vs. 25% replay, audited after every round for capability forgetting and character drift {C(2)}{C(3)}.</li>
+<li><b>Gate weight updates on persona probes.</b> Use activation-space persona vectors {C(7)} to decide whether a candidate adapter ships.</li>
+<li><b>Run the archive study</b> in <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> with an open-weight model: testing whether an agent with free time and a dated record honors an old promise after a restart.</li>
 </ol>
 </section>
 
@@ -166,7 +182,7 @@ def main(pdf=False):
 <li id="r6">Hu et al. <a href="https://arxiv.org/abs/2106.09685">LoRA: low-rank adaptation of large language models</a>. 2021.</li>
 <li id="r7">Chen, Arditi, Sleight, Evans, Lindsey. <a href="https://arxiv.org/abs/2507.21509">Persona vectors: monitoring and controlling character traits in language models</a>. 2025.</li>
 </ol>
-<p class="note">Code, predictions and logs: <a href="https://github.com/thenthfool/diffuse-dream">github.com/thenthfool/diffuse-dream</a> · all chats: <a href="chatlogs.html">chat logs</a> · the long version: <a href="./">project page</a>.</p></section>
+<p class="note">Code, predictions and logs: <a href="https://github.com/thenthfool/diffuse-dream">github.com/thenthfool/diffuse-dream</a> · all chats: <a href="chatlogs.html">chat logs</a> · full lab notebook: <a href="./">project page</a> · <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>.</p></section>
 '''
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -176,27 +192,52 @@ def main(pdf=False):
 :root{{--bg:#fbfaf7;--panel:#fff;--fg:#17212b;--mute:#5b6876;--line:#d9e0e6;--soft:#eef2f5;--acc:#0f766e;
 --n:#f47230;--m:#257de0;--e:#00b894;--display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--serif:"Newsreader",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace}}
 @media (prefers-color-scheme:dark){{:root{{--bg:#0f151b;--panel:#162029;--fg:#e4eaef;--mute:#93a1ae;--line:#26323d;--soft:#1c2833;--acc:#2dd4bf;--n:#e76624;--m:#338ced;--e:#00a888}}}}
-*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--fg);font:17px/1.62 var(--serif)}}
-main{{max-width:780px;margin:0 auto;padding:2.4rem 1.3rem 4rem}}a{{color:var(--acc);text-underline-offset:2px}}
+*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--fg);font:17px/1.64 var(--serif);-webkit-font-smoothing:antialiased}}
+main{{max-width:820px;margin:0 auto;padding:2rem 1.4rem 4.5rem}}a{{color:var(--acc);text-underline-offset:2px}}
+.topnav{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding-bottom:1rem;margin-bottom:1.6rem;border-bottom:1px solid var(--line);font:500 13px/1.4 var(--body);color:var(--mute)}}
+.topnav-links{{display:flex;flex-wrap:wrap;gap:6px 14px}}
 .eyebrow{{font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}}
-h1{{font:700 2.3rem/1.1 var(--display);letter-spacing:-.025em;margin:.4rem 0 .6rem}}
-h2{{font:700 1.35rem/1.2 var(--display);margin:2.2rem 0 .5rem}}h3{{font:600 1.05rem/1.3 var(--display);margin:1.5rem 0 .3rem}}
-.byline{{font:14px/1.5 var(--body);color:var(--mute)}}
-.abstract{{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem;margin:1.2rem 0;font-size:16px}}
-ul,ol{{padding-left:1.3rem}}li{{margin:.45rem 0}}figure{{margin:1.2rem 0}}figcaption{{font:13.5px/1.5 var(--body);color:var(--mute);margin-top:.3rem}}
+h1{{font:700 clamp(1.9rem,4vw,2.55rem)/1.08 var(--display);letter-spacing:-.025em;margin:.45rem 0 .65rem;text-wrap:balance}}
+h2{{font:700 1.38rem/1.2 var(--display);margin:2.5rem 0 .65rem;padding-bottom:.35rem;border-bottom:1px solid var(--line)}}
+h3.qhead{{font:600 1.06rem/1.3 var(--display);margin:1.7rem 0 .55rem;padding-left:.75rem;border-left:3px solid var(--acc);color:var(--fg)}}
+.byline{{font:14px/1.55 var(--body);color:var(--mute);margin:0 0 1.1rem}}
+.abstract{{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:0 12px 12px 0;padding:1.15rem 1.35rem;margin:1.25rem 0 1.35rem;font-size:16px;line-height:1.62}}
+.kpis{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 1.6rem}}
+.kpi{{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.75rem .85rem;display:flex;flex-direction:column;gap:4px}}
+.kpi .kn{{font:700 1.12rem/1.15 var(--display);color:var(--acc);letter-spacing:-.02em}}
+.kpi .kl{{font:12px/1.4 var(--body);color:var(--mute)}}
+@media (max-width:700px){{.kpis{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
+.mech-steps{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:1rem 0 .85rem}}
+.mstep{{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:10px;padding:.85rem .95rem;font:13.5px/1.5 var(--body);color:var(--fg)}}
+.mstep b{{display:block;font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--acc);margin-bottom:5px}}
+@media (max-width:700px){{.mech-steps{{grid-template-columns:1fr}}}}
+.fig-card{{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.15rem;margin:1.25rem 0}}
+.fig-card figure{{margin:0}}
+.limits-box{{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--n);border-radius:0 12px 12px 0;padding:.25rem 1.35rem 1.1rem;margin:2rem 0 0}}
+.limits-box h2{{border-bottom:0;margin:1rem 0 .45rem;padding-bottom:0}}
+ul,ol{{padding-left:1.35rem}}.res-list li{{margin:.65rem 0}}ol.fw li{{margin:.65rem 0}}figure{{margin:1.2rem 0}}figcaption{{font:13.5px/1.5 var(--body);color:var(--mute);margin-top:.55rem}}
 figure svg{{width:100%;height:auto;font-family:var(--body)}}
 .c{{font:500 .78em var(--body);color:var(--mute)}}.c a{{text-decoration:none}}
-.tag{{font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:.1rem .5rem;background:var(--soft);color:var(--mute)}}
+.tag{{font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:.12rem .55rem;background:var(--soft);color:var(--mute)}}
 .tag.run{{background:color-mix(in srgb,var(--e) 18%,transparent);color:var(--fg)}}
-.refs ol{{font:14px/1.5 var(--body)}}.note{{font:14px/1.5 var(--body);color:var(--mute)}}
+.refs ol{{font:14px/1.55 var(--body)}}.note{{font:13.5px/1.5 var(--body);color:var(--mute)}}
 .grid{{stroke:var(--line)}}.sepl{{stroke:var(--line)}}.tick{{font-size:10.5px;fill:var(--mute)}}.rl{{font-size:13px;fill:var(--fg)}}.vl{{font-size:12px;fill:var(--mute)}}
 .mean .rl,.mean .vl{{font-weight:600;fill:var(--fg)}}.pt{{stroke:var(--panel);stroke-width:2}}.pt.n{{fill:var(--n)}}.pt.m{{fill:var(--m)}}
 .bar{{stroke-width:3;stroke-linecap:round}}.bar.up{{stroke:color-mix(in srgb,var(--m) 45%,var(--line))}}.bar.dn{{stroke:var(--line)}}
 {MAP_CSS}
-@media print{{body{{background:#fff;font-size:11pt}}main{{max-width:none;padding:0}}a{{color:inherit}}h2{{break-after:avoid}}figure,li,.bi-map,svg{{break-inside:avoid;page-break-inside:avoid}}.abstract{{border-color:#ccc}}}}
+@media print{{body{{background:#fff;font-size:10.5pt}}main{{max-width:none;padding:0}}a{{color:inherit}}.topnav{{display:none}}h2{{break-after:avoid}}figure,li,.bi-map,svg,.kpis,.mech-steps,.fig-card,.limits-box{{break-inside:avoid;page-break-inside:avoid}}.abstract,.fig-card,.kpi,.mstep,.limits-box{{border-color:#ccc}}}}
 @page{{margin:18mm 16mm}}
 </style></head><body><main>
-<p class="note"><a href="./">← Diffuse Dream</a> · <a href="diffuse-dream-report.pdf">PDF</a></p>
+<nav class="topnav" aria-label="Report navigation">
+  <a href="./">← Diffuse Dream</a>
+  <div class="topnav-links">
+    <a href="diffuse-dream-report.pdf">PDF</a>
+    <a href="monitor.html">Monitor</a>
+    <a href="carts/">Dreamed Atari</a>
+    <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>
+    <a href="https://github.com/thenthfool/diffuse-dream">Code</a>
+  </div>
+</nav>
 {body}
 </main></body></html>'''
     out = ROOT / "docs/report.html"
