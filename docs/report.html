@@ -75,7 +75,7 @@ figure svg{width:100%;height:auto;font-family:var(--body)}
 </section>
 
 <section><h2>2 · Why a diffusion LLM, and how steering works</h2>
-<p>An ordinary left-to-right language model has to rewrite a message from start to finish. A masked diffusion language model (LLaDA-8B <span class="c">[<a href="#r5">5</a>]</span>) can <b>erase any subset of tokens in place</b> while locking the rest of the passage, and refill only those blanks using context from both sides. Repeating “forget part of the text, refill it” gives a fixed-length dynamical system where fixed points are literal, and gives us surgical token-level edits on another model’s messages without rewriting its prompt.</p>
+<p>An ordinary left-to-right language model has to rewrite a message from start to finish. A masked diffusion language model (LLaDA-8B <span class="c">[<a href="#r5">5</a>]</span>) can <b>erase any subset of tokens in place</b> while locking the rest of the passage, and refill only those blanks using context from both sides. Repeating “forget part of the text, refill it” gives a fixed-length dynamical system where fixed points are literal, and gives us surgical token-level edits on another model’s messages without rewriting its prompt. Because masked diffusion exposes bidirectional token probabilities and differentiable gradients over candidate words, it also offers a natural substrate for unsupervised, <b>mutual-information-maximizing text interfaces</b> <span class="c">[<a href="#r8">8</a>]</span>: an assistive editor that preserves a speaker’s underlying intent while improving how their message moves the room.</p>
 <div class="mech-steps">
   <div class="mstep"><b>1 · Mask in place</b>Hold most of the text fixed and blank out only the least-settled tokens (or repeated 3-grams, or a rationale span around a locked action).</div>
   <div class="mstep"><b>2 · Tilt top-64 logits</b>No “be calm” instruction: at each unmasking step, nudge LLaDA’s own top-64 candidate words along a layer-24 calm-minus-grasping direction built from paired passages so topic cancels <a href="./#steer-problem">[math]</a>.</div>
@@ -128,6 +128,7 @@ figure svg{width:100%;height:auto;font-family:var(--body)}
 <li><b>Train the first chat adapter (PDD).</b> Distill a few hundred accepted masked rewrites into a small LoRA <span class="c">[<a href="#r6">6</a>]</span> on Bram, then remove the runtime editor and compare against unsteered rewrites and own-draft baselines. Success: ≥ +1.0 calm with Bram’s voice intact.</li>
 <li><b>Update in rounds without forgetting.</b> Three sequential LoRA rounds, newest-only vs. 25% replay, audited after every round for capability forgetting and character drift <span class="c">[<a href="#r2">2</a>]</span><span class="c">[<a href="#r3">3</a>]</span>.</li>
 <li><b>Gate weight updates on persona probes.</b> Use activation-space persona vectors <span class="c">[<a href="#r7">7</a>]</span> to decide whether a candidate adapter ships.</li>
+<li><b>Diffusion text models as mutual-information-maximizing interfaces.</b> Following Reddy, Levine, and Dragan <span class="c">[<a href="#r8">8</a>]</span>, replace hand-written scalar rubrics (which Grid 13 showed can be gamed by changing the subject) with an unsupervised mutual-information objective between a speaker’s or human’s raw signal and the resulting conversation or environment state transitions, using masked diffusion’s bidirectional likelihoods to co-adapt the text interface without task labels.</li>
 <li><b>Run the archive study</b> in <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> with an open-weight model: testing whether an agent with free time and a dated record honors an old promise after a restart.</li>
 </ol>
 </section>
@@ -140,6 +141,7 @@ figure svg{width:100%;height:auto;font-family:var(--body)}
 <li id="r5">Nie et al. <a href="https://arxiv.org/abs/2502.09992">Large language diffusion models (LLaDA)</a>. 2025.</li>
 <li id="r6">Hu et al. <a href="https://arxiv.org/abs/2106.09685">LoRA: low-rank adaptation of large language models</a>. 2021.</li>
 <li id="r7">Chen, Arditi, Sleight, Evans, Lindsey. <a href="https://arxiv.org/abs/2507.21509">Persona vectors: monitoring and controlling character traits in language models</a>. 2025.</li>
+<li id="r8">Reddy, Levine, Dragan. <a href="https://arxiv.org/abs/2205.12381">First Contact: Unsupervised Human-Machine Co-Adaptation via Mutual Information Maximization</a>. NeurIPS, 2022.</li>
 </ol>
 <p class="note">Code, predictions and logs: <a href="https://github.com/thenthfool/diffuse-dream">github.com/thenthfool/diffuse-dream</a> · all chats: <a href="chatlogs.html">chat logs</a> · full lab notebook: <a href="./">project page</a> · <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>.</p></section>
 
