@@ -29,6 +29,18 @@ Predictions (2026-12-10, before the first run):
       positions, below the refill arm. If layer-24 action falls but predictive action does not, the pull is straightening
       a pooled summary, not the texts as the model reads them.
 
+Continuous arms (added 2026-12-10, Josh: "use the diffusion LLM to take the adjoint"; the standard boundary-value method
+for a string). The state is the passage's input embeddings z (positions x 4096), moved by gradient steps whose gradient
+is the adjoint: the loss backpropagated through LLaDA to its inputs. Every --proj-every steps the state is projected back
+onto text: each position snaps to its nearest token, LLaDA refills the least settled 25% unguided, and z is re-embedded.
+  cflow    one point, from Jabberwocky toward the Goose: loss |E(z) - E(goose)|^2 (an initial-value flow)
+  cstring  the string: K interior points, ends fixed, energy sum_k |E(z_{k+1}) - E(z_k)|^2 (the boundary-value relaxation)
+Predictions (before the first run):
+  C1  cflow's layer-24 distance to the Goose, measured on projected (real) text, falls to under half its starting value
+  C2  without projection the continuous state leaves text: the nearest-token decoding of an unprojected step is less
+      fluent than the projected one (checked on the logged pre-projection decodings)
+  C3  cstring ends with lower layer-24 action than the discrete string arm's last round, at no worse perplexity
+
   python3 -m dream.bvp --run-id bvp-1 [--arms refill,string --seeds 0,1,2 --k 6 --rounds 30]
 """
 from __future__ import annotations
@@ -83,6 +95,13 @@ And geese will still a common lack
 Till they go and steal it back."""
 
 
+def snap(torch, wte, z):
+    """Nearest token for every position, by cosine to the embedding table."""
+    zn = torch.nn.functional.normalize(z.float(), dim=-1)
+    wn = torch.nn.functional.normalize(wte.float(), dim=-1)
+    return (zn @ wn.T).argmax(-1).tolist()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-id", required=True)
@@ -94,6 +113,9 @@ def main(argv=None) -> int:
     ap.add_argument("--lam", type=float, default=2.0)
     ap.add_argument("--layer", type=int, default=24)
     ap.add_argument("--runs-dir", default="runs")
+    ap.add_argument("--steps", type=int, default=100, help="gradient steps for the continuous arms")
+    ap.add_argument("--proj-every", type=int, default=10)
+    ap.add_argument("--lr", type=float, default=0.1, help="Adam step, as a fraction of the typical token-embedding size")
     a = ap.parse_args(argv)
 
     import torch
@@ -173,6 +195,66 @@ def main(argv=None) -> int:
                                       "ppl": [round(judge.ppl(t), 2) for t in texts], "texts": texts}, ensure_ascii=False) + "\n")
         for arm in a.arms.split(","):
             log = out / f"{arm}-s{seed}.jsonl"
+            if arm in ("cflow", "cstring"):
+                if log.exists() and any(l.startswith('{"final": true') for l in log.read_text().splitlines()):
+                    continue
+                torch.manual_seed(seed)
+                gen = torch.Generator().manual_seed(seed)
+                f = log.open("w")
+                t0 = time.time()
+                scale = float(wte.float().norm(dim=-1).mean())
+                emb_bos = wte[torch.tensor(bos, device=dev)].float()
+                eB = E(B).detach()
+
+                def lift_z(z):
+                    full = torch.cat([emb_bos, z], 0)[None].to(wte.dtype)
+                    return lifted(torch, lat, model, full, P, a.layer)
+
+                def project(ids):
+                    x = torch.tensor([bos + ids], device=dev)
+                    remask_locked(torch, model, x, P, a.renoise, gen, [])
+                    denoise_guided(torch, model, lat, wte, x, P, 1.0, gen, eos, None, 0, 1)
+                    return x[0, P:].tolist()
+
+                inits = [A] if arm == "cflow" else [list(c) for c in start]
+                zs = [wte[torch.tensor(c, device=dev)].float().clone().requires_grad_(True) for c in inits]
+                opt = torch.optim.Adam(zs, lr=a.lr * scale / (wte.shape[1] ** 0.5))
+                for step in range(1, a.steps + 1):
+                    opt.zero_grad()
+                    with torch.enable_grad():
+                        if arm == "cflow":
+                            loss = (lift_z(zs[0]) - eB).pow(2).sum()
+                        else:
+                            es = [E(A).detach()] + [lift_z(z) for z in zs] + [eB]
+                            loss = sum((es[i + 1] - es[i]).pow(2).sum() for i in range(len(es) - 1))
+                        loss.backward()
+                    opt.step()
+                    if step % a.proj_every == 0 or step == a.steps:
+                        pre = [snap(torch, wte, z.detach()) for z in zs]
+                        post = [project(ids) for ids in pre]
+                        with torch.no_grad():
+                            for z, ids in zip(zs, post):
+                                z.copy_(wte[torch.tensor(ids, device=dev)].float())
+                        opt = torch.optim.Adam(zs, lr=a.lr * scale / (wte.shape[1] ** 0.5))   # fresh moments after a jump
+                        texts = [tok.decode(i) for i in post]
+                        row = {"seed": seed, "arm": arm, "step": step, "loss": float(loss),
+                               "texts": texts, "ppl": [round(judge.ppl(t), 2) for t in texts],
+                               "pre_texts": [tok.decode(i) for i in pre],
+                               "pre_ppl": [round(judge.ppl(tok.decode(i)), 2) for i in pre]}
+                        if arm == "cflow":
+                            row["dist_to_goose"] = float((E(post[0]) - eB).pow(2).sum())
+                        else:
+                            chain = [A] + post + [B]
+                            _, steps_ = chain_stats(chain)
+                            kla, klp = kl_action(chain, torch.Generator().manual_seed(100 + seed))
+                            row.update(action=sum(steps_), max_step=max(steps_), steps=steps_, kl_action=kla, kl_steps=klp)
+                        f.write(json.dumps(row, ensure_ascii=False) + "\n"); f.flush()
+                        print(f"  {arm} s{seed} step {step} loss={float(loss):.4f} {(time.time() - t0) / step:.1f}s/step", flush=True)
+                if arm == "cflow":
+                    f.write(json.dumps({"seed": seed, "arm": arm, "start_dist": float((E(A) - eB).pow(2).sum())}) + "\n")
+                f.write(json.dumps({"final": True, "secs": round(time.time() - t0)}) + "\n")
+                f.close()
+                continue
             if log.exists() and any(l.startswith('{"final": true') for l in log.read_text().splitlines()):
                 continue
             torch.manual_seed(seed)
