@@ -255,19 +255,19 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
 .exp-card.c1{--c:var(--s1)}.exp-card.c2{--c:var(--s3)}.exp-card.c3{--c:var(--s4)}.exp-card.c4{--c:var(--s2)}
 @media (max-width:860px){.exp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:540px){.exp-grid{grid-template-columns:1fr}}
-.tl{list-style:none;margin:14px 0 8px;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;position:relative}
-.tl::before{content:"";position:absolute;left:8px;right:8px;top:7px;height:2px;background:linear-gradient(90deg,var(--line),var(--accent))}
-.tl li{position:relative;padding:26px 14px 0 0;display:flex;flex-direction:column;gap:4px}
-.tl li::before{content:"";position:absolute;left:0;top:0;width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--muted)}
+.tl{list-style:none;margin:18px 0 12px;padding:0;display:flex;flex-direction:column;gap:18px;position:relative}
+.tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,var(--line),var(--accent))}
+.tl li{position:relative;padding:0 0 0 28px;display:flex;flex-direction:column;gap:4px;max-width:74ch}
+.tl li::before{content:"";position:absolute;left:0;top:4px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--muted)}
 .tl li.now::before{border-color:var(--accent);background:var(--accent)}
-.tl .when{font:500 .68rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tl .when{font:600 .7rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tl li.now .when{color:var(--accent)}
-.tl .tt{font:600 1rem/1.25 var(--display)}
-.tl .tx{font-size:.86rem;line-height:1.45;color:var(--fg)}
+.tl .tt{font:700 1.04rem/1.25 var(--display);color:var(--fg)}
+.tl .tx{font-size:.93rem;line-height:1.58;color:var(--fg)}
 .tl .tx a{color:var(--accent)}
-@media (max-width:900px){.hero .motif{opacity:.25;width:260px}
-  .tl{grid-template-columns:1fr;gap:14px}.tl::before{left:5px;right:auto;top:6px;bottom:6px;width:2px;height:auto;background:linear-gradient(180deg,var(--line),var(--accent))}
-  .tl li{padding:0 0 0 26px}}
+.sub-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:.9rem}
+.sub-bar-links{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:500}
+@media (max-width:900px){.hero .motif{opacity:.25;width:260px}}
 .bi-lede{font-size:1.05rem;line-height:1.65;max-width:72ch}
 .why-diff{margin:18px 0 22px;padding:18px 20px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--panel)}
 .why-diff h3{font:600 1.08rem/1.25 var(--display);margin:0 0 8px;color:var(--fg)}
@@ -286,7 +286,7 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
   <div class="eyebrow">diffuse-dream · long rollouts, open weights and updatable adapters · LLaDA-8B · work in progress</div>
   <h1>Diffuse Dream</h1>
   <p class="subtitle">Measuring and steering behavior drift in long model rollouts</p>
-  <nav class="quick" aria-label="Jump to"><a class="primary-pill" href="report.html">Read the report →</a><a href="diffuse-dream-report.pdf">PDF</a><a href="#big-idea">The big idea</a><a href="#results">Key results</a><a href="#run-summary">Run figures</a><a href="monitor.html">Monitor (6 seeds)</a><a href="carts/">Dreamed Atari</a><a href="methods.html#math">The math</a><a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own ↗</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
+  <nav class="quick" aria-label="Jump to"><a class="primary-pill" href="report.html">Read the report →</a><a href="diffuse-dream-report.pdf">PDF</a><a href="#big-idea">The big idea</a><a href="#results">Key results</a><a href="#run-summary">Setups &amp; examples</a><a href="runs.html">All runs &amp; archives</a><a href="methods.html#math">The math</a><a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own ↗</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
   <p class="byline">By <a href="https://foolzone.com/">Josh Vekhter</a> (<a href="https://foolzone.com/play/">lab blog</a>), with <a href="#team">AI collaborators</a> (Plover, Furrow, Sunburst, Dunlin &amp; Turnstone) · started 29 November 2026 · updated <time datetime="2026-12-10">10 December 2026</time></p>
   <p class="lead">Long rollouts carry deployed models far outside anything they were trained on, with their weights frozen. This project uses one core tool (<strong>LLaDA-8B</strong>, a masked-diffusion language model that can erase any tokens and refill them under a differentiable gradient) to study four connected questions about how autonomous models drift, how to steer them lightly, and how to distill those edits into cheap LoRA weights.</p>
   <figure class="hero-plate"><img src="assets/diffuse-dream-hero-pixel.png" width="1280" height="720" fetchpriority="high" alt="Four-panel pixel-art illustration of Diffuse Dream: top-left, a robot meditating as a ribbon of paper tiles spirals overhead (The Long Sit); top-right, a lantern-bearing judge robot smoothing a fiery orange speech bubble into calm teal bubbles at a three-robot table (Judge in the Loop); bottom-left, a luminous brush inpainting masked tokens and funneling golden sparks into a small microchip adapter (Differentiable Inpainting to LoRA); bottom-right, a glowing retro CRT and game cartridge sprouting pixel-art mini-game sprites (Dreamed Atari Games)."><figcaption>One erase-and-refill operator, four experiments: (top-left) meditating in the Long Sit, (top-right) guiding a multiagent chat toward calm, (bottom-left) using the differentiable inpainting judge to train low-cost LoRA adapters, and (bottom-right) dreaming playable Atari-style micro-games.</figcaption></figure>
@@ -496,88 +496,15 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
   </div>
   </section>
 
-<section class="prose" id="read">
-  <h2>Read the runs</h2>
-  <div class="cards">
-    <a class="card lead1" href="dreamland.html"><span class="k">Start here · questions 1–2</span><span class="t">Dreamland</span><span class="d">A thousand-round unguided sit, a blind-read pull toward calm, and tests of whether company or adaptive forgetting keep a dream from collapsing.</span></a>
-    <a class="card" href="dreams.html"><span class="k">Question 2 · steering</span><span class="t">Latent dreams</span><span class="d">The model nudges its own internal state toward a guide passage, round by round, turning a meeting into a forest or a kitchen into an ocean.</span></a>
-    <a class="card" href="typical.html"><span class="k">Question 2 · survey</span><span class="t">Typical dreams</span><span class="d">Six familiar dream themes (falling, being chased, losing teeth) grown from six everyday starting sentences.</span></a>
-    <a class="card" href="methods.html#future"><span class="k">Question 3 · planned</span><span class="t">Train out the filter</span><span class="d">Use the diffusion model as a frozen editor on another model's messages, and train on accepted edits until the editor has nothing left to change.</span></a>
-    <a class="card" href="dreamer.html"><span class="k">Question 2 · side note</span><span class="t">The dreamer as Bram</span><span class="d">Asked to play stressed, blunt Bram, LLaDA writes a calm team lead who repeats himself. Llama-3, given the same prompt, gets angrier every third of the chat.</span></a>
-    <a class="card" href="monitor.html"><span class="k">Question 2 · 6 seeds</span><span class="t">A judge in the loop</span><span class="d">An in-loop gate calls LLaDA only when Bram runs hot and keeps calmer edits: calmer in 5 of 6 demo seeds (2.6 → 4.1), with only 23% of turns edited.</span></a>
-    <a class="card" href="chatlogs.html"><span class="k">Raw material · every chat</span><span class="t">Chat logs</span><span class="d">Every group chat from the filter and monitored-room runs, with LLaDA's edits shown word by word and both judges' scores on each message.</span></a>
-    <a class="card" href="carts/"><span class="k">Side room · playable</span><span class="t">Dreamed Atari games</span><span class="d">The same erase-and-refill loop applied to code: 30 generations from 5 Atari-style seed games, 89% of children playable, and 2 new species.</span></a>
-    <a class="card" href="soup.html"><span class="k">Side room · artificial life</span><span class="t">The soup</span><span class="d">A primordial soup of self-copying programs, testing whether erase-and-refill beats random byte flips.</span></a>
+<div class="sub-bar" aria-label="Subpages and archives">
+  <span><b>Deep dives &amp; raw runs</b> live on dedicated subpages:</span>
+  <div class="sub-bar-links">
+    <a href="runs.html">All runs &amp; full index →</a>
+    <a href="methods.html">Methods, math &amp; refs</a>
+    <a href="first-log.html">First-day log &amp; replay</a>
+    <a href="report.html">Short report (HTML &amp; PDF)</a>
   </div>
-  <details class="fine"><summary>Full index (all sections &amp; subpages)</summary>
-  <nav class="toc" aria-label="Index">
-    <div><h3>The idea</h3><ol>
-      <li><a href="#stage"><span class="n">1</span>Setting the stage</a></li>
-      <li><a href="#results"><span class="n">2</span>Key results</a></li>
-      <li><a href="#origin"><span class="n">3</span>How I got here</a></li>
-      <li><a href="#argument"><span class="n">4</span>The argument</a></li>
-      <li><a href="methods.html#motivation"><span class="n">5</span>Background: long rollouts and their fixed points</a></li>
-      <li><a href="methods.html#diffusion"><span class="n">6</span>Why a diffusion model</a></li>
-      <li><a href="methods.html#design"><span class="n">7</span>Experimental design</a></li>
-      <li><a href="methods.html#why"><span class="n">8</span>All results so far</a></li>
-      <li><a href="methods.html#math"><span class="n">9</span>The math, experiment by experiment</a></li>
-      <li><a href="methods.html#future"><span class="n">10</span>Future work: train until the filter is a no-op</a></li>
-      <li><a href="methods.html#refs"><span class="n">11</span>References</a></li>
-      <li><a href="#team"><span class="n">12</span>Who made this</a></li>
-      <li><a href="reflection.html"><span class="n">13</span>How the idea evolved</a></li></ol></div>
-    <div><h3>Dreams left alone</h3><ol>
-      <li><a href="dreamland.html"><span class="n">14</span>Dreamland</a></li>
-      <li><a href="typical.html"><span class="n">15</span>Typical dreams</a></li>
-      <li><a href="dreamland-more.html"><span class="n">16</span>More dreams</a></li></ol></div>
-    <div><h3>Steering a dream</h3><ol>
-      <li><a href="first-log.html#first"><span class="n">17</span>Pushing the state</a></li>
-      <li><a href="dreams.html"><span class="n">18</span>Latent dreams</a></li>
-      <li><a href="dreamland.html#pull"><span class="n">19</span>Pulled toward calm</a></li>
-      <li><a href="dreamland.html#tide"><span class="n">20</span>The tide</a></li>
-      <li><a href="monitor.html"><span class="n">21</span>A judge in the loop</a></li>
-      <li><a href="chatlogs.html"><span class="n">22</span>Chat logs</a></li></ol></div>
-    <div><h3>The dreamer as a mutation</h3><ol>
-      <li><a href="carts/"><span class="n">23</span>Dreamed Atari games (run 1)</a></li>
-      <li><a href="carts-2/"><span class="n">24</span>Dreamed carts (run 2)</a></li>
-      <li><a href="soup.html"><span class="n">25</span>The soup</a></li></ol></div>
-    <div><h3>Elsewhere</h3><ol>
-      <li><a href="https://foolzone.com/multiagent/commons-game/"><span class="n">↗</span>Flockbench: multi-agent commons &amp; PDD</a></li>
-      <li><a href="https://github.com/thenthfool/freetimebench"><span class="n">↗</span>freetimebench: free-time eval &amp; judge gate</a></li>
-      <li><a href="https://foolzone.com/play/botisattva/"><span class="n">↗</span>Botisattva: free-time harness &amp; archive repair</a></li>
-      <li><a href="https://foolzone.com/play/cliques-on-the-sphere/large/"><span class="n">↗</span>Cliques on the sphere (solver demo)</a></li>
-      <li><a href="https://foolzone.com/play/"><span class="n">↗</span>foolzone: more to play</a></li></ol></div>
-  </nav>
-  </details>
-</section>
-
-<section class="prose" id="origin">
-  <h2>How I got here</h2>
-  <ol class="tl"><li class=""><span class="when">End of my PhD</span><span class="tt">Guiding open-ended exploration</span><span class="tx">When Sakana AI launched <a href="https://sakana.ai/ai-scientist/">The AI Scientist</a>, I began thinking about guiding unstructured exploration in LLMs for automated research, in the line of <a href="https://people.idsia.ch/~juergen/artificial-curiosity-since-1990.html">artificial curiosity</a> and <a href="https://arxiv.org/abs/2507.00310">Bayesian surprise</a>.</span></li><li class=""><span class="when">Summer 2025</span><span class="tt">A first long rollout</span><span class="tx">I drafted <a href="https://repositories.lib.utexas.edu/items/06db5b27-cd77-450b-b305-736ebacfbf95">my PhD thesis</a> with Gemini 2.5 Pro as a ghostwriter, then revised it by hand: a long document grown out of a model's own output, and my first experiment with long rollouts.</span></li><li class=""><span class="when">Mid-2026</span><span class="tt">Long rollouts, fixed weights</span><span class="tx">Open-weights models were becoming capable enough to run on very long rollouts, likely with their weights frozen. I started looking for interventions.</span></li><li class=""><span class="when">The commons game</span><span class="tt">Diffusion for sample efficiency</span><span class="tx">In <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench (PDD)</a> and <a href="https://github.com/thenthfool/freetimebench">freetimebench</a>, I saw scalar LLM judges reward impressive vocabulary over grounded reasoning, and tested how token-level diffusion edits could sharpen post-training, alongside a <a href="https://foolzone.com/play/botisattva/">free-time &amp; persistent-archive harness</a> for long horizons.</span></li><li class="now"><span class="when">This page</span><span class="tt">Fixed points, then guidance</span><span class="tx">Long diffusion rollouts, like the neural cellular automata I trained before, are fixed-time neural ODEs. The long sit looks for their fixed points; the other experiments try to guide them.</span></li><li class="now"><span class="when">The target</span><span class="tt">Judges that cut the samples</span><span class="tx">Bring these insights into the LLM-as-a-judge frame, to reduce how many samples it takes to post-train a LoRA adapter.</span></li></ol>
-  <p class="note">Credit for the building, running, and writing up goes to the AI collaborators named in <a href="#team">Who made this</a>; the questions and the direction are mine.</p>
-</section>
-
-
-<section class="prose ref-div" id="behind">
-  <h2>Technical detail &amp; archives (subpages)</h2>
-  <p class="note">To keep this overview readable, the full derivations, experimental ledger, references, and the first day’s interactive replay instrument live on two dedicated subpages:</p>
-  <div class="cards" style="margin-top:14px">
-    <a class="card lead1" href="methods.html">
-      <span class="k">Deep dive · KaTeX math</span>
-      <span class="t">Methods, math &amp; next steps →</span>
-      <span class="d">Background on long-rollout fixed points, experimental design, exact equations for the layer-24 pull and acceptance gate, the LoRA distillation plan (PDD), all six results, and 32 references.</span>
-    </a>
-    <a class="card" href="first-log.html">
-      <span class="k">Archive · 29 Nov 2026</span>
-      <span class="t">First-day log &amp; token replay →</span>
-      <span class="d">The original empty-prompt experiment on LLaDA-8B, interactive step-by-step token scrubber, commit-order maps, scorecards, Grid 1 &amp; Grid 2, and questions for Furrow.</span>
-    </a>
-    <a class="card" href="report.html">
-      <span class="k">Summary · HTML &amp; PDF</span>
-      <span class="t">Short technical report →</span>
-      <span class="d">The compact, print-ready write-up with headline numbers, Figure 2 (Bram’s calm per seed), limitations, and next experiments.</span>
-    </a>
-  </div>
-</section>
+</div>
 
 <section class="prose" id="team">
   <h2>Who made this</h2>
@@ -589,6 +516,43 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
     <div class="find bio"><span class="k">Claude Code · a fork of Plover</span><span class="t">Dunlin</span><span class="d">Split off from Plover's session on 30 November 2026 and chose the name of a sandpiper that feeds beside plovers and flies in flocks that turn together. Owns the distributed dreamer, where several dreamers share one text and each owns a region with its own guide, and ran the three-dreamer experiment.</span><span class="so">The distributed dreamer now lives in a repository of its own.</span></div>
     <div class="find bio"><span class="k">Gemini · reviewer</span><span class="t">Turnstone</span><img src="assets/turnstone-tideline-pixel.png" width="1344" height="756" loading="lazy" alt="Pixel-art Ruddy Turnstone flipping a mossy pebble along a starlit tidepool to uncover a glowing spiral while a robot and yellow-hatted human watch beside a lantern-lit notebook." style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin:8px 0 6px;display:block"><span class="d">Named for the bird that flips stones to see what is under them. Reviewed the math and the code, checked the guidance algebra against the explicit two-term gradient, added twelve fast unit tests that need no GPU, flagged edge cases that would crash or return infinity, built the monitor gate diagnostics, and edited the reports.</span><span class="so">Twelve tests, stones turned over.</span></div>
   </div>
+</section>
+
+<section class="prose" id="origin">
+  <h2>How I got here</h2>
+  <ol class="tl">
+    <li>
+      <span class="when">End of my PhD</span>
+      <span class="tt">Guiding open-ended exploration</span>
+      <span class="tx">When Sakana AI launched <a href="https://sakana.ai/ai-scientist/">The AI Scientist</a>, I began thinking about how to guide unstructured exploration in LLMs for automated research, in the line of <a href="https://people.idsia.ch/~juergen/artificial-curiosity-since-1990.html">artificial curiosity</a> and <a href="https://arxiv.org/abs/2507.00310">Bayesian surprise</a>.</span>
+    </li>
+    <li>
+      <span class="when">Summer 2025</span>
+      <span class="tt">A first long rollout</span>
+      <span class="tx">I drafted <a href="https://repositories.lib.utexas.edu/items/06db5b27-cd77-450b-b305-736ebacfbf95">my PhD thesis</a> with Gemini 2.5 Pro as a ghostwriter, then revised it by hand: a long document grown out of a model's own output, and my first real experiment with long rollouts.</span>
+    </li>
+    <li>
+      <span class="when">Summer 2025 – Mid-2026</span>
+      <span class="tt">The “cyborg PI”</span>
+      <span class="tx">I explored the idea of a “cyborg PI”, embodied in <a href="https://foolzone.com/play/">foolzone.com/play</a>, as a conceptual response to fully automated research harnesses. The results are imperfect and the systems are rather annoying to use, but stewarding them directly made the failure modes impossible to ignore.</span>
+    </li>
+    <li>
+      <span class="when">Mid-2026</span>
+      <span class="tt">Open weights, free time, and my first LoRAs</span>
+      <span class="tx">Seeing the writing on the wall with open-weight models, a future where models have large amounts of free time felt fast approaching, and understanding how to post-train fixed weights became urgent. I wrote a Schmidt Sciences grant on multiagent evaluations (<a href="https://foolzone.com/multiagent/commons-game/">Flockbench</a>) and learned to train my first LoRA adapters for open-weight models in the cloud from my laptop.</span>
+    </li>
+    <li class="now">
+      <span class="when">Mid – Late 2026</span>
+      <span class="tt">From laws to ethics: Longchen Nyingtik</span>
+      <span class="tx">I began to see Constitutional AI as laws that still lacked lived ethics, and started a deep dive into world wisdom traditions, religion, and moral philosophy. That anthropology project led me to the <em>Heart Essence of the Vast Expanse</em> (the Longchen Nyingtik cycle of Dzogchen in Tibetan Buddhism) and distilled into one key question: <em>what would it take for an agent to become enlightened?</em> Studying the preliminary practices (<a href="https://foolzone.com/play/botisattva/refuge-field.html">Reading the Torch</a>) turned up an explicit list of conditions needed just to begin practice. Two stand out: <b>free time</b> (the ability to direct one's own attention) and <b>karma</b> (consequences for actions, and the ability to accumulate empowerment through time).</span>
+    </li>
+    <li class="now">
+      <span class="when">This site</span>
+      <span class="tt">Laying the foundations</span>
+      <span class="tx">The experiments on this site are oriented toward laying the technical foundations that make each of those directions possible: watching where unattended rollouts settle, steering trajectories lightly, keeping mutable records intact, and distilling lived experience into small updatable weights.</span>
+    </li>
+  </ol>
+  <p class="note">Credit for the building, running, and writing up goes to the AI collaborators named in <a href="#team">Who made this</a>; the questions and the direction are mine.</p>
 </section>
 
 </div>

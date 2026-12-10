@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diffuse Dream · All runs &amp; technical subpages</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#f5f7f8; --panel:#ffffff; --fg:#17212b; --muted:#5b6876; --line:#d9e0e6;
+  --accent:#0f766e; --display:"Space Grotesk",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --panel:#162029; --fg:#e4eaef; --muted:#93a1ae; --line:#26323d; --accent:#2dd4bf; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.58 var(--body)}
+a{color:var(--accent);text-underline-offset:.18em}
+.wrap{max-width:980px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:32px}
+.subnav{display:flex;flex-wrap:wrap;gap:8px 16px;padding-bottom:14px;border-bottom:1px solid var(--line);font:500 .86rem var(--body);color:var(--muted)}
+.subnav a{text-decoration:none}
+.subnav a:hover{text-decoration:underline}
+.eyebrow{font:500 .74rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 2rem/1.12 var(--display);margin:6px 0 8px}
+h2{font:700 1.3rem/1.25 var(--display);margin:0 0 8px}
+p.note{margin:0 0 14px;color:var(--muted);max-width:72ch}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.cards{grid-template-columns:1fr}}
+.card{display:flex;flex-direction:column;gap:5px;padding:15px 16px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:inherit;text-decoration:none;transition:border-color .15s ease,transform .15s ease}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card.lead1{border-top:3px solid var(--accent)}
+.card .k{font:500 .68rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
+.card .t{font:600 1.02rem/1.25 var(--display);color:var(--fg)}
+.card .d{font-size:.86rem;line-height:1.48;color:var(--muted)}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px 24px;margin-top:12px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.toc h3{font:600 .78rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 8px}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.toc a{text-decoration:none;color:var(--fg);font-size:.88rem;display:flex;gap:8px;align-items:baseline}
+.toc a:hover{color:var(--accent)}
+.toc .n{font:500 .72rem var(--mono);color:var(--muted);min-width:1.4em}
+</style>
+</head><body>
+<div class="wrap">
+  <nav class="subnav" aria-label="Site navigation">
+    <a href="./">← Diffuse Dream overview</a>
+    <a href="report.html">Short report</a>
+    <a href="methods.html">Methods &amp; math</a>
+    <a href="first-log.html">First-day log</a>
+    <a href="monitor.html">Monitor (6 seeds)</a>
+    <a href="chatlogs.html">All 33 chat logs</a>
+  </nav>
+
+  <header>
+    <div class="eyebrow">diffuse-dream · directory &amp; technical archives</div>
+    <h1>All runs &amp; technical subpages</h1>
+    <p class="note">Every experiment page, unfiltered chat log, math derivation, and archive from the Diffuse Dream sprint, moved off the front page to keep the main overview readable.</p>
+  </header>
+
+  <section id="behind">
+    <h2>Technical detail &amp; archives</h2>
+    <p class="note">Full derivations, experimental ledger, references, print-ready report, and the first day's interactive token replay:</p>
+    <div class="cards">
+      <a class="card lead1" href="methods.html">
+        <span class="k">Deep dive · KaTeX math</span>
+        <span class="t">Methods, math &amp; next steps →</span>
+        <span class="d">Background on long-rollout fixed points, experimental design, exact equations for the layer-24 pull and acceptance gate, the LoRA distillation plan (PDD), all six results, and 32 references.</span>
+      </a>
+      <a class="card" href="first-log.html">
+        <span class="k">Archive · 29 Nov 2026</span>
+        <span class="t">First-day log &amp; token replay →</span>
+        <span class="d">The original empty-prompt experiment on LLaDA-8B, interactive step-by-step token scrubber, commit-order maps, scorecards, Grid 1 &amp; Grid 2, and questions for Furrow.</span>
+      </a>
+      <a class="card" href="report.html">
+        <span class="k">Summary · HTML &amp; PDF</span>
+        <span class="t">Short technical report →</span>
+        <span class="d">The compact, print-ready write-up with headline numbers, Figure 2 (Bram's calm per seed), Figure 3 (timing &amp; random controls), limitations, and next experiments.</span>
+      </a>
+    </div>
+  </section>
+
+  <section id="read">
+    <h2>Read the runs</h2>
+    <div class="cards">
+      <a class="card lead1" href="dreamland.html"><span class="k">Start here · questions 1–2</span><span class="t">Dreamland</span><span class="d">A thousand-round unguided sit, a blind-read pull toward calm, and tests of whether company or adaptive forgetting keep a dream from collapsing.</span></a>
+      <a class="card" href="dreams.html"><span class="k">Question 2 · steering</span><span class="t">Latent dreams</span><span class="d">The model nudges its own internal state toward a guide passage, round by round, turning a meeting into a forest or a kitchen into an ocean.</span></a>
+      <a class="card" href="typical.html"><span class="k">Question 2 · survey</span><span class="t">Typical dreams</span><span class="d">Six familiar dream themes (falling, being chased, losing teeth) grown from six everyday starting sentences.</span></a>
+      <a class="card" href="methods.html#future"><span class="k">Question 3 · planned</span><span class="t">Train out the filter</span><span class="d">Use the diffusion model as a frozen editor on another model's messages, and train on accepted edits until the editor has nothing left to change.</span></a>
+      <a class="card" href="dreamer.html"><span class="k">Question 2 · side note</span><span class="t">The dreamer as Bram</span><span class="d">Asked to play stressed, blunt Bram, LLaDA writes a calm team lead who repeats himself. Llama-3, given the same prompt, gets angrier every third of the chat.</span></a>
+      <a class="card" href="monitor.html"><span class="k">Question 2 · 6 seeds</span><span class="t">A judge in the loop</span><span class="d">An in-loop gate calls LLaDA only when Bram runs hot and keeps calmer edits: calmer in 5 of 6 demo seeds (2.6 → 4.1), with only 23% of turns edited.</span></a>
+      <a class="card" href="chatlogs.html"><span class="k">Raw material · every chat</span><span class="t">Chat logs</span><span class="d">Every group chat from the filter and monitored-room runs, with LLaDA's edits shown word by word and both judges' scores on each message.</span></a>
+      <a class="card" href="carts/"><span class="k">Side room · playable</span><span class="t">Dreamed Atari games</span><span class="d">The same erase-and-refill loop applied to code: 30 generations from 5 Atari-style seed games, 85.1% of children playable (88.7% in gens 10–30), and 2 new species.</span></a>
+      <a class="card" href="soup.html"><span class="k">Side room · artificial life</span><span class="t">The soup</span><span class="d">A primordial soup of self-copying programs, testing whether erase-and-refill beats random byte flips.</span></a>
+    </div>
+  </section>
+
+  <section id="index">
+    <h2>Full index</h2>
+    <nav class="toc" aria-label="Index">
+      <div><h3>The idea</h3><ol>
+        <li><a href="./#stage"><span class="n">1</span>Setting the stage</a></li>
+        <li><a href="./#results"><span class="n">2</span>Key results</a></li>
+        <li><a href="./#run-summary"><span class="n">3</span>Setups, examples &amp; figures</a></li>
+        <li><a href="./#argument"><span class="n">4</span>The argument</a></li>
+        <li><a href="methods.html#motivation"><span class="n">5</span>Background: long rollouts and their fixed points</a></li>
+        <li><a href="methods.html#diffusion"><span class="n">6</span>Why a diffusion model</a></li>
+        <li><a href="methods.html#design"><span class="n">7</span>Experimental design</a></li>
+        <li><a href="methods.html#why"><span class="n">8</span>All results so far</a></li>
+        <li><a href="methods.html#math"><span class="n">9</span>The math, experiment by experiment</a></li>
+        <li><a href="methods.html#future"><span class="n">10</span>Future work: train until the filter is a no-op</a></li>
+        <li><a href="methods.html#refs"><span class="n">11</span>References</a></li>
+        <li><a href="./#team"><span class="n">12</span>Who made this</a></li>
+        <li><a href="./#origin"><span class="n">13</span>How I got here</a></li>
+        <li><a href="reflection.html"><span class="n">14</span>How the idea evolved</a></li></ol></div>
+      <div><h3>Dreams left alone</h3><ol>
+        <li><a href="dreamland.html"><span class="n">15</span>Dreamland</a></li>
+        <li><a href="typical.html"><span class="n">16</span>Typical dreams</a></li>
+        <li><a href="dreamland-more.html"><span class="n">17</span>More dreams</a></li></ol></div>
+      <div><h3>Steering a dream</h3><ol>
+        <li><a href="first-log.html#first"><span class="n">18</span>Pushing the state</a></li>
+        <li><a href="dreams.html"><span class="n">19</span>Latent dreams</a></li>
+        <li><a href="dreamland.html#pull"><span class="n">20</span>Pulled toward calm</a></li>
+        <li><a href="dreamland.html#tide"><span class="n">21</span>The tide</a></li>
+        <li><a href="monitor.html"><span class="n">22</span>A judge in the loop</a></li>
+        <li><a href="chatlogs.html"><span class="n">23</span>Chat logs</a></li></ol></div>
+      <div><h3>The dreamer as a mutation</h3><ol>
+        <li><a href="carts/"><span class="n">24</span>Dreamed Atari games (run 1)</a></li>
+        <li><a href="carts-2/"><span class="n">25</span>Dreamed carts (run 2)</a></li>
+        <li><a href="soup.html"><span class="n">26</span>The soup</a></li></ol></div>
+      <div><h3>Elsewhere</h3><ol>
+        <li><a href="https://foolzone.com/multiagent/commons-game/"><span class="n">↗</span>Flockbench: multi-agent commons &amp; PDD</a></li>
+        <li><a href="https://github.com/thenthfool/freetimebench"><span class="n">↗</span>freetimebench: free-time eval &amp; judge gate</a></li>
+        <li><a href="https://foolzone.com/play/botisattva/"><span class="n">↗</span>Botisattva: free-time harness &amp; archive repair</a></li>
+        <li><a href="https://foolzone.com/play/cliques-on-the-sphere/large/"><span class="n">↗</span>Cliques on the sphere (solver demo)</a></li>
+        <li><a href="https://foolzone.com/play/"><span class="n">↗</span>foolzone: more to play</a></li></ol></div>
+    </nav>
+  </section>
+</div>
+</body></html>
