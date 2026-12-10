@@ -24,6 +24,10 @@ Predictions (2026-12-10, before the first run):
   B2  ... and lowers the largest single step too (else the chain is cheating by collapsing onto the endpoints)
   B3  the string arm's mean perplexity is no worse than 1.2 x the refill arm's
   B4  in the string arm, a reader can order the intermediate texts: blind read later, against the chain order
+  B5  (added before the first run, after Astra's suggestion of a Fisher pullback metric) the string arm also lowers the
+      *predictive* action, sum over neighbours of the symmetric KL between LLaDA's predictions for the same blanked
+      positions, below the refill arm. If layer-24 action falls but predictive action does not, the pull is straightening
+      a pooled summary, not the texts as the model reads them.
 
   python3 -m dream.bvp --run-id bvp-1 [--arms refill,string --seeds 0,1,2 --k 6 --rounds 30]
 """
@@ -119,6 +123,28 @@ def main(argv=None) -> int:
             x = torch.tensor([bos + ids], device=dev)
             return lifted(torch, lat, model, wte[x], P, a.layer)
 
+    def kl_action(chain, gen, n_masks=4, frac=0.15):
+        """Predictive path energy: blank the same positions in every text, compare LLaDA's predictions for them."""
+        from dream.llada import MASK_ID
+        tot, per = 0.0, []
+        masks = [torch.randperm(L, generator=gen)[:max(1, int(frac * L))] for _ in range(n_masks)]
+        with torch.no_grad():
+            preds = []
+            for c in chain:
+                lps = []
+                for m in masks:
+                    x = torch.tensor([bos + c], device=dev)
+                    x[0, P + m.to(dev)] = MASK_ID
+                    lps.append(torch.log_softmax(model(x).logits[0, P + m.to(dev)].float(), -1))
+                preds.append(lps)
+            for i in range(len(chain) - 1):
+                d = 0.0
+                for a_, b_ in zip(preds[i], preds[i + 1]):
+                    pa, pb = a_.exp(), b_.exp()
+                    d += float(((pa * (a_ - b_)).sum(-1) + (pb * (b_ - a_)).sum(-1)).mean()) / 2
+                per.append(d / len(masks)); tot += per[-1]
+        return tot, per
+
     def chain_stats(chain):
         es = [E(c) for c in chain]
         steps = [float((es[i + 1] - es[i]).pow(2).sum()) for i in range(len(es) - 1)]
@@ -141,7 +167,9 @@ def main(argv=None) -> int:
             chain = [A] + start + [B]
             _, steps = chain_stats(chain)
             texts = [tok.decode(c) for c in start]
+            kla, klp = kl_action(chain, torch.Generator().manual_seed(100 + seed))
             cf.write_text(json.dumps({"seed": seed, "round": 0, "action": sum(steps), "max_step": max(steps), "steps": steps,
+                                      "kl_action": kla, "kl_steps": klp,
                                       "ppl": [round(judge.ppl(t), 2) for t in texts], "texts": texts}, ensure_ascii=False) + "\n")
         for arm in a.arms.split(","):
             log = out / f"{arm}-s{seed}.jsonl"
@@ -169,7 +197,8 @@ def main(argv=None) -> int:
                 row = {"seed": seed, "arm": arm, "round": rnd, "action": sum(steps), "max_step": max(steps), "steps": steps}
                 if rnd % 5 == 0 or rnd == a.rounds:
                     texts = [tok.decode(c) for c in new]
-                    row.update(texts=texts, ppl=[round(judge.ppl(t), 2) for t in texts])
+                    kla, klp = kl_action(chain, torch.Generator().manual_seed(100 + seed))   # same masks every time
+                    row.update(texts=texts, ppl=[round(judge.ppl(t), 2) for t in texts], kl_action=kla, kl_steps=klp)
                 f.write(json.dumps(row, ensure_ascii=False) + "\n"); f.flush()
                 print(f"  {arm} s{seed} r{rnd} action={sum(steps):.4f} max={max(steps):.4f} "
                       f"{(time.time() - t0) / rnd:.0f}s/round", flush=True)
