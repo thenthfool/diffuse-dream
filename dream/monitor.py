@@ -78,6 +78,10 @@ Timing and selection controls (2026-12-09, before monitor-1 seeds 6-13 and the n
   M8  more seeds: over seeds 0-13, mon-bram's last third is higher than none's in at least 10 of 14
   M9  timing: over seeds 0-5, mon-early recovers at least 80% of mon-bram's last-third gain; mon-late under half
   M10 selection: mon-random recovers under half of mon-bram's gain (choosing the hot turns matters)
+Result, controls on seeds 0-5 (2026-12-10, Mixtral): last-third calm none 2.57, mon-bram 4.13 (21 edits),
+  mon-early 4.17 (9 edits, beats none in 6 of 6), mon-late 3.00 (10 edits), mon-random 2.37 (15 edits).
+  M9 holds: early-only recovers 102% of the gain, late-only 28%. M10 holds: random recovers -13%.
+  M8 pending (seeds 6-13 running).
 
 Result, seeds 0-5 (2026-12-08, Mixtral, 900 messages, none unparsed): M7 holds, narrowly.
   Last third higher under mon-bram in 5 of 6 seeds (2.2→8.0, 1.8→3.8, 2.2→2.6, 5.2→3.8, 2.0→3.6, 2.0→3.0; mean 2.6 → 4.1).

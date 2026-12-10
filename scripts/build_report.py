@@ -33,6 +33,51 @@ def monitor_numbers():
             "dumb": bm.dumbbell(seeds)}
 
 
+ARMS_CTL = [("none", "no judge"), ("mon-bram", "judge on every turn"), ("mon-early", "judge in turns 0–14 only"),
+            ("mon-late", "judge in turns 15–44 only"), ("mon-random", "random rewrites, no judge")]
+
+
+def controls():
+    """Bram's last-third calm per seed (0-5) for each arm, and the edits that went in."""
+    S = [json.loads(l) for l in open(ROOT / "runs/monitor-1/scores.jsonl")]
+    out = {}
+    for arm, _ in ARMS_CTL:
+        per = []
+        for sd in range(6):
+            B = [r["final"]["calm"] for r in S if r["scenario"] == "demo" and r["arm"] == arm and r["seed"] == sd
+                 and r["member"] == "Bram" and r["turn"] >= 30 and r["final"]["calm"] is not None]
+            per.append(mean(B))
+        n = 0
+        if arm != "none":
+            for sd in range(6):
+                n += sum(1 for l in open(ROOT / f"runs/monitor-1/demo-{arm}-s{sd}.jsonl") if '"accepted": true' in l)
+        out[arm] = (per, n)
+    return out
+
+
+def controls_fig(ctl):
+    W, L, R_, T, rowh = 640, 210, 120, 24, 40
+    pw = W - L - R_
+    X = lambda v: L + pw * v / 9
+    H = T + rowh * len(ARMS_CTL) + 28
+    base = mean(ctl["none"][0])
+    o = []
+    for v in (0, 3, 6, 9):
+        o.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{T - 8}" y2="{H - 24}" class="grid"/><text x="{X(v):.1f}" y="{H - 6}" class="tick" text-anchor="middle">{v}</text>')
+    o.append(f'<line x1="{X(base):.1f}" x2="{X(base):.1f}" y1="{T - 8}" y2="{H - 24}" class="basel"/>')
+    for i, (arm, lab) in enumerate(ARMS_CTL):
+        y = T + rowh * i + rowh / 2
+        per, n = ctl[arm]
+        cls = {"none": "n", "mon-random": "r"}.get(arm, "m")
+        o.append(f'<text x="0" y="{y + 4:.1f}" class="rl">{lab}</text>')
+        for v in per:
+            o.append(f'<circle cx="{X(v):.1f}" cy="{y:.1f}" r="4" class="sd {cls}"/>')
+        mu = mean(per)
+        o.append(f'<path d="M{X(mu):.1f} {y - 8:.1f} L{X(mu) + 8:.1f} {y:.1f} L{X(mu):.1f} {y + 8:.1f} L{X(mu) - 8:.1f} {y:.1f}z" class="mn {cls}"/>'
+                 f'<text x="{L + pw + 14}" y="{y + 4:.1f}" class="vl">{mu:.1f}{"" if arm == "none" else f" · {n} edits"}</text>')
+    return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Bram\'s last-third calm per seed for five conditions">{"".join(o)}</svg>'
+
+
 def lively_numbers():
     S = [json.loads(l) for l in open(ROOT / "runs/lively-1/scores.jsonl")]
     out = {}
@@ -97,14 +142,19 @@ def main(pdf=False):
     M = monitor_numbers()
     LV, ACC = lively_numbers()
     AU = audit_numbers()
+    CT = controls()
+    cbase = mean(CT["none"][0]); cfull = mean(CT["mon-bram"][0]) - cbase
+    pct = lambda a: round(100 * (mean(CT[a][0]) - cbase) / cfull)
+    wins = lambda a: sum(x > y for x, y in zip(CT[a][0], CT["none"][0]))
+    CFIG = controls_fig(CT)
     d = lambda sc, arm, k="entertaining": f"{LV[(sc, arm)][k]:.1f}"
     fw = [x for x in AU["plain_first_wrong"] if x]
     body = f'''
 <header>
-  <div class="eyebrow">Diffuse Dream · Technical Report · 9 December 2026</div>
+  <div class="eyebrow">Diffuse Dream · Technical Report · 10 December 2026</div>
   <h1>Where should a model’s character live over a long run?</h1>
   <p class="byline">Josh Vekhter, with Plover (Claude Code) and the AI collaborators named on the <a href="./#team">project page</a>. Experiments on LLaDA-8B and three local 7B–9B chat models; every number links to its run and logs.</p>
-  <div class="abstract"><b>Abstract.</b> Deployed open-weight models run long, undirected rollouts with frozen weights, a regime outside their training distribution. Grounded in the long-horizon autonomy framing of <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>, we separate a model’s character into three stores: a pinned <i>record</i>, its flowing <i>context</i> (rewritten every turn), and small updatable <i>weights</i> {C(1)}. Using a masked diffusion language model (LLaDA-8B) that can erase any subset of tokens and refill them in place under a differentiable gradient, we find that unattended context rolls into low-perplexity ruts (despair, frozen loops, and customs that outlive their meaning). Per-turn steering works only partly: a layer-24 logit nudge can re-rank likely words (finding calm, not jokes), and a small judge rewriting {round(100 * M["n_acc"] / M["n_turns"])}% of turns calmed a three-agent chat in {M["wins"]} of {M["n"]} demo seeds, mostly through turns it never edited ({M["own"]:+.1f} on unedited follow-on drafts). Facts survive in an external pinned record (36/36), not when re-inserted into drifting text ({AU["audit_right"]}/{AU["audit_probes"]}). We close with the experiments that distill accepted diffusion edits into low-cost LoRA weights.</div>
+  <div class="abstract"><b>Abstract.</b> Deployed open-weight models run long, undirected rollouts with frozen weights, a regime outside their training distribution. Grounded in the long-horizon autonomy framing of <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>, we separate a model’s character into three stores: a pinned <i>record</i>, its flowing <i>context</i> (rewritten every turn), and small updatable <i>weights</i> {C(1)}. Using a masked diffusion language model (LLaDA-8B) that can erase any subset of tokens and refill them in place under a differentiable gradient, we find that unattended context rolls into low-perplexity ruts (despair, frozen loops, and customs that outlive their meaning). Per-turn steering works only partly: a layer-24 logit nudge can re-rank likely words (finding calm, not jokes), and a small judge rewriting {round(100 * M["n_acc"] / M["n_turns"])}% of turns calmed a three-agent chat in {M["wins"]} of {M["n"]} demo seeds, mostly through turns it never edited ({M["own"]:+.1f} on unedited follow-on drafts). Confining the judge to the first third of the chat recovered the whole gain, in {wins("mon-early")} of 6 seeds, while about as many random rewrites recovered none. Facts survive in an external pinned record (36/36), not when re-inserted into drifting text ({AU["audit_right"]}/{AU["audit_probes"]}). We close with the experiments that distill accepted diffusion edits into low-cost LoRA weights.</div>
   <div class="kpis" aria-label="Headline pilot numbers">
     <div class="kpi"><span class="kn">17.8 → 7.8</span><span class="kl">Perplexity falls as an unguided 1,000-round rollout sinks into despair</span></div>
     <div class="kpi"><span class="kn">{M["own"]:+.1f} / +1.6</span><span class="kl">Calm gain from unedited follow-on turns (23% edited, {M["wins"]}/{M["n"]} seeds, p ≈ 0.11)</span></div>
@@ -146,6 +196,10 @@ def main(pdf=False):
 </ul>
 <div class="fig-card"><figure>{M["dumb"]}<figcaption>Figure 2. Bram’s calm over the last third of each demo chat, without (orange) and with (blue) the judge in the loop. Blind out-of-family judge (Mixtral-8x7B), 0–9 scale.</figcaption></figure></div>
 <ul class="res-list">
+<li><b>Early edits do the work, and choosing which turns matters.</b> Two controls on the same six seeds, with predictions written before the run. With the judge allowed to act only in turns 0–14, Bram’s last third, which it never touched, gained {pct("mon-early")}% as much as with the judge everywhere, from {CT["mon-early"][1]} edits, and beat no judge in {wins("mon-early")} of 6 seeds. With the judge acting only after turn 14 the gain was {pct("mon-late")}%. Rewriting turns at random, with no judge choosing them ({CT["mon-random"][1]} edits), gained nothing ({pct("mon-random")}%) <a href="monitor.html">[monitor]</a>.</li>
+</ul>
+<div class="fig-card"><figure>{CFIG}<figcaption>Figure 3. Bram’s calm over turns 30–44 in six demo seeds (dots) and their mean (diamond) under five conditions; the dashed line is the no-judge mean. Predicted before the run: early-only recovers at least 80% of the gain, late-only and random under half. Both held.</figcaption></figure></div>
+<ul class="res-list">
 <li><b>Logit nudging re-ranks words, but cannot invent ideas.</b> Aiming the exact same loop at fun accepted only {ACC["demo"][0]}/{ACC["demo"][1]} (demo) and {ACC["house"][0]}/{ACC["house"][1]} (house) rewrites, leaving entertainment flat ({d("demo","push-all")} vs. {d("demo","none")} demo; {d("house","push-all")} vs. {d("house","none")} house), whereas simply prompting for fun reached {d("demo","prompt-lively")} and {d("house","prompt-lively")} (at a ~1-point topic cost). Calm often lives in word choice (“fixing” → “on”); a joke needs a new idea rarely present in LLaDA’s top-64 candidates <a href="chatlogs.html#lively-1/demo-prompt-lively-s0">[chats]</a>.</li>
 <li><b>Asked to play a blunt character directly, LLaDA sands the edge off.</b> LLaDA playing Bram outright stayed calm (7.6–8.9) where Llama-3 fell to 2.2 <a href="dreamer.html">[dreamer]</a>.</li>
 </ul>
@@ -164,7 +218,7 @@ def main(pdf=False):
 
 <section><h2>5 · Next experiments</h2>
 <ol class="fw">
-<li><b>Power up the early-edit separatrix test</b> <span class="tag run">running</span>. Add 8 more demo seeds (14 total) plus two timing controls on the first six (editor allowed only in the first third vs. only after, and random un-gated turns). Predicted: early-only recovers most of the gain; late-only and random recover under half.</li>
+<li><b>More seeds for the early-edit effect</b> <span class="tag run">running</span>. The timing and random controls are in (Figure 3). Eight more seeds (14 in all) of the judge against no judge are running, to test whether the gain holds beyond the first six.</li>
 <li><b>Calibrate judges against human raters.</b> Blind human ratings of 80 messages to anchor every judged metric on this page.</li>
 <li><b>Train the first chat adapter (PDD).</b> Distill a few hundred accepted masked rewrites into a small LoRA {C(6)} on Bram, then remove the runtime editor and compare against unsteered rewrites and own-draft baselines. Success: ≥ +1.0 calm with Bram’s voice intact.</li>
 <li><b>Update in rounds without forgetting.</b> Three sequential LoRA rounds, newest-only vs. 25% replay, audited after every round for capability forgetting and character drift {C(2)}{C(3)}.</li>
@@ -223,6 +277,8 @@ figure svg{{width:100%;height:auto;font-family:var(--body)}}
 .refs ol{{font:14px/1.55 var(--body)}}.note{{font:13.5px/1.5 var(--body);color:var(--mute)}}
 .grid{{stroke:var(--line)}}.sepl{{stroke:var(--line)}}.tick{{font-size:10.5px;fill:var(--mute)}}.rl{{font-size:13px;fill:var(--fg)}}.vl{{font-size:12px;fill:var(--mute)}}
 .mean .rl,.mean .vl{{font-weight:600;fill:var(--fg)}}.pt{{stroke:var(--panel);stroke-width:2}}.pt.n{{fill:var(--n)}}.pt.m{{fill:var(--m)}}
+.sd{{stroke:var(--panel);stroke-width:1.5}}.sd.n{{fill:var(--n)}}.sd.m{{fill:color-mix(in srgb,var(--m) 70%,transparent)}}.sd.r{{fill:var(--mute)}}
+.mn{{stroke:var(--panel);stroke-width:1.5}}.mn.n{{fill:var(--n)}}.mn.m{{fill:var(--m)}}.mn.r{{fill:var(--fg)}}.basel{{stroke:var(--mute);stroke-dasharray:3 3}}
 .bar{{stroke-width:3;stroke-linecap:round}}.bar.up{{stroke:color-mix(in srgb,var(--m) 45%,var(--line))}}.bar.dn{{stroke:var(--line)}}
 {MAP_CSS}
 @media print{{body{{background:#fff;font-size:10.5pt}}main{{max-width:none;padding:0}}a{{color:inherit}}.topnav{{display:none}}h2{{break-after:avoid}}figure,li,.bi-map,svg,.kpis,.mech-steps,.fig-card,.limits-box{{break-inside:avoid;page-break-inside:avoid}}.abstract,.fig-card,.kpi,.mstep,.limits-box{{border-color:#ccc}}}}
