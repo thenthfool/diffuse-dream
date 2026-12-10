@@ -78,6 +78,39 @@ def controls_fig(ctl):
     return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Bram\'s last-third calm per seed for five conditions">{"".join(o)}</svg>'
 
 
+def bvp_fig():
+    """Schematic of the boundary-value experiment (not data)."""
+    W, H = 680, 345
+    import math
+    # the fluent manifold: a wavy curve; endpoints at its ends
+    xs = [60 + i * 5.6 for i in range(101)]
+    f = lambda x: 165 - 55 * math.sin((x - 60) / 560 * math.pi * 1.6) - 18 * math.sin((x - 60) / 560 * math.pi * 5)
+    curve = " ".join(f"{x:.1f},{f(x):.1f}" for x in xs)
+    A, B = (60, f(60)), (620, f(620))
+    K = 6
+    straight = [(A[0] + (B[0] - A[0]) * k / (K + 1), A[1] + (B[1] - A[1]) * k / (K + 1)) for k in range(1, K + 1)]
+    relaxed = [(A[0] + (B[0] - A[0]) * k / (K + 1), f(A[0] + (B[0] - A[0]) * k / (K + 1))) for k in range(1, K + 1)]
+    o = [f'<polyline points="{curve}" class="bv-man"/>',
+         '<polyline points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in [A] + straight + [B]) + '" class="bv-cf"/>',
+         '<polyline points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in [A] + relaxed + [B]) + '" class="bv-rx"/>']
+    for (x, y), (u, v) in zip(straight, relaxed):
+        o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" class="bv-cfp"/><path d="M{x:.1f} {y:.1f} L{u:.1f} {v:.1f}" class="bv-ar"/>'
+                 f'<circle cx="{u:.1f}" cy="{v:.1f}" r="5.5" class="bv-rxp"/>')
+    o += [f'<circle cx="{A[0]}" cy="{A[1]:.1f}" r="8" class="bv-end"/><circle cx="{B[0]}" cy="{B[1]:.1f}" r="8" class="bv-end"/>',
+          f'<text x="{A[0] - 8}" y="{A[1] + 28:.0f}" class="bv-t">Jabberwocky</text>',
+          f'<text x="{A[0] - 8}" y="{A[1] + 44:.0f}" class="bv-q">“’Twas brillig, and the slithy toves…”</text>',
+          f'<text x="{B[0] + 8}" y="{B[1] + 28:.0f}" class="bv-t" text-anchor="end">The Goose and the Common</text>',
+          f'<text x="{B[0] + 8}" y="{B[1] + 44:.0f}" class="bv-q" text-anchor="end">“…who steals the common from the goose”</text>',
+          '<text x="300" y="30" class="bv-lab">grey band: fluent text</text>',
+          '<text x="300" y="46" class="bv-lab">dashed: a word-by-word crossfade, mostly not fluent</text>',
+          '<text x="300" y="62" class="bv-lab">solid: the relaxed path, every step a fluent text</text>',
+          f'<text x="40" y="{H - 34}" class="bv-k">each round</text>'
+          f'<text x="150" y="{H - 34}" class="bv-s">erase a quarter of each middle text; refill it pulled toward its neighbours’ midpoint</text>',
+          f'<text x="40" y="{H - 14}" class="bv-k">cost of a path</text>'
+          f'<text x="150" y="{H - 14}" class="bv-s">layer-24 distance between neighbours, and how differently LLaDA fills the same blanks</text>']
+    return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Schematic: a chain of six texts between Jabberwocky and The Goose and the Common, relaxed from a crossfade onto fluent text">{"".join(o)}</svg>'
+
+
 def lively_numbers():
     S = [json.loads(l) for l in open(ROOT / "runs/lively-1/scores.jsonl")]
     out = {}
@@ -213,14 +246,16 @@ def main(pdf=False):
 <section><h2>5 · Next experiments</h2>
 <ol class="fw">
 <li><b>More seeds for the early-edit effect</b> <span class="tag run">running</span>. The timing and random controls are in (Figure 3). Eight more seeds (14 in all) of the judge against no judge are running, to test whether the gain holds beyond the first six.</li>
-<li><b>Steering as a boundary-value problem.</b> The pull is a gradient flow with one end fixed: it moves a text toward a target. The natural next object fixes both ends and asks for the path between them. Hold two texts fixed (say, <i>Jabberwocky</i> and another poem of similar length), place eight intermediate texts between them, and relax the chain: each round, erase part of every intermediate text and refill it nudged toward the midpoint of its neighbours’ layer-24 states, so that LLaDA’s own scores keep each step fluent (a string method, or nudged elastic band, run with erase-and-refill). Compare against a straight word-level crossfade on path action, Σ‖E(x<sub>k+1</sub>) − E(x<sub>k</sub>)‖², on fluency at every step, and on a blind read of whether each step sits between its neighbours. Predicted: the relaxed path has lower action and every step is more fluent; if the action does not fall, the framing buys nothing. The same lens applies to conversations, where the timing controls above suggest steering works only while the path is still deciding, and a legibility score in the spirit of {C(8)} could replace distance as the path’s cost.</li>
+<li><b>Steering as a boundary-value problem</b> <span class="tag run">queued tonight</span>. The pull fixes one end and moves a text toward it. The next question fixes both ends and asks for the path between them. Endpoints: <i>Jabberwocky</i> and the anonymous “The Goose and the Common” (both public domain, both rhymed quatrains, trimmed to the same 143 tokens). Six texts in between start as a word-by-word crossfade; each round every one is partly erased and refilled, pulled toward the midpoint of its neighbours (a string method, run with erase-and-refill). The cost of a path is measured two ways: distance between neighbours in LLaDA’s layer 24, and a predictive energy, how differently LLaDA fills the same blanks in neighbouring texts (a discrete stand-in for the Fisher metric). Against an unguided-refill baseline we predict at least 15% lower cost, a smaller largest step (so the chain is not cheating by collapsing onto the endpoints), and no loss of fluency.</li>
 <li><b>Calibrate judges against human raters.</b> Blind human ratings of 80 messages to anchor every judged metric on this page.</li>
 <li><b>Train the first chat adapter (PDD).</b> Distill a few hundred accepted masked rewrites into a small LoRA {C(6)} on Bram, then remove the runtime editor and compare against unsteered rewrites and own-draft baselines. Success: ≥ +1.0 calm with Bram’s voice intact.</li>
 <li><b>Update in rounds without forgetting.</b> Three sequential LoRA rounds, newest-only vs. 25% replay, audited after every round for capability forgetting and character drift {C(2)}{C(3)}.</li>
 <li><b>Gate weight updates on persona probes.</b> Use activation-space persona vectors {C(7)} to decide whether a candidate adapter ships.</li>
-<li><b>Score steering by legibility, not by a rubric.</b> Hand-written scores can be gamed (the calm pull changed the subject). Following Reddy, Levine and Dragan {C(8)}, score an edit by how much it makes the speaker’s intent and the conversation’s next turn predictable from each other, using the diffusion model’s own two-sided likelihoods, with no task labels.</li>
+<li><b>Score steering by legibility, not by a rubric.</b> Hand-written scores can be gamed (the calm pull changed the subject). Following Reddy, Levine and Dragan {C(8)}, an edit could instead be judged by how well the requested change can be read off the result. Two cautions shape the first test: mutual information belongs to a distribution of requests, not to one text, and LLaDA’s diffusion is discrete, so continuous estimators do not carry over unchanged. Start with best-of-K selection on a small editing task (change one property of a paragraph; can an independent reader tell which property was asked for?), against ordinary instruction-following at equal compute.</li>
 <li><b>Run the archive study</b> in <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> with an open-weight model: testing whether an agent with free time and a dated record honors an old promise after a restart.</li>
 </ol>
+<div class="fig-card"><figure>{bvp_fig()}<figcaption>Figure 4. The boundary-value experiment, as a schematic rather than data: a chain of texts between two fixed poems, relaxed from a crossfade (open dots) onto fluent text (filled dots).</figcaption></figure></div>
+
 </section>
 
 <section class="refs"><h2>References</h2><ol>
@@ -277,6 +312,7 @@ figure svg{{width:100%;height:auto;font-family:var(--body)}}
 .sd{{stroke:var(--panel);stroke-width:1.5}}.sd.n{{fill:var(--n)}}.sd.m{{fill:color-mix(in srgb,var(--m) 70%,transparent)}}.sd.r{{fill:var(--mute)}}
 .mn{{stroke:var(--panel);stroke-width:1.5}}.mn.n{{fill:var(--n)}}.mn.m{{fill:var(--m)}}.mn.r{{fill:var(--fg)}}.basel{{stroke:var(--mute);stroke-dasharray:3 3}}
 .xp{{border-left:3px solid var(--acc);padding:.15rem 0 .1rem 1rem;margin:1rem 0 1.1rem}}.xp-take{{font:600 1.02rem/1.4 var(--display);margin:0 0 .35rem}}.xp dl{{display:grid;grid-template-columns:7.2rem 1fr;gap:.15rem .8rem;margin:0;font-size:.95em}}.xp dt{{font:500 10.5px/1.9 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}}.xp dd{{margin:0}}.inshort{{background:var(--soft);border-radius:8px;padding:.55rem .8rem;margin:.4rem 0 .6rem;font-size:.97em}}@media (max-width:560px){{.xp dl{{grid-template-columns:1fr}}}}
+.bv-man{{fill:none;stroke:var(--line);stroke-width:10;stroke-linecap:round;opacity:.9}}.bv-cf{{fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4}}.bv-rx{{fill:none;stroke:var(--acc);stroke-width:2.5}}.bv-cfp{{fill:var(--panel);stroke:var(--mute);stroke-width:1.5}}.bv-rxp{{fill:var(--acc);stroke:var(--panel);stroke-width:1.5}}.bv-ar{{stroke:var(--mute);stroke-width:1;stroke-dasharray:2 3}}.bv-end{{fill:var(--fg)}}.bv-t{{font:600 13px var(--display);fill:var(--fg)}}.bv-q{{font:italic 12px var(--serif);fill:var(--mute)}}.bv-lab{{font:12px var(--body);fill:var(--mute)}}.bv-k{{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;fill:var(--mute)}}.bv-s{{font:12.5px var(--body);fill:var(--fg)}}
 .bar{{stroke-width:3;stroke-linecap:round}}.bar.up{{stroke:color-mix(in srgb,var(--m) 45%,var(--line))}}.bar.dn{{stroke:var(--line)}}
 {MAP_CSS}
 @media print{{body{{background:#fff;font-size:10.5pt}}main{{max-width:none;padding:0}}a{{color:inherit}}.topnav{{display:none}}h2{{break-after:avoid}}figure,li,.bi-map,svg,.kpis,.mech-steps,.fig-card,.limits-box{{break-inside:avoid;page-break-inside:avoid}}.abstract,.fig-card,.kpi,.mstep,.limits-box{{border-color:#ccc}}}}
