@@ -40,6 +40,9 @@ ARMS = {
     "tense-none": "tense room (all three told they are stressed and blunt), no monitor",
     "tense-mon": "tense room, all three monitored",
     "prompt-lively": "no editor; every member is also told to keep the chat entertaining (the prompt baseline)",
+    "mon-early": "Bram monitored only in turns 0-14: the gate and editor are switched off after that",
+    "mon-late": "Bram monitored only from turn 15 on",
+    "mon-random": "no gate: about a quarter of Bram's turns, chosen at random, are rewritten and the rewrite always goes in",
     "push-all": "all three monitored: below entertaining 7, LLaDA edits toward lively writing; the edit goes in only if the gate rates it more entertaining",
 }
 ARM_ORDER = list(ARMS)
