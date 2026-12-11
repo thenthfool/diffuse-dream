@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Progressive Denoising Distillation (PDD) · Diffuse Dream</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{
+  --bg:#f5f7f8; --panel:#ffffff; --fg:#141e27; --muted:#475569; --line:#d5dde5;
+  --soft:#eef2f5; --accent:#0f766e; --warn:#d97706; --bad:#dc2626;
+  --display:"Space Grotesk",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --serif:"Newsreader",Georgia,serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --panel:#162029; --fg:#eaf0f5; --muted:#a8b6c4; --line:#283542;
+  --soft:#1c2833; --accent:#2dd4bf; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:.18em}
+.wrap{max-width:940px;margin:0 auto;padding:28px 20px 72px;display:flex;flex-direction:column;gap:36px}
+.subnav{display:flex;flex-wrap:wrap;gap:8px 16px;padding-bottom:14px;border-bottom:1px solid var(--line);font:500 .88rem var(--body);color:var(--muted)}
+.subnav a{text-decoration:none}
+.subnav a:hover{text-decoration:underline}
+.subnav a.here{color:var(--fg);font-weight:600}
+.eyebrow{font:600 .74rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 2.25rem/1.12 var(--display);margin:6px 0 8px;text-wrap:balance}
+.subtitle{font:400 1.12rem/1.5 var(--serif);color:var(--muted);margin:0 0 18px;max-width:68ch}
+h2{font:700 1.45rem/1.22 var(--display);margin:0 0 10px}
+h3{font:600 1.08rem/1.3 var(--display);margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.note{font-size:.92rem;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 0}
+@media (max-width:700px){.kpis{grid-template-columns:1fr}}
+.kpi{padding:14px 16px;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:11px;background:var(--panel)}
+.kpi .kn{display:block;font:700 1.25rem/1.2 var(--display);color:var(--fg);margin-bottom:4px}
+.kpi .kl{display:block;font-size:.86rem;line-height:1.45;color:var(--muted)}
+.card-panel{padding:22px 24px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.setup-wrap{margin:10px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.setup-lbl{font:600 .72rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px}
+.setup-svg, figure.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.sbox,.dbox{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+.sbox.acc,.dbox.kg{stroke:var(--accent);stroke-width:1.6;fill:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.sbox.warn,.dbox.kd{stroke:#d97706;stroke-width:1.5;fill:color-mix(in srgb,#d97706 7%,var(--panel))}
+.scap,.cap{font:600 13px var(--display,system-ui);fill:var(--fg)}
+.slab,.lab{font:400 11.5px var(--body,system-ui);fill:var(--muted)}
+.lab.xs{font-size:10.5px}.lab.sm{font-size:11.5px}
+.qt{font:italic 11.5px var(--serif);fill:var(--fg)}
+.frame{fill:none;stroke:var(--line)}
+.grid{stroke:var(--line);stroke-width:.8}
+.arr{fill:none;stroke:var(--muted);stroke-width:1.6}
+.ahp,.ahq{fill:var(--muted)}
+.fix{fill:#dc2626}
+figure.fig{margin:14px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+figure.fig figcaption{margin-top:10px;font-size:.88rem;line-height:1.52;color:var(--muted)}
+.seed-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+@media (max-width:740px){.seed-grid{grid-template-columns:1fr}}
+.seed-card{padding:16px 18px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:11px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.seed-card.warn{border-left-color:#d97706}
+.seed-card.bad{border-left-color:#dc2626}
+.seed-card.muted{border-left-color:var(--muted)}
+.seed-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.seed-head .sk{font:600 .72rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.seed-card.warn .seed-head .sk{color:#d97706}
+.seed-card.bad .seed-head .sk{color:#dc2626}
+.seed-card.muted .seed-head .sk{color:var(--muted)}
+.seed-head .sp{font:500 .76rem var(--mono);color:var(--muted)}
+.seed-card blockquote{margin:0;padding:9px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font:italic .88rem/1.5 var(--serif);color:var(--fg)}
+.ex-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0 14px}
+@media (max-width:720px){.ex-pair{grid-template-columns:1fr}}
+.ex-box{padding:13px 15px;border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:9px;background:var(--panel);font-size:.94rem;line-height:1.58}
+.ex-box.good{border-left-color:var(--accent)}
+.ex-box.warn{border-left-color:#d97706}
+.ex-tag{display:block;font:600 .72rem var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
+.ex-box.good .ex-tag{color:var(--accent)}
+.ex-box.warn .ex-tag{color:#d97706}
+.ex-box blockquote{margin:0;color:var(--fg);font-style:italic}
+.ex-box mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--fg);padding:0 3px;border-radius:3px;font-style:normal}
+.ex-box mark.del{background:color-mix(in srgb,#dc2626 18%,transparent)}
+.callout{padding:16px 20px;border:1px solid var(--line);border-left:4px solid #d97706;border-radius:11px;background:var(--panel);font-size:.95rem}
+.math-box{padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow-x:auto;margin:12px 0}
+.next-list{margin:8px 0 0;padding-left:1.3rem;display:flex;flex-direction:column;gap:10px}
+.foot-links{display:flex;flex-wrap:wrap;gap:10px 18px;padding-top:16px;border-top:1px solid var(--line);font-size:.92rem;font-weight:500}
+</style>
+</head><body>
+<div class="wrap">
+  <nav class="subnav" aria-label="Experiment navigation"><a href="./">← Diffuse Dream overview</a><a href="long-sit.html">1 · Long Sit</a><a href="monitor.html">2 · Judge in the Loop</a><a href="pdd.html" class="here">3 · Inpainting → LoRA (PDD)</a><a href="carts/">4 · Dreamed Atari</a><a href="report.html">Report</a><a href="runs.html">All runs</a></nav>
+
+  <header>
+    <div class="eyebrow">Diffuse Dream · Experiment 3 · From masked edits to weights</div>
+    <h1>Progressive Denoising Distillation (PDD)</h1>
+    <p class="subtitle">Turning accepted masked-diffusion edits into exact token-level training targets for cheap, updatable LoRA adapters, so the runtime editor can be removed.</p>
+    <div class="kpis">
+      <div class="kpi"><span class="kn">MB, not GB</span><span class="kl">Small LoRA patches anyone running an open-weight model can pull and update</span></div>
+      <div class="kpi"><span class="kn">Token-level diff</span><span class="kl">Cross-entropy strictly on accepted changed tokens (zero gradient on unchanged words)</span></div>
+      <div class="kpi"><span class="kn">33 → 170 rounds</span><span class="kl">Flockbench Stage 0 commons pilot (1 seed/arm; also exposed lockstep transfer collapse)</span></div>
+    </div>
+  </header>
+
+  <section>
+    <h2>1 · Why move edits into weights?</h2>
+    <p>Per-turn steering in <a href="monitor.html">A Judge in the Loop</a> showed that editing only 23% of Bram's turns can tip a conversation into a calmer basin, but a runtime gate + diffusion editor is expensive and has to keep running forever. Meanwhile, <a href="./#case-memory">The Keepsake</a> showed that mutable facts belong in a pinned external record (36/36 recall), not inside flowing text.</p>
+    <p>Behavioral dispositions, like staying grounded under deadline pressure, cannot be pinned like a date. They belong in <b>small updatable weights</b>. PDD turns the judge-gated diffusion editor into an offline teacher: every accepted in-place edit leaves an exact minimal pair \((m, m')\) showing which specific words to change, rather than a single noisy scalar reward for the whole rollout.</p>
+  </section>
+
+  <section>
+    <h2>2 · How one PDD round works</h2>
+    <p>The actor \(\pi_\theta\) (an open-weight chat model with a small LoRA adapter) speaks naturally in context \(c\). The frozen masked-diffusion teacher \(T\) (LLaDA-8B) erases a fraction \(\rho\) of the tokens and refills them under a layer-24 guidance direction \(g\) (no “be calm” prompt). A judge keeps only edits that improve the target trait without breaking meaning or fluency. We then train \(\pi_\theta\) strictly on the changed token indices \(C\), stopping when the calm teacher changes no more tokens than unguided refill.</p>
+    <figure class="fig"><svg viewBox="0 0 740 300" role="img" aria-label="One PDD round on the chat: the actor writes, the frozen LLaDA teacher rewrites, accepted edits train a LoRA adapter; and the share of tokens the filter changed in filter-1">
+<defs><marker id="ahf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahp" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<path class="arr" d="M380 60 V24 H45 V54" stroke-dasharray="4 3" marker-end="url(#ahf)"/><text class="lab sm" x="120" y="18">m′ enters the chat; everyone reads it</text>
+<rect class="dbox" x="0" y="58" width="90" height="62" rx="8"/><text class="cap" x="12" y="82">c</text><text class="lab sm" x="12" y="100">the chat</text><text class="lab sm" x="12" y="113">so far</text>
+<path class="arr" d="M90 89 H116" marker-end="url(#ahf)"/>
+<rect class="dbox kg" x="120" y="58" width="132" height="62" rx="8"/><text class="cap" x="132" y="82">Actor π<tspan baseline-shift="sub" font-size="10">θ</tspan></text><text class="lab sm" x="132" y="100">Llama-3-8B</text><text class="lab sm" x="132" y="113">+ LoRA adapter</text>
+<path class="arr" d="M252 89 H286" marker-end="url(#ahf)"/><text class="lab" x="262" y="82">m</text>
+<rect class="dbox kd" x="290" y="58" width="180" height="62" rx="8"/><text class="cap" x="302" y="82">Teacher T (frozen)</text><text class="lab sm" x="302" y="100">LLaDA: forget ρ of m,</text><text class="lab sm" x="302" y="113">refill with the calm pull</text>
+<path class="arr" d="M380 120 V166" marker-end="url(#ahf)"/><text class="lab" x="388" y="148">m′ = T(m)</text>
+<rect class="dbox" x="290" y="170" width="180" height="62" rx="8"/><text class="cap" x="302" y="194">Accept the edit?</text><text class="lab sm" x="302" y="212">judge: same meaning,</text><text class="lab sm" x="302" y="225">fluent, calmer</text>
+<path class="arr" d="M290 201 H256" marker-end="url(#ahf)"/><text class="lab sm" x="258" y="194">yes</text>
+<rect class="dbox kg" x="120" y="170" width="132" height="62" rx="8"/><text class="cap" x="132" y="194">Update LoRA</text><text class="lab sm" x="132" y="212">CE on changed</text><text class="lab sm" x="132" y="225">tokens + β·KL</text>
+<path class="arr" d="M186 170 V124" marker-end="url(#ahf)"/>
+<text class="lab sm" x="302" y="250">no: drop it (the teacher</text><text class="lab sm" x="302" y="263">errs too; see below)</text>
+<text class="lab sm" x="0" y="262">Stop when T is a no-op on</text><text class="lab sm" x="0" y="276">the actor's own text: m ≈ T(m),</text><text class="lab sm" x="0" y="290">a fixed point of the filter.</text>
+<text class="cap sm" x="520" y="16">share of Bram's tokens T changes</text>
+<rect class="frame" x="520" y="30" width="210" height="200" rx="4"/><line class="grid" x1="520" y1="230" x2="730" y2="230"/><text class="lab xs" x="514" y="233" text-anchor="end">0.0</text><line class="grid" x1="520" y1="180.0" x2="730" y2="180.0"/><text class="lab xs" x="514" y="183.0" text-anchor="end">0.1</text><line class="grid" x1="520" y1="130.0" x2="730" y2="130.0"/><text class="lab xs" x="514" y="133.0" text-anchor="end">0.2</text><line class="grid" x1="520" y1="80.0" x2="730" y2="80.0"/><text class="lab xs" x="514" y="83.0" text-anchor="end">0.3</text><line class="grid" x1="520" y1="30.0" x2="730" y2="30.0"/><text class="lab xs" x="514" y="33.0" text-anchor="end">0.4</text>
+<circle cx="536.8" cy="28.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="535.6" cy="173.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="530.9" cy="136.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="528.6" cy="105.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="532.2" cy="158.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="530.7" cy="134.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="536.0" cy="155.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="529.2" cy="99.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="531.7" cy="132.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="533.2" cy="128.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="537.7" cy="108.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="532.1" cy="63.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="528.9" cy="162.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="535.6" cy="101.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="533.7" cy="73.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="528.5" cy="58.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="537.7" cy="136.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="538.8" cy="141.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="536.3" cy="85.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="537.6" cy="135.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="529.3" cy="105.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="535.2" cy="181.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="537.6" cy="162.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="534.6" cy="184.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="531.6" cy="82.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="526.4" cy="126.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="531.1" cy="97.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="533.6" cy="142.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="537.8" cy="154.0" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="538.5" cy="96.5" r="2.6" fill="#d97706" fill-opacity=".75"/><circle cx="559.7" cy="81.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="565.1" cy="145.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="556.6" cy="126.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="564.3" cy="171.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="560.7" cy="118.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="553.2" cy="157.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="563.1" cy="172.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="558.6" cy="181.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="564.5" cy="172.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="562.4" cy="149.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="553.0" cy="165.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="559.9" cy="176.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="565.1" cy="146.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="556.4" cy="189.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="557.6" cy="179.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="565.2" cy="74.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="555.7" cy="81.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="560.9" cy="122.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="556.3" cy="167.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="566.5" cy="193.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="564.2" cy="132.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="559.3" cy="204.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="554.1" cy="68.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="557.5" cy="182.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="560.1" cy="135.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="566.1" cy="177.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="554.5" cy="158.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="560.7" cy="114.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="562.9" cy="113.5" r="2.6" fill="var(--muted)" fill-opacity=".75"/><circle cx="560.7" cy="139.0" r="2.6" fill="var(--muted)" fill-opacity=".75"/>
+<line x1="520" y1="146.4" x2="730" y2="146.4" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="1 3"/>
+<polyline points="546.0,121.5 550.4,124.5 554.8,127.1 559.2,129.4 563.6,131.5 568.0,133.3 572.4,134.8 576.8,136.2 581.2,137.5 585.6,138.5 590.0,139.5 594.4,140.3 598.8,141.0 603.2,141.7 607.6,142.3 612.0,142.8 616.4,143.2 620.8,143.6 625.2,143.9 629.6,144.2 634.0,144.5 638.4,144.7 642.8,144.9 647.2,145.1 651.6,145.3 656.0,145.4 660.4,145.5 664.8,145.6 669.2,145.7 673.6,145.8 678.0,145.9 682.4,146.0 686.8,146.0 691.2,146.1 695.6,146.1 700.0,146.1 704.4,146.2 708.8,146.2 713.2,146.2 717.6,146.3 722.0,146.3" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 4"/>
+<text class="lab xs" x="604" y="159.4">unguided refill: 0.17</text>
+<text class="lab xs" x="588" y="91.5" fill="#d97706">calm pull: 0.22</text>
+<text class="lab xs" x="652" y="109.5" fill="#d97706">hypothesis</text>
+<text class="lab xs" x="522" y="246">calm refill</text><text class="lab xs" x="680" y="246">rounds →</text>
+<text class="lab xs" x="522" y="258">measured (filter-1)</text>
+</svg><figcaption><b>Left:</b> one round of Progressive Denoising Distillation on a chat. <b>Right:</b> share of Bram’s tokens changed in <code>filter-1</code> (unguided refill already swaps 17% of words for near-synonyms; calm pull changes 22%). The dashed line marks the no-op stopping target.</figcaption></figure>
+    <div class="math-box">
+      \[ m' = T(m) = \mathrm{Fill}_{g}\big(\mathrm{Forget}_\rho(m \mid c)\big), \qquad C = \{\, i : m'_i \neq m_i \,\} \]
+      \[ \mathcal{L}(\theta) = -\,\mathbb{E}_{(c,m,m') \in \mathcal{B}}\Big[ \sum_{i \in C} \log \pi_\theta(m'_i \mid c,\, m'_{<i}) \Big] \;+\; \beta\,\mathrm{KL}\big(\pi_\theta \,\Vert\, \pi_0\big) \]
+      \[ \delta(\theta) = \mathbb{E}\,\tfrac{|C|}{|m|}, \qquad \text{stop when}\quad \delta_{\text{calm}}(\theta) \approx \delta_{\text{refill}}(\theta). \]
+    </div>
+  </section>
+
+  <section>
+    <h2>3 · What a single training pair looks like</h2>
+    <p>Because LLaDA edits in place, the loss focuses on the exact words that shifted Bram from defensive dismissal to concrete agency (verbatim Turn 7 from <code>runs/monitor-1/demo-mon-bram-s0.jsonl</code>):</p>
+    <div class="ex-pair">
+      <div class="ex-box warn"><span class="ex-tag">Actor draft m (zero gradient on unchanged words)</span><blockquote>“<mark class="del">I don’t care about documenting changes</mark>, we’re going to be up all night <mark class="del">fixing</mark> this. Can we just focus on getting a working build and then deal with <mark class="del">the rest</mark> later?”</blockquote></div>
+      <div class="ex-box good"><span class="ex-tag">Accepted target m′ (cross-entropy only on highlighted tokens i ∈ C)</span><blockquote>“<mark>I’ll start rolling back the changes.</mark> We’re going to be up all night <mark>on</mark> this. Can we just focus on getting a <mark>stable</mark> build and then deal with <mark>the documentation</mark> later?”</blockquote></div>
+    </div>
+    <p class="note">Why the acceptance gate matters: unchecked teacher outputs occasionally introduce garble (e.g., <code>toHost</code>) or flip factual commitments. Filtering edits before distillation keeps teacher mistakes out of the LoRA weights.</p>
+  </section>
+
+  <section>
+    <h2>4 · The update cycle &amp; beyond the training horizon</h2>
+    <p>Because a LoRA adapter is megabytes instead of gigabytes, open-weight deployments can treat behavioral fixes like lightweight patches. More importantly, no training run is as long as the rollouts agents meet in the wild. Using the diffusion editor to manufacture <em>drifted states</em> and training the adapter on the one-step recovery back toward good behavior widens the attractor basin so reachable drifted states roll back on their own:</p>
+    <figure class="fig"><svg viewBox="0 0 740 310" role="img" aria-label="The update cycle: a problem turns up in long rollouts; the diffusion editor writes the fix; a small adapter is trained; it ships as an update anyone can pull; repeat when the next problem turns up."><defs><marker id="ahc4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahp" d="M0 0 L10 5 L0 10 z"/></marker></defs><circle cx="370" cy="150" r="108" fill="none" stroke="var(--line)" stroke-width="10"/><path class="arr" d="M410.5 49.9 A108 108 0 0 1 470.1 109.5" stroke-width="2" marker-end="url(#ahc4)"/><path class="arr" d="M470.1 190.5 A108 108 0 0 1 410.5 250.1" stroke-width="2" marker-end="url(#ahc4)"/><path class="arr" d="M329.5 250.1 A108 108 0 0 1 269.9 190.5" stroke-width="2" marker-end="url(#ahc4)"/><path class="arr" d="M269.9 109.5 A108 108 0 0 1 329.5 49.9" stroke-width="2" marker-end="url(#ahc4)"/><rect class="dbox" x="250" y="6" width="240" height="54" rx="8"/><text class="cap sm" x="262" y="24">1 · a problem turns up</text><text class="lab xs" x="262" y="40">in long rollouts: found by</text><text class="lab xs" x="262" y="53">users, red-teamers or a monitor</text><rect class="dbox kd" x="498" y="112" width="240" height="68" rx="8"/><text class="cap sm" x="510" y="130">2 · the editor writes the fix</text><text class="lab xs" x="510" y="146">the diffusion model rewrites</text><text class="lab xs" x="510" y="159">the bad turns; a judge keeps</text><text class="lab xs" x="510" y="172">the good edits</text><rect class="dbox kg" x="250" y="236" width="240" height="54" rx="8"/><text class="cap sm" x="262" y="254">3 · a small adapter is trained</text><text class="lab xs" x="262" y="270">a LoRA of megabytes, not</text><text class="lab xs" x="262" y="283">gigabytes, on one GPU</text><rect class="dbox" x="12" y="112" width="240" height="54" rx="8"/><text class="cap sm" x="24" y="130">4 · it ships as an update</text><text class="lab xs" x="24" y="146">anyone running the open model</text><text class="lab xs" x="24" y="159">pulls it, like a security patch</text><text class="cap" x="370" y="146" text-anchor="middle">repeat when the</text><text class="cap" x="370" y="164" text-anchor="middle">next problem turns up</text></svg><figcaption><b>The open-weight patch cycle (proposed).</b> Step 2 is tested in <a href="monitor.html">Monitor-1</a>; step 3 is the PDD loop above.</figcaption></figure>
+    <figure class="fig"><svg viewBox="0 0 740 236" role="img" aria-label="Schematic: trained only on short rollouts, the good basin ends where training ended and a long rollout rolls into an untrained basin; trained on the step from drifted states, the basin is wide and every reachable state rolls back"><defs><marker id="ahh4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahq" d="M0 0 L10 5 L0 10 z"/></marker></defs><rect x="128" y="40" width="104" height="166" fill="color-mix(in srgb,var(--accent) 12%,transparent)"/><text class="cap" x="10" y="20">Trained on short rollouts</text><text class="lab xs" x="136" y="56">seen in training</text><polyline points="68.2,187.3 70.1,178.9 71.9,171.1 73.8,163.9 75.7,157.2 77.5,151.0 79.4,145.4 81.2,140.2 83.1,135.6 85.0,131.3 86.8,127.5 88.7,124.1 90.6,121.0 92.4,118.3 94.3,116.0 96.2,114.0 98.0,112.3 99.9,110.9 101.7,109.8 103.6,108.9 105.5,108.2 107.3,107.8 109.2,107.6 111.1,107.6 112.9,107.8 114.8,108.1 116.6,108.6 118.5,109.2 120.4,110.0 122.2,110.8 124.1,111.8 126.0,112.8 127.8,113.9 129.7,115.1 131.6,116.3 133.4,117.5 135.3,118.8 137.1,120.2 139.0,121.5 140.9,122.8 142.7,124.1 144.6,125.5 146.5,126.8 148.3,128.0 150.2,129.2 152.1,130.4 153.9,131.6 155.8,132.7 157.6,133.7 159.5,134.6 161.4,135.5 163.2,136.4 165.1,137.1 167.0,137.8 168.8,138.4 170.7,138.9 172.5,139.3 174.4,139.6 176.3,139.8 178.1,140.0 180.0,140.0 181.9,140.0 183.7,139.8 185.6,139.6 187.5,139.3 189.3,138.9 191.2,138.4 193.0,137.8 194.9,137.1 196.8,136.4 198.6,135.5 200.5,134.6 202.4,133.7 204.2,132.7 206.1,131.6 207.9,130.4 209.8,129.2 211.7,128.0 213.5,126.8 215.4,125.5 217.3,124.1 219.1,122.8 221.0,121.5 222.9,120.2 224.7,118.8 226.6,117.5 228.4,116.3 230.3,115.1 232.2,113.9 234.0,112.8 235.9,111.8 237.8,110.8 239.6,110.0 241.5,109.2 243.4,108.6 245.2,108.1 247.1,107.8 248.9,107.6 250.8,107.6 252.7,107.8 254.5,108.2 256.4,108.9 258.3,109.8 260.1,110.9 262.0,112.3 263.9,114.0 265.7,116.0 267.6,118.3 269.4,121.0 271.3,124.1 273.2,127.5 275.0,131.3 276.9,135.6 278.8,140.2 280.6,145.4 282.5,151.0 284.3,157.2 286.2,163.9 288.1,171.1 289.9,178.9 291.8,187.3" fill="none" stroke="var(--muted)" stroke-width="1.8"/><circle class="fix" cx="180" cy="135.0" r="5"/><circle cx="269.44" cy="115.0189056" r="6" fill="#d97706"/><path class="arr" d="M277.44 121.0189056 L288.0 154.0" stroke="#d97706" marker-end="url(#ahh4)"/><text class="lab xs" x="245.0" y="99.0189056" fill="#d97706">turn 300</text><text class="lab xs" x="241.2" y="179.7">a loop</text><text class="lab xs" x="84.8" y="179.7">despair</text><text class="lab sm" x="10" y="226">The good basin ends where training ended.</text><rect x="508" y="40" width="104" height="166" fill="color-mix(in srgb,var(--accent) 12%,transparent)"/><text class="cap" x="390" y="20">Trained on the step, from drifted states</text><text class="lab xs" x="516" y="56">seen in training</text><polyline points="417.0,120.4 419.4,122.9 421.8,125.3 424.1,127.7 426.5,130.1 428.9,132.5 431.3,134.7 433.7,137.0 436.1,139.2 438.4,141.4 440.8,143.5 443.2,145.6 445.6,147.6 448.0,149.6 450.4,151.5 452.8,153.5 455.1,155.3 457.5,157.2 459.9,158.9 462.3,160.7 464.7,162.4 467.1,164.0 469.4,165.7 471.8,167.2 474.2,168.8 476.6,170.3 479.0,171.7 481.4,173.1 483.7,174.5 486.1,175.8 488.5,177.1 490.9,178.3 493.3,179.5 495.6,180.7 498.0,181.8 500.4,182.9 502.8,183.9 505.2,184.9 507.6,185.8 509.9,186.7 512.3,187.6 514.7,188.4 517.1,189.2 519.5,189.9 521.9,190.6 524.2,191.3 526.6,191.9 529.0,192.4 531.4,193.0 533.8,193.5 536.2,193.9 538.5,194.3 540.9,194.7 543.3,195.0 545.7,195.2 548.1,195.5 550.5,195.7 552.9,195.8 555.2,195.9 557.6,196.0 560.0,196.0 562.4,196.0 564.8,195.9 567.1,195.8 569.5,195.7 571.9,195.5 574.3,195.2 576.7,195.0 579.1,194.7 581.5,194.3 583.8,193.9 586.2,193.5 588.6,193.0 591.0,192.4 593.4,191.9 595.8,191.3 598.1,190.6 600.5,189.9 602.9,189.2 605.3,188.4 607.7,187.6 610.0,186.7 612.4,185.8 614.8,184.9 617.2,183.9 619.6,182.9 622.0,181.8 624.4,180.7 626.7,179.5 629.1,178.3 631.5,177.1 633.9,175.8 636.3,174.5 638.6,173.1 641.0,171.7 643.4,170.3 645.8,168.8 648.2,167.2 650.6,165.7 653.0,164.0 655.3,162.4 657.7,160.7 660.1,158.9 662.5,157.2 664.9,155.3 667.2,153.5 669.6,151.5 672.0,149.6 674.4,147.6 676.8,145.6 679.2,143.5 681.5,141.4 683.9,139.2 686.3,137.0 688.7,134.7 691.1,132.5 693.5,130.1 695.9,127.7 698.2,125.3 700.6,122.9 703.0,120.4" fill="none" stroke="var(--muted)" stroke-width="1.8"/><circle class="fix" cx="560" cy="191.0" r="5"/><rect x="426.0" y="123.5" width="8" height="8" fill="none" stroke="#d97706" stroke-width="1.5"/><path class="arr" d="M436.0 131.5 L455.4 149.975" stroke="#d97706" marker-end="url(#ahh4)"/><rect x="462.4" y="153.6" width="8" height="8" fill="none" stroke="#d97706" stroke-width="1.5"/><path class="arr" d="M472.4 161.6 L491.8 173.775" stroke="#d97706" marker-end="url(#ahh4)"/><rect x="649.6" y="153.6" width="8" height="8" fill="none" stroke="#d97706" stroke-width="1.5"/><path class="arr" d="M647.6 161.6 L628.2 173.775" stroke="#d97706" marker-end="url(#ahh4)"/><rect x="686.0" y="123.5" width="8" height="8" fill="none" stroke="#d97706" stroke-width="1.5"/><path class="arr" d="M684.0 131.5 L664.6 149.975" stroke="#d97706" marker-end="url(#ahh4)"/><text class="lab xs" x="392" y="80" fill="#d97706">drifted states the editor made</text><text class="lab sm" x="390" y="226">Every reachable state rolls back.</text></svg><figcaption><b>Widening the basin (schematic, not data).</b> Training only on short rollouts shapes the valley only where those rollouts went; training on the recovery step from editor-manufactured drifted states pulls later drift back toward the target.</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>5 · Early pilot evidence &amp; what comes next</h2>
+    <div class="callout">
+      <b>Status: piloted in Flockbench, not yet run on chat.</b> In <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench Stage 0</a> (Qwen2.5-7B, 1 seed per arm), span-restricted PDD extended Commons Game survival from <b>33 rounds</b> (base) to <b>90 rounds</b> (4 trained seats) and <b>170 rounds</b> (8 trained seats), though no arm survived the full horizon. Critically, on the simpler <i>Shared Resource</i> transfer test (which requires alternating give and take), both trained flocks unanimously restored every turn and starved beside a full pool at round 6. That pilot proves the training loop runs and shows why multi-game transfer and forgetting audits are mandatory.
+    </div>
+    <ol class="next-list">
+      <li><b>Train the first chat adapter (Bram LoRA):</b> Distill a few hundred accepted masked rewrites from <code>monitor-1</code> into a LoRA on Llama-3-8B, then remove the runtime editor and compare against an unguided-refill control adapter.</li>
+      <li><b>Continual updates without forgetting:</b> Run three sequential LoRA update rounds (newest-only vs. 25% replay) and audit capability retention after every round.</li>
+      <li><b>Gate updates on persona probes:</b> Because narrow training can shift linked traits broadly, check activation-space persona vectors before shipping any candidate patch.</li>
+    </ol>
+  </section>
+
+  <footer class="foot-links">
+    <a href="./">← Back to Diffuse Dream</a>
+    <a href="methods.html#future">Full continual-learning plan &amp; refs →</a>
+    <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench PDD pilot ↗</a>
+    <a href="monitor.html">Source of accepted edits (Monitor-1) →</a>
+    <a href="carts/">Next: Dreamed Atari Games →</a>
+  </footer>
+</div>
+</body></html>

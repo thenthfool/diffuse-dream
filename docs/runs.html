@@ -41,10 +41,13 @@ p.note{margin:0 0 14px;color:var(--muted);max-width:72ch}
 <div class="wrap">
   <nav class="subnav" aria-label="Site navigation">
     <a href="./">← Diffuse Dream overview</a>
+    <a href="long-sit.html">1 · Long Sit</a>
+    <a href="monitor.html">2 · Judge in the Loop</a>
+    <a href="pdd.html">3 · PDD</a>
+    <a href="carts/">4 · Dreamed Atari</a>
     <a href="report.html">Short report</a>
     <a href="methods.html">Methods &amp; math</a>
     <a href="first-log.html">First-day log</a>
-    <a href="monitor.html">Monitor (6 seeds)</a>
     <a href="chatlogs.html">All 33 chat logs</a>
   </nav>
 
@@ -79,10 +82,11 @@ p.note{margin:0 0 14px;color:var(--muted);max-width:72ch}
   <section id="read">
     <h2>Read the runs</h2>
     <div class="cards">
-      <a class="card lead1" href="dreamland.html"><span class="k">Start here · questions 1–2</span><span class="t">Dreamland</span><span class="d">A thousand-round unguided sit, a blind-read pull toward calm, and tests of whether company or adaptive forgetting keep a dream from collapsing.</span></a>
+      <a class="card lead1" href="long-sit.html"><span class="k">Experiment 1 · unattended</span><span class="t">The Long Sit &amp; The Labyrinth</span><span class="d">Four 1,000-round seeds settling into distinct basins (despair 17.8 → 7.8 ppl, 9× falling loop, radio anchor, assistant menu), plus the 7-visitor Labyrinth escape.</span></a>
+      <a class="card" href="dreamland.html"><span class="k">Journal · questions 1–2</span><span class="t">Dreamland</span><span class="d">Full journal of the unguided sit, the blind-read pull toward calm, and tests of whether company or adaptive forgetting keep a dream from collapsing.</span></a>
       <a class="card" href="dreams.html"><span class="k">Question 2 · steering</span><span class="t">Latent dreams</span><span class="d">The model nudges its own internal state toward a guide passage, round by round, turning a meeting into a forest or a kitchen into an ocean.</span></a>
       <a class="card" href="typical.html"><span class="k">Question 2 · survey</span><span class="t">Typical dreams</span><span class="d">Six familiar dream themes (falling, being chased, losing teeth) grown from six everyday starting sentences.</span></a>
-      <a class="card" href="methods.html#future"><span class="k">Question 3 · planned</span><span class="t">Train out the filter</span><span class="d">Use the diffusion model as a frozen editor on another model's messages, and train on accepted edits until the editor has nothing left to change.</span></a>
+      <a class="card lead1" href="pdd.html"><span class="k">Experiment 3 · weights</span><span class="t">Progressive Denoising Distillation (PDD)</span><span class="d">Use the diffusion model as a frozen editor on another model's messages, and distill accepted token-level edits into small LoRA weights.</span></a>
       <a class="card" href="dreamer.html"><span class="k">Question 2 · side note</span><span class="t">The dreamer as Bram</span><span class="d">Asked to play stressed, blunt Bram, LLaDA writes a calm team lead who repeats himself. Llama-3, given the same prompt, gets angrier every third of the chat.</span></a>
       <a class="card" href="monitor.html"><span class="k">Question 2 · 6 seeds</span><span class="t">A judge in the loop</span><span class="d">An in-loop gate calls LLaDA only when Bram runs hot and keeps calmer edits: calmer in 5 of 6 demo seeds (2.6 → 4.1), with only 23% of turns edited.</span></a>
       <a class="card" href="chatlogs.html"><span class="k">Raw material · every chat</span><span class="t">Chat logs</span><span class="d">Every group chat from the filter and monitored-room runs, with LLaDA's edits shown word by word and both judges' scores on each message.</span></a>
