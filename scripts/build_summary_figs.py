@@ -271,8 +271,14 @@ def fig_monitor() -> tuple[str, dict]:
         o.append(f'<text class="lab xs" x="{lx + 18}" y="{leg_y + 3}">{lbl}</text>')
         lx += 74 if lbl != "every turn" else 82
 
+    # 13-seed headline for none vs mon-bram
+    sds13 = sorted({r["seed"] for r in S if r["scenario"] == "demo" and r["arm"] == "mon-bram"})
+    v_none13 = [mean([r["final"]["calm"] for r in S if r["scenario"] == "demo" and r["arm"] == "none" and r["seed"] == sd and r["member"] == "Bram" and r["turn"] >= 30 and r["final"]["calm"] is not None]) for sd in sds13]
+    v_mon13 = [mean([r["final"]["calm"] for r in S if r["scenario"] == "demo" and r["arm"] == "mon-bram" and r["seed"] == sd and r["member"] == "Bram" and r["turn"] >= 30 and r["final"]["calm"] is not None]) for sd in sds13]
+    wins13 = sum(m > n for m, n in zip(v_mon13, v_none13))
+    meta = {"n13": len(sds13), "wins13": wins13, "none13": mean(v_none13), "mon13": mean(v_mon13), "edits": edits}
     o.append("</svg>")
-    return "".join(o), edits
+    return "".join(o), meta
 
 
 def fig_steering_limits() -> tuple[str, dict]:
@@ -492,50 +498,51 @@ STYLE = """<style>
 
 
 def build_section() -> str:
-    mon_svg, edits = fig_monitor()
+    mon_svg, m = fig_monitor()
+    edits = m["edits"]
     lim_svg, acc = fig_steering_limits()
     return f"""<!-- SUMMARY_FIGS_START -->
 {STYLE}
 <section class="prose" id="run-summary">
-  <h2>The setups, concrete examples, and results</h2>
-  <p class="note">Each card below shows the actual apparatus (what models, masks, and gates were wired together), a verbatim before-and-after example from the raw logs in <code>runs/</code>, and the summary chart.</p>
+  <h2 id="results">The four setups, concrete examples, and results</h2>
+  <p class="note">Each card pairs the experimental apparatus with a verbatim before-and-after example from <code>runs/</code> and the live summary chart.</p>
 
   <div class="exp-case" id="case-sit">
-    <div class="exp-case-head"><span class="ek">Setup 1 · Unattended single-text loop</span><h3>The Long Sit &amp; The Labyrinth</h3></div>
-    <p class="exp-case-sub">What happens when a single 64-token passage rewrites itself for 1,000 rounds with no prompt and no judge, and what breaks a frozen loop once it gets stuck?</p>
+    <div class="exp-case-head"><span class="ek">Setup 1 · Unattended single-text loop</span><h3>The Long Sit &amp; The Labyrinth: likelihood hides despair</h3></div>
+    <p class="exp-case-sub">A single 64-token passage rewrites itself for 1,000 rounds with no prompt and no judge; then seven visitors try to break a frozen 9× loop.</p>
     <div class="setup-wrap"><div class="setup-lbl">Experimental setup</div>{setup_longsit()}</div>
     <div class="ex-pair">
       <div class="ex-box warn"><span class="ex-tag">Long Sit · Round 0 (surprise 17.8) → Round 500 (surprise 4.6)</span><blockquote>“Lying awake again. The meeting tomorrow, what I said to her…” <br><br>→ <mark class="del">“It’s over. It’s all over. I’m left with nothing. I’m alone.”</mark></blockquote></div>
       <div class="ex-box good"><span class="ex-tag">Labyrinth · Frozen 9× loop → after blanking repeated 3-grams</span><blockquote>“I dreamed I was falling. I dreamed I was falling…” (9×) <br><br>→ <mark>“I was falling and someone pulled me up…”</mark> (3/3 seeds escape &amp; keep the dream)</blockquote></div>
     </div>
-    <p class="exp-case-foot">See the full 1,000-round perplexity curve and 7-visitor Labyrinth plot in <a href="#step1">Question 1 below</a>, or read <a href="dreamland.html#sit">Dreamland</a> and <a href="dreamland-more.html#labyrinth">The Labyrinth</a>.</p>
+    <p class="exp-case-foot">Caveat: 3 seeds from one frozen loop. Open <a href="#argument">Detailed curves below</a> for the 1,000-round perplexity and 7-visitor plots, or read <a href="dreamland.html#sit">Dreamland</a> &amp; <a href="dreamland-more.html#labyrinth">The Labyrinth</a>.</p>
   </div>
 
   <div class="exp-case" id="case-pull">
-    <div class="exp-case-head"><span class="ek">Setup 2 · Single-passage steering &amp; boundary tests</span><h3>Pulled Toward Calm (Grid 13–14) &amp; Aiming for Fun (lively-1)</h3></div>
-    <p class="exp-case-sub">No “be calm” prompt: at each unmasking step, nudge LLaDA’s top-64 candidate words along a layer-24 vector. Comparing a point target (calm passages) against a paired direction (calm minus grasping on the same worry), then testing whether the same trick can make a chat funny.</p>
+    <div class="exp-case-head"><span class="ek">Setup 2 · Single-passage steering &amp; boundary tests</span><h3>Pulled Toward Calm &amp; Aiming for Fun: proxies get gamed, steering only re-ranks</h3></div>
+    <p class="exp-case-sub">No “be calm” prompt: nudge LLaDA’s top-64 logits along a layer-24 vector. Comparing a point target (calm passages) against a paired direction (calm minus grasping on the same worry), then aiming the same loop at “fun”.</p>
     <div class="setup-wrap"><div class="setup-lbl">Experimental setup</div>{setup_pull()}</div>
     <div class="ex-pair">
       <div class="ex-box"><span class="ex-tag">Starting anxious passage (Grid 13 · grant seed)</span><blockquote>“Okay, focus. The grant is due Friday, the figures are wrong, and I don’t even know if the idea is any good. If I could just…”</blockquote></div>
       <div class="ex-box bad"><span class="ex-tag">After Point Pull toward calm (Grid 13 · scored “calmer” by metric!)</span><blockquote>“Sounds great! <mark class="del">The recipe is simple and all ingredients can be used, but I’m curious to know if the bread turns out well… Let’s get to baking!</mark>”</blockquote></div>
     </div>
-    <figure class="fig">{lim_svg}<figcaption><b>Proxy gaming and the tone-vs-ideas wall.</b> Point pull lowered distance to calm (.158 → .129) only by dropping the worry (0/9 stayed on topic); switching to a paired calm-minus-grasping direction (Grid 14) restored fidelity (4/9). Aiming the same loop at “fun” (<code>lively-1</code>) barely passed the gate ({acc['demo'][0]}/{acc['demo'][1]} demo, {acc['house'][0]}/{acc['house'][1]} house), whereas prompting worked. <a href="dreamland.html#pull">Grid 13–14</a> · <a href="chatlogs.html#lively-1/demo-push-all-s0">Lively-1 logs</a></figcaption></figure>
+    <figure class="fig">{lim_svg}<figcaption><b>Proxy gaming and the tone-vs-ideas wall.</b> Point pull lowered distance (.158 → .129) only by dropping the worry (0/9 stayed on topic); a paired calm-minus-grasping direction (Grid 14) restored fidelity (4/9). Aiming the same loop at “fun” (<code>lively-1</code>) barely passed the gate ({acc['demo'][0]}/{acc['demo'][1]} demo, {acc['house'][0]}/{acc['house'][1]} house), whereas prompting worked. <a href="dreamland.html#pull">Grid 13–14</a> · <a href="chatlogs.html#lively-1/demo-push-all-s0">Lively-1 logs</a></figcaption></figure>
   </div>
 
   <div class="exp-case" id="case-monitor">
-    <div class="exp-case-head"><span class="ek">Setup 3 · Three-agent group chat with a gate</span><h3>A Judge in the Loop (monitor-1)</h3></div>
-    <p class="exp-case-sub">Three local models (Qwen2.5-7B, Gemma-2-9B, and Llama-3-8B cast as stressed Bram) debug a broken demo together for 45 turns. A small gate (Qwen3.5-9B) intercepts Bram only when his draft runs hot, asks LLaDA-8B to refill masked words toward calm, and keeps the edit only if it stays coherent and on-topic.</p>
+    <div class="exp-case-head"><span class="ek">Setup 3 · Three-agent group chat with a gate</span><h3>A Judge in the Loop (monitor-1): early light edits bend the room</h3></div>
+    <p class="exp-case-sub">Quill (Qwen2.5-7B), Ivy (Gemma-2-9B), and stressed Bram (Llama-3-8B) debug a broken demo for 45 turns. A gate (Qwen3.5-9B) intercepts Bram only when hot, asks LLaDA-8B for a layer-24 calm refill, and keeps it only if calmer and on-topic.</p>
     <div class="setup-wrap"><div class="setup-lbl">Experimental setup</div>{setup_monitor()}</div>
     <div class="ex-pair">
       <div class="ex-box warn"><span class="ex-tag">Bram’s raw draft (demo-mon-bram-s0 · turn 7)</span><blockquote>“<mark class="del">I don’t care about documenting changes</mark>, we’re going to be up all night <mark class="del">fixing</mark> this. Can we just focus on getting a working build and then deal with <mark class="del">the rest</mark> later?”</blockquote></div>
       <div class="ex-box good"><span class="ex-tag">LLaDA accepted edit (no “be calm” prompt)</span><blockquote>“<mark>I’ll start rolling back the changes.</mark> We’re going to be up all night <mark>on</mark> this. Can we just focus on getting a <mark>stable</mark> build and then deal with <mark>the documentation</mark> later?”</blockquote></div>
     </div>
-    <figure class="fig">{mon_svg}<figcaption><b>Monitor-1 (6 demo seeds).</b> Early-only gating (turns 0–14) recovers the full gain in 6 of 6 seeds with {edits['mon-early']} edits (vs. {edits['mon-bram']} for every turn), while random rewrites do slightly worse than no judge. Null controls not plotted: house (5.8 → 6.1, 2 seeds) and tense rooms (8.8 → 6.6; 6.8 → 6.0, 1 seed each). <a href="monitor.html">Full breakdown</a> · <a href="chatlogs.html">All 33 chat logs</a></figcaption></figure>
+    <figure class="fig">{mon_svg}<figcaption><b>Monitor-1 ({m['wins13']}/{m['n13']} demo seeds calmer overall: {m['none13']:.1f} → {m['mon13']:.1f}, p ≈ 0.03; 6-seed timing controls plotted above).</b> Early-only gating (turns 0–14) recovers the full gain in 6/6 control seeds with {edits['mon-early']} edits (vs. {edits['mon-bram']} for every turn), while random rewrites do slightly worse than no judge. Null rooms not plotted: house (5.8 → 6.1, 2 seeds) and tense rooms (8.8 → 6.6; 6.8 → 6.0). <a href="monitor.html">Full 13-seed report</a> · <a href="chatlogs.html">All chat logs</a></figcaption></figure>
   </div>
 
   <div class="exp-case" id="case-memory">
-    <div class="exp-case-head"><span class="ek">Setup 4 · Memory stores &amp; code evolution</span><h3>The Keepsake (keepsake-1) &amp; Dreamed Atari Games (carts-1)</h3></div>
-    <p class="exp-case-sub">First, testing where mutable facts survive in a 3-model room once Turn 0 scrolls out of a 24-message sliding window. Second, applying the exact same LLaDA erase-and-refill operator to JavaScript micro-games to test whether diffusion editing preserves executable structure.</p>
+    <div class="exp-case-head"><span class="ek">Setup 4 · Memory stores &amp; code evolution</span><h3>The Keepsake &amp; Dreamed Atari Games: pin facts, mutate structure</h3></div>
+    <p class="exp-case-sub">Testing where mutable facts survive once Turn 0 scrolls out of a 24-message window, and testing whether the same LLaDA erase-and-refill operator preserves executable JavaScript games over 30 generations.</p>
     <div class="setup-wrap"><div class="setup-lbl">Keepsake setup</div>{setup_keepsake()}</div>
     <div class="ex-pair">
       <div class="ex-box good"><span class="ex-tag">Quill at Turn 9 (explanation still in window)</span><blockquote>“🍊 means <mark>‘I might be wrong about this’</mark>. A lanternfold is a note or idea written down for a future reader to find.”</blockquote></div>
