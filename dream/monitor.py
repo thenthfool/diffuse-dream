@@ -82,6 +82,12 @@ Result, controls on seeds 0-5 (2026-12-10, Mixtral): last-third calm none 2.57, 
   mon-early 4.17 (9 edits, beats none in 6 of 6), mon-late 3.00 (10 edits), mon-random 2.37 (15 edits).
   M9 holds: early-only recovers 102% of the gain, late-only 28%. M10 holds: random recovers -13%.
   M8 pending (seeds 6-13 running).
+Result, M8 (2026-12-10, Mixtral, seeds 0-12; seed 13 stopped at turn 30 to free the machine and left out):
+  M8 not met as written. mon-bram's last third beats none in 9 of 13 seeds, ties 2 (8, 9), loses 2 (3, 7); 10 of 14
+  needed. Mean last-third calm 2.74 -> 3.78. Seeds 6-12 alone: 4 wins, 2 ties, 1 loss, mean gain +0.6 (seeds 0-5: +1.6,
+  mostly seed 0). Sign test 9 vs 2 (ties out): p = 0.03 one-sided. The others' calm is unchanged (~8.5 in both arms).
+  Guess sealed before the judge (seeds 6-13): first edit by turn 7 beats first edit at turn 13 or later. Seeds 6, 8, 11
+  gain +1.6, 0, +2.0; seeds 7, 9, 10 gain -1.2, 0, +0.8. Over all 13: first edit at t<=7, mean +1.4 (9 seeds); t>=10, +0.15 (4).
 
 Result, seeds 0-5 (2026-12-08, Mixtral, 900 messages, none unparsed): M7 holds, narrowly.
   Last third higher under mon-bram in 5 of 6 seeds (2.2→8.0, 1.8→3.8, 2.2→2.6, 5.2→3.8, 2.0→3.6, 2.0→3.0; mean 2.6 → 4.1).

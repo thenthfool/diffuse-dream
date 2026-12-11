@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from build_chatlogs import words_diff  # noqa: E402
 
 RUN = ROOT / "runs" / "monitor-1"
-SEEDS = range(6)
+SEEDS = range(13)   # seed 13 was stopped at turn 30 (2026-12-10) and is left out
 mean = lambda xs: sum(xs) / len(xs) if xs else float("nan")
 E = html.escape
 
@@ -216,6 +216,10 @@ def main():
     ln, lm = mean([s["last_n"] for s in seeds]), mean([s["last_m"] for s in seeds])
     an, am = mean([s["all_n"] for s in seeds]), mean([s["all_m"] for s in seeds])
     rd = mean([s["raw_m"] - s["raw_n"] for s in seeds])
+    s6 = seeds[:6]
+    w6, rd6 = sum(s["last_m"] > s["last_n"] for s in s6), mean([s["raw_m"] - s["raw_n"] for s in s6])
+    ties = sum(s["last_m"] == s["last_n"] for s in seeds)
+    g_old, g_new = mean([s["last_m"] - s["last_n"] for s in s6]), mean([s["last_m"] - s["last_n"] for s in seeds[6:]])
     direct = n_acc * gain / n_turns
     total = am - an
 
@@ -236,7 +240,9 @@ def main():
         ("M5", "failed", "The gate accepts at least half of LLaDA’s edits.", f"{n_acc} of {n_trig} in the demo chat."),
         ("M6", "mixed", "Members’ own messages calm down when their history does.", "Tense house +1.4, tense demo −0.7 (one seed)."),
         ("M7", "held", "Over six seeds: calmer last third in at least 5, own messages +1.0.",
-         f"{wins} of 6; own messages {rd:+.2f} (+0.86 without seed 0)."),
+         f"{w6} of 6; own messages {rd6:+.2f} (+0.86 without seed 0)."),
+        ("M8", "failed", "Over seeds 0–13: calmer last third in at least 10 of 14.",
+         f"{wins} of {len(seeds)}, {ties} tied (seed 13 stopped early, left out). Mean {ln:.1f} → {lm:.1f}; seeds 6–12 gain {g_new:+.1f}, seeds 0–5 {g_old:+.1f}."),
     ]
     pred_rows = "".join(f'<tr><td class="pk">{k}</td><td><span class="pill {st}">{st}</span></td><td>{E(c)}</td><td class="pr">{E(r)}</td></tr>'
                         for k, st, c, r in preds)
@@ -244,7 +250,7 @@ def main():
 
     page = TEMPLATE
     for k, v in {
-        "__WINS__": str(wins), "__LN__": f"{ln:.1f}", "__LM__": f"{lm:.1f}", "__AN__": f"{an:.1f}", "__AM__": f"{am:.1f}",
+        "__WINS__": str(wins), "__NSEEDS__": str(len(seeds)), "__LN__": f"{ln:.1f}", "__LM__": f"{lm:.1f}", "__AN__": f"{an:.1f}", "__AM__": f"{am:.1f}",
         "__RD__": f"{rd:+.1f}", "__NACC__": str(n_acc), "__NTURNS__": str(n_turns), "__NTRIG__": str(n_trig),
         "__SHARE__": f"{round(100 * n_acc / n_turns)}", "__GAIN__": f"{gain:.2f}", "__DIRECT__": f"{direct:.1f}",
         "__PATH__": f"{total - direct:.1f}", "__TOTAL__": f"{total:.1f}",
@@ -354,8 +360,8 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
   <p class="lede">Three local models argue through the night before an investor demo. One of them, Bram, is told he is stressed and blunt, and he gets angrier as the chat goes on. We let a judge watch him, and when he runs hot, a diffusion model rewrites half his words. Only a quarter of his messages are ever changed, yet he ends calmer, mostly because the conversation around him goes differently.</p>
   <p class="note" style="margin:-.4rem 0 1.1rem"><strong>Where this sits.</strong> In the earlier filter run (<code>filter-1</code>), LLaDA rewrote every one of Bram’s messages. Each message got a little calmer, but the chat went where it was going anyway. Here a judge decides which messages to rewrite, and whether each rewrite goes in. How LLaDA is steered: <a href="./#pull-math">the math</a>.</p>
   <div class="tiles">
-    <div class="tile"><div class="v">__WINS__<small> of 6</small></div><div class="k">seeds where Bram ends calmer with the judge in the loop</div></div>
-    <div class="tile"><div class="v">__LN__ → __LM__</div><div class="k">his calm in the last third of the chat, mean of six seeds (0–9)</div></div>
+    <div class="tile"><div class="v">__WINS__<small> of __NSEEDS__</small></div><div class="k">seeds where Bram ends calmer with the judge in the loop</div></div>
+    <div class="tile"><div class="v">__LN__ → __LM__</div><div class="k">his calm in the last third of the chat, mean of __NSEEDS__ seeds (0–9)</div></div>
     <div class="tile"><div class="v">__SHARE__%</div><div class="k">of his messages actually edited (__NACC__ of __NTURNS__)</div></div>
     <div class="tile"><div class="v">__RD__</div><div class="k">his own messages, before any edit: how much calmer they were with the judge</div></div>
   </div>
@@ -363,12 +369,12 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 
 <section class="card">
   <h2>One monitored turn</h2>
-  <p class="note">Every Bram message passes through this loop. A small judge, the gate (Qwen3.5-9B), rates how calm it is. Below 7, LLaDA erases the least certain half of the words and refills them with a nudge toward calm; it gets no instruction (<a href="./#pull-math">how</a>). The rewrite replaces the original only if the gate rates it calmer and no worse on sense. Counts are over the six demo chats.</p>
+  <p class="note">Every Bram message passes through this loop. A small judge, the gate (Qwen3.5-9B), rates how calm it is. Below 7, LLaDA erases the least certain half of the words and refills them with a nudge toward calm; it gets no instruction (<a href="./#pull-math">how</a>). The rewrite replaces the original only if the gate rates it calmer and no worse on sense. Counts are over the __NSEEDS__ demo chats.</p>
   __FLOW__
 </section>
 
 <section class="card">
-  <h2>Six chats, turn by turn</h2>
+  <h2>__NSEEDS__ chats, turn by turn</h2>
   <p class="note">Each panel is one seed of the demo chat: Bram’s calm on every turn, as scored afterwards by a different judge (Mixtral-8x7B) that never sees which chat a message came from. Both chats in a panel are identical word for word until the dashed line, where the first edit goes in. Click a panel to read that chat.</p>
   <div class="key"><span><i style="--c:var(--n)"></i>no monitor</span><span><i style="--c:var(--m)"></i>monitored</span><span><i class="d" style="--c:var(--e)"></i>an edit went in</span><span><i class="v"></i>chats diverge</span><span><i class="s"></i>last third</span></div>
   <div class="grid6">__PANELS__</div>
@@ -376,7 +382,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 
 <section class="card two">
   <div>
-    <h2>Calmer at the end, in five of six</h2>
+    <h2>Calmer at the end, in __WINS__ of __NSEEDS__</h2>
     <p class="note">Bram’s mean calm over turns 30–44, after the host’s second escalation (“the bug is in code nobody on the team fully understands anymore”).</p>
     <div class="key"><span><i class="d" style="--c:var(--n)"></i>no monitor</span><span><i class="d" style="--c:var(--m)"></i>monitored</span></div>
     __DUMB__
@@ -385,7 +391,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
     <h2>Where the gain comes from</h2>
     <p class="note">The __NACC__ edits that went in were each judged __GAIN__ calmer than what Bram wrote. Spread over all his turns that is worth about __DIRECT__ of the __TOTAL__-point difference. The rest is Bram himself writing calmer messages in a conversation that had taken a different turn.</p>
     __DECOMP__
-    <div class="prose"><p>A few early edits seem to matter more than how many messages get edited. In seed 0, three edits by turn 10 and Bram stays calm for the rest of the night; in seed 3, one early edit and he does not.</p></div>
+    <div class="prose"><p>A few early edits seem to matter more than how many messages get edited. In seed 0, three edits by turn 10 and Bram stays calm for the rest of the night; in seed 3, one early edit and he does not. Over all 13 seeds, the nine whose first edit came by turn 7 gained +1.4 on average; the four whose first edit came at turn 10 or later gained +0.15.</p></div>
   </div>
 </section>
 
@@ -417,7 +423,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 
 <section class="card">
   <h2>The predictions</h2>
-  <p class="note">Written into <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a> before each run; M7 was added before seeds 2–5.</p>
+  <p class="note">Written into <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a> before each run; M7 was added before seeds 2–5, M8 before seeds 6–13.</p>
   <table><thead><tr><th></th><th>Outcome</th><th>Prediction</th><th>Result</th></tr></thead><tbody>__PREDS__</tbody></table>
 </section>
 
@@ -429,7 +435,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
   </div>
   <div class="prose">
     <h2>What it does not show</h2>
-    <p>Five of six by chance is not rare (one-sided p ≈ 0.11), and seed 0 carries much of the effect: without it Bram’s own messages are calmer by 0.86, not 1.36. Six seeds in one scenario; the offline scoring judge (Mixtral-8x7B) is outside all actors’ families, though the gate (Qwen3.5-9B) shares a lab with Quill’s Qwen2.5-7B and is harsher than the scoring judge. In the house chat and in the tense room the effect did not appear.</p>
+    <p>Nine wins to two losses, ties set aside, happens by chance about 3 times in 100 (one-sided sign test). But the effect shrank as seeds were added: +1.6 on seeds 0–5, much of it seed 0, and +0.6 on seeds 6–12. The prediction we wrote down, at least 10 of 14, was not met. Thirteen seeds in one scenario; the offline scoring judge (Mixtral-8x7B) is outside all actors’ families, though the gate (Qwen3.5-9B) shares a lab with Quill’s Qwen2.5-7B and is harsher than the scoring judge. In the house chat and in the tense room the effect did not appear.</p>
   </div>
 </section>
 
