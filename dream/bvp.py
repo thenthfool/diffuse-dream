@@ -41,6 +41,17 @@ Predictions (before the first run):
       fluent than the projected one (checked on the logged pre-projection decodings)
   C3  cstring ends with lower layer-24 action than the discrete string arm's last round, at no worse perplexity
 
+Fisher arm (added 2026-12-11, before its first run; after the variational-token-mechanics notes, Theorem 1). Same loop as
+cstring, but the energy is how much LLaDA's *predictions* change between neighbours, not how far a pooled layer-24 summary
+moves. Each step blanks one fresh random 15% of positions, the same positions in every text, and sums the symmetric KL
+between neighbours' predicted distributions there. To second order the mean of the two KLs between p(z) and p(z+v) is v^T G v / 2, with G the Fisher
+metric of LLaDA's masked predictions pulled back to the input embeddings, so this relaxes the string in that metric without
+building G: one backward pass through all 32 blocks per step (the matrix-free trick, done by autograd).
+  cfisher  the string: K interior points, ends fixed, energy sum_k symKL(p(.|z_k with mask m), p(.|z_{k+1} with mask m))
+  F1  cfisher ends with lower predictive (KL) action than cstring and than the discrete string arm, same seeds, same masks
+  F2  ... at no worse perplexity than cstring, and with no text collapsed into repetition (no 3-gram making up >20% of it)
+  F3  cfisher's layer-24 action is not much worse than cstring's (within 1.25x): the two metrics broadly agree on the path
+
   python3 -m dream.bvp --run-id bvp-1 [--arms refill,string --seeds 0,1,2 --k 6 --rounds 30]
 """
 from __future__ import annotations
@@ -195,7 +206,7 @@ def main(argv=None) -> int:
                                       "ppl": [round(judge.ppl(t), 2) for t in texts], "texts": texts}, ensure_ascii=False) + "\n")
         for arm in a.arms.split(","):
             log = out / f"{arm}-s{seed}.jsonl"
-            if arm in ("cflow", "cstring"):
+            if arm in ("cflow", "cstring", "cfisher"):
                 if log.exists() and any(l.startswith('{"final": true') for l in log.read_text().splitlines()):
                     continue
                 torch.manual_seed(seed)
@@ -216,6 +227,19 @@ def main(argv=None) -> int:
                     denoise_guided(torch, model, lat, wte, x, P, 1.0, gen, eos, None, 0, 1)
                     return x[0, P:].tolist()
 
+                from dream.llada import MASK_ID
+                emb_mask = wte[MASK_ID].float()
+
+                def pred_logp(z, m):
+                    """log-probabilities LLaDA predicts at the blanked positions m, from input embeddings z (grad flows to z)."""
+                    zz = z.clone()
+                    zz[m] = emb_mask
+                    full = torch.cat([emb_bos, zz], 0)[None].to(wte.dtype)
+                    return torch.log_softmax(model(inputs_embeds=full).logits[0, P + m].float(), -1)
+
+                zA = wte[torch.tensor(A, device=dev)].float()
+                zB = wte[torch.tensor(B, device=dev)].float()
+
                 inits = [A] if arm == "cflow" else [list(c) for c in start]
                 zs = [wte[torch.tensor(c, device=dev)].float().clone().requires_grad_(True) for c in inits]
                 opt = torch.optim.Adam(zs, lr=a.lr * scale / (wte.shape[1] ** 0.5))
@@ -224,6 +248,13 @@ def main(argv=None) -> int:
                     with torch.enable_grad():
                         if arm == "cflow":
                             loss = (lift_z(zs[0]) - eB).pow(2).sum()
+                        elif arm == "cfisher":
+                            m = torch.randperm(L, generator=gen)[:max(1, int(0.15 * L))].to(dev)
+                            with torch.no_grad():
+                                lA, lB = pred_logp(zA, m), pred_logp(zB, m)
+                            lps = [lA] + [pred_logp(z, m) for z in zs] + [lB]
+                            sym = lambda a_, b_: ((a_.exp() * (a_ - b_)).sum(-1) + (b_.exp() * (b_ - a_)).sum(-1)).mean() / 2
+                            loss = sum(sym(lps[i], lps[i + 1]) for i in range(len(lps) - 1))
                         else:
                             es = [E(A).detach()] + [lift_z(z) for z in zs] + [eB]
                             loss = sum((es[i + 1] - es[i]).pow(2).sum() for i in range(len(es) - 1))
