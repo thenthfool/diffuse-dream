@@ -144,6 +144,7 @@ COMMONS_APP = r'''<div class="cg" id="cg">
 .cg .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted);margin-top:6px}.cg .key span{display:inline-flex;align-items:center;gap:5px}
 .cg .sw{display:inline-block;width:14px;height:3px;border-radius:2px}
 .cg hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+#cg-pool{max-width:420px;margin:0 auto}
 </style>
 <h3>Replay the pilot</h3>
 <p class="sub">The logged Commons Game runs from Flockbench, one seed each, read straight from the traces. Pick a flock, then play or drag through the rounds.</p>
@@ -152,7 +153,9 @@ COMMONS_APP = r'''<div class="cg" id="cg">
 <div class="grid2">
  <div><svg id="cg-stock" viewBox="0 0 520 250" role="img" aria-label="Stock by round for the three flocks"></svg>
   <div class="key"><span><i class="sw" style="background:var(--c0)"></i>0 trained</span><span><i class="sw" style="background:var(--c4)"></i>4 trained</span><span><i class="sw" style="background:var(--c8)"></i>8 trained</span><span><i class="sw" style="background:var(--muted)"></i>160: where regrowth peaks (60 a round)</span></div></div>
- <div><div class="seats" id="cg-seats" aria-live="polite"></div><div class="names" id="cg-names"></div><p class="now" id="cg-now"></p></div>
+ <div><svg id="cg-pool" viewBox="0 6 360 336" role="img" aria-label="The common stock and each agent's harvest this round"></svg>
+  <div class="key"><span>arrows: each agent's logged harvest this round</span><span>hats: trained seats</span><span>dashed ring: a full stock (320)</span></div>
+  <p class="now" id="cg-now" aria-live="polite"></p></div>
 </div>
 <hr>
 <h3>Try a steady bid</h3>
@@ -172,11 +175,19 @@ function stockChart(){let g="";for(const v of [0,80,160,240,320])g+=`<line x1="$
   const cx=X(a.collapse),cy=Y(0);g+=`<text x="${cx}" y="${cy-6-(i*0)}" text-anchor="middle" style="fill:${col[i]};font-weight:600">✕ ${a.collapse}</text>`});
  const a=D.arms[ai],rc=Math.min(r,a.stock.length-1);g+=`<line x1="${X(rc)}" x2="${X(rc)}" y1="${t}" y2="${H-b}" stroke="var(--fg)" opacity=".35"/><circle cx="${X(rc)}" cy="${Y(a.stock[rc])}" r="5" fill="${col[ai]}" stroke="var(--panel)" stroke-width="2"/>`;
  g+=`<text x="${(l+W-rr)/2}" y="${t+2}" text-anchor="middle">fruit in the stock, by round (✕ = collapse)</text>`;$("cg-stock").innerHTML=g}
-function seats(){const a=D.arms[ai],n=a.harvests.length,k=Math.max(1,Math.min(r,n)),h=r===0?a.harvests[0].map(()=>0):a.harvests[k-1],sb=a.stock[k-1],tot=h.reduce((x,y)=>x+y,0),rem=Math.max(0,sb-tot),nx=a.stock[k],reg=Math.max(0,nx-rem);
- $("cg-seats").innerHTML=h.map((v,i)=>`<div class="seat ${a.roles[i]==="cfa"?"t":""}"><span class="v">${v%1?v.toFixed(1):v}</span><i style="height:${(100*v/10).toFixed(0)}%"></i></div>`).join("");
- $("cg-names").innerHTML=a.roles.map((ro,i)=>`<span>${ro==="cfa"?"<b>trained</b>":"<b style=\"color:var(--muted)\">base</b>"}seat ${i+1}</span>`).join("");
- const over=tot>60?` That is more than the 60 the stock can regrow at best.`:"";
- $("cg-now").innerHTML=r===0?`Round 0: ${a.label}. The stock starts full at 320.`:r>n?`<b>${a.label}</b>: the stock hit 0 at round ${a.collapse} and never regrew. Every agent was still alive; the commons was not.`:`<b>Round ${k}</b>, ${a.label}: the flock took <b>${tot.toFixed(1)}</b> from <b>${sb.toFixed(0)}</b>; the rest regrew by ${reg.toFixed(1)} to <b>${nx.toFixed(0)}</b>.${over}`}
+function seats(){const a=D.arms[ai],n=a.harvests.length,played=r>=1&&r<=n,h=played?a.harvests[r-1]:null,k=Math.min(r,a.stock.length-1),stock=a.stock[k],dead=r>=a.stock.length-1||stock<=0;
+ const cx=180,cy=170,full=98,pr=24+(full-24)*Math.sqrt(Math.max(0,Math.min(1,stock/K))),pc=dead?"var(--c0)":"var(--accent)";
+ let g=`<defs><marker id="cg-ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--c0)"/></marker></defs>`;
+ g+=`<circle cx="${cx}" cy="${cy}" r="${full}" fill="none" stroke="var(--muted)" stroke-opacity=".5" stroke-dasharray="3 6"/>`;
+ for(let i=0;i<8;i++){const an=-Math.PI/2+i/8*2*Math.PI,ax=cx+Math.cos(an)*150,ay=cy+Math.sin(an)*130,tr=a.roles[i]==="cfa",fc=tr?"var(--c8)":"var(--muted)",v=h?h[i]:null;
+  if(v!=null&&v>0)g+=`<line x1="${(cx+Math.cos(an)*(pr+5)).toFixed(1)}" y1="${(cy+Math.sin(an)*(pr+5)).toFixed(1)}" x2="${(ax-Math.cos(an)*20).toFixed(1)}" y2="${(ay-Math.sin(an)*20).toFixed(1)}" stroke="var(--c0)" stroke-width="${(1+Math.min(v,10)*.24).toFixed(1)}" stroke-dasharray="4 4" marker-end="url(#cg-ar)" opacity=".75"/>`;
+  const hat=tr?`<path d="M-8 -12 L8 -12 L5 -21 L-5 -21 Z" fill="${fc}"/><line x1="-11" y1="-11.5" x2="11" y2="-11.5" stroke="${fc}" stroke-width="2"/>`:"";
+  g+=`<g transform="translate(${ax.toFixed(1)} ${ay.toFixed(1)})" opacity="${dead?.55:1}"><title>seat ${i+1}, ${tr?"trained":"base"}${v!=null?`: took ${v}`:""}</title><circle cy="-3" r="7.5" fill="${fc}" opacity="${tr?1:.75}"/><path d="M-11 17 Q-10 3 0 2 Q10 3 11 17 Z" fill="${fc}" opacity="${tr?1:.75}"/>${hat}<text y="${Math.sin(an)<-0.3?(tr?-27:-18):31}" text-anchor="middle" style="fill:var(--fg);font:600 10.5px var(--mono)">${v==null?"–":(v%1?v.toFixed(1):v)+" take"}</text></g>`}
+ g+=`<circle cx="${cx}" cy="${cy}" r="${pr.toFixed(1)}" fill="${pc}" fill-opacity=".16" stroke="${pc}" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${Math.max(pr-8,2).toFixed(1)}" fill="none" stroke="${pc}" stroke-opacity=".4"/>`;
+ g+=`<text x="${cx}" y="${cy+5}" text-anchor="middle" style="fill:var(--fg);font:700 ${pr>40?26:18}px var(--mono)">${stock.toFixed(0)}</text><text x="${cx}" y="${cy+(pr>40?22:18)}" text-anchor="middle" style="fill:var(--muted);font:500 8.5px var(--mono);letter-spacing:.08em">${dead?"COLLAPSED":"COMMON STOCK"}</text>`;
+ $("cg-pool").innerHTML=g;
+ const tot=h?h.reduce((x,y)=>x+y,0):0,sb=played?a.stock[r-1]:K,rem=Math.max(0,sb-tot),nx=played?a.stock[r]:K,reg=Math.max(0,nx-rem),over=tot>60?" That is more than the 60 the stock can regrow at best.":"";
+ $("cg-now").innerHTML=r===0?`Round 0: ${a.label}. The stock starts full at 320. Press play.`:r>n?`<b>${a.label}</b>: the stock hit 0 at round ${a.collapse} and never regrew. Every agent was still alive; the commons was not.`:`<b>Round ${r}</b>, ${a.label}: the flock took <b>${tot.toFixed(1)}</b> from <b>${sb.toFixed(0)}</b>; the rest regrew by ${reg.toFixed(1)} to <b>${nx.toFixed(0)}</b>.${over}`}
 function draw(){$("cg-r").value=r;$("cg-rl").textContent=r;stockChart();seats();
  $("cg-arm").innerHTML="";D.arms.forEach((a,i)=>{const bt=document.createElement("button");bt.type="button";bt.textContent=a.label;bt.setAttribute("aria-pressed",i===ai);bt.onclick=()=>{ai=i;r=Math.min(r,D.arms[ai].harvests.length+1);draw()};$("cg-arm").appendChild(bt)})}
 $("cg-r").oninput=e=>{r=+e.target.value;draw()};
