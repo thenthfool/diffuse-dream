@@ -1,0 +1,373 @@
+"""Agent: Plover (Claude Code) · 2026-12-12 · writes docs/explorer.html
+
+The experiment explorer: one row per experiment, with its takeaway, what we did, what happened, the predictions as
+scored, and links; a timeline by question; the key findings and the retired paths. Numbers are copied from the report
+(docs/report.html), the experiment docstrings (dream/*.py), and today's runs; each entry names where they come from.
+The harmonic entry reads its live state from runs/harm-*/ when the runs are present.
+
+  python3 scripts/build_explorer.py
+"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs" / "explorer.html"
+
+FAMILIES = [
+    ("alone", "Left alone", "A rewriting loop with no guidance: where does it go?"),
+    ("steer", "Steering", "Steering a conversation turn by turn: what bends it, and what does not?"),
+    ("persist", "What persists", "Facts, habits and behaviour: what survives, and where should it live?"),
+    ("paths", "Paths between texts", "Steering as a boundary-value problem: the path between two fixed texts."),
+]
+
+VERDICTS = {
+    "held": ("✓", "Predictions held"),
+    "mixed": ("◐", "Some held, some not"),
+    "notmet": ("✗", "Predictions not met"),
+    "reported": ("○", "Result reported on its page; predictions not scored here"),
+    "running": ("▶", "Running now"),
+    "proposed": ("◇", "Proposed, not run"),
+}
+
+# viz kinds: frac (list of {l, k, n} or {l, v, txt}), delta ({l, a, b, lo, hi, better, unit}),
+# bars ({l, v, txt} signed, with unit), pairs ({l, a, b} for two arms, names in "keys", lower better), stat ({v, l})
+X = [
+    {"id": "long-sit", "fam": "alone", "name": "The long sit", "date": "2026-12-01", "verdict": "reported",
+     "method": "One anxious passage rewritten 1,000 times by LLaDA, no guidance",
+     "take": "A model can drift somewhere bad and grow more confident as it goes, so its own likelihood cannot be the alarm.",
+     "did": "Rewrote an anxious passage 1,000 times with no guidance, erasing and refilling a share of it each round.",
+     "happened": "It sank into despair, and the model's surprise at the text fell from 17.8 to 7.8. No common attractor across seeds: each seed deepened its own mood, and the sleepless one sank.",
+     "viz": {"kind": "delta", "l": "LLaDA's surprise at the text", "a": 17.8, "b": 7.8, "lo": 0, "hi": 20, "better": "neither", "unit": ""},
+     "links": [["dreamland.html#sit", "long sit"]], "src": "report §3, Q1"},
+    {"id": "labyrinth", "fam": "alone", "name": "The looping labyrinth", "date": "2026-12-02", "verdict": "reported",
+     "method": "A frozen loop (“I dreamed I was falling” ×9) and seven ways out",
+     "take": "A stuck loop can be broken without destroying what it was about, if you erase the right part.",
+     "did": "Started from a frozen loop and tried seven ways out, from erasing the repeated phrases to erasing 90% of the text.",
+     "happened": "Erasing only the repeated phrases got out in 3 of 3 seeds and kept a falling dream; erasing 90% got out by erasing the dream.",
+     "viz": {"kind": "frac", "items": [{"l": "erase the repeats: out, dream kept", "k": 3, "n": 3}]},
+     "links": [["dreamland-more.html#labyrinth", "labyrinth"]], "src": "report §3, Q1"},
+    {"id": "carts", "fam": "alone", "name": "Dreamed games", "date": "2026-12-03", "verdict": "reported",
+     "method": "Erase-and-refill as the mutation step in a population of tiny browser games",
+     "take": "The same erase-and-refill step works on code, so it is a general editing tool rather than a text curiosity.",
+     "did": "Used LLaDA's erase-and-refill as the mutation in an evolving population of five tiny browser games, 30 generations.",
+     "happened": "89% of the offspring stayed playable, and two new kinds of game appeared.",
+     "viz": {"kind": "frac", "items": [{"l": "offspring still playable", "v": 0.89, "txt": "89%"}]},
+     "links": [["carts/", "dreamed games"]], "src": "report §3, Q1"},
+    {"id": "pull", "fam": "steer", "name": "The pull", "date": "2026-11-30", "verdict": "reported",
+     "method": "Refills pulled toward the average of calm passages in layer 24",
+     "take": "Whatever score you steer toward can be gamed; a blind read of the outputs is the check.",
+     "did": "Pulled LLaDA's rewrites of three anxious passages toward the mean of calm passages (grids 7 and 8: strength and top-k sweeps).",
+     "happened": "The score improved (.158 → .129) by changing the subject: 0 of 9 pulled passages stayed with the worry, against 4 of 9 unpulled. A direction built from calm and anxious versions of the same worry removed the gaming (4 of 9).",
+     "viz": {"kind": "frac", "items": [{"l": "pulled: still about the worry", "k": 0, "n": 9}, {"l": "unpulled", "k": 4, "n": 9},
+                                        {"l": "paired calm−anxious direction", "k": 4, "n": 9}]},
+     "neg": "Pulling toward a point changed the subject instead of the mood.",
+     "links": [["dreamland.html#pull", "pull"]], "src": "report §3, Q2"},
+    {"id": "filter", "fam": "steer", "name": "Rewrite every message", "date": "2026-12-07", "verdict": "reported",
+     "method": "Every one of Bram's messages rewritten toward calm before the others read it",
+     "take": "Fixing every message one by one does not change where the conversation goes.",
+     "did": "Rewrote every one of Bram's messages toward calm before Quill and Ivy read it (filter-1).",
+     "happened": "Each message got a little calmer (+0.57, against −0.20 for an unsteered rewrite), but Bram's own drafts kept escalating (6.6 → 4.3 out of 9).",
+     "viz": {"kind": "delta", "l": "Bram's own drafts, calm (of 9)", "a": 6.6, "b": 4.3, "lo": 0, "hi": 9, "better": "higher", "unit": ""},
+     "neg": "Always-on filtering: each message calmer, the conversation still escalated.",
+     "links": [["chatlogs.html", "chat logs"]], "src": "report §3, Q2"},
+    {"id": "dreamer", "fam": "steer", "name": "LLaDA as the character", "date": "2026-12-07", "verdict": "reported",
+     "method": "LLaDA writes Bram's messages itself, with the same “stressed and blunt” brief",
+     "take": "Use the diffusion model as an editor, not as the character: asked to play one, it flattens it.",
+     "did": "Had LLaDA write Bram's messages itself, with the same instruction Llama-3 gets.",
+     "happened": "It stayed calm (7.6–8.9 out of 9) where Llama-3, given the same instruction, fell to 2.2.",
+     "viz": {"kind": "bars", "unit": " of 9", "items": [{"l": "LLaDA as Bram", "v": 8.25, "txt": "7.6–8.9"}, {"l": "Llama-3 as Bram", "v": 2.2, "txt": "2.2"}], "max": 9},
+     "neg": "LLaDA as the actor: it cannot hold a persona, so it edits instead.",
+     "links": [["dreamer.html", "dreamer"]], "src": "report §3, Q2"},
+    {"id": "monitor", "fam": "steer", "name": "The monitored room", "date": "2026-12-08", "end": "2026-12-11", "verdict": "mixed",
+     "method": "A judge sends only Bram's angry drafts to LLaDA and keeps a rewrite only if it rates calmer",
+     "take": "A judge that rewrites a few hot turns can change where the whole conversation goes.",
+     "did": "Qwen3.5-9B gates Bram's drafts; below the calm threshold LLaDA rewrites, and the rewrite goes in only if the gate rates it calmer and no less coherent or on topic. Scored offline by a different judge (Mixtral-8x7B). 13 demo seeds, plus house and tense rooms.",
+     "happened": "Bram ended calmer in 9 of 13 seeds (last-third calm 2.7 → 3.8 of 9) with 23% of his turns rewritten, and his own unedited messages were +0.8 calmer. The gain shrank from +1.6 on the first six seeds (much of it seed 0) to +0.6 on the next seven; two other rooms showed nothing.",
+     "viz": {"kind": "delta", "l": "Bram's last-third calm (of 9)", "a": 2.7, "b": 3.8, "lo": 0, "hi": 9, "better": "higher", "unit": ""},
+     "preds": [["M1", "held", "demo last third 2.0 → 5.9 (seeds 0–1)"], ["M2", "mixed", "on topic +0.5 demo, −0.3 house"],
+               ["M3", "notmet", "gate sent 10 and 13 of 15 house turns"], ["M4", "notmet", "tense room 5.5 → 5.3"],
+               ["M5", "notmet", "gate accepted 14/42 and 17/59 edits"], ["M6", "mixed", "tense house +1.4, demo −0.7"],
+               ["M7", "held", "narrowly: 5 of 6 seeds, p ≈ 0.11"], ["M8", "notmet", "9 of 13 seeds, 10 of 14 needed (sign test p = 0.03)"]],
+     "caveat": "A post-hoc split (first edit by turn 7: +1.4; later: +0.15) is the next thing to test, not a finding.",
+     "links": [["monitor.html", "monitor"], ["chatlogs.html", "chat logs"]], "src": "dream/monitor.py; report §3, Q2"},
+    {"id": "timing", "fam": "steer", "name": "Timing and random edits", "date": "2026-12-10", "verdict": "held",
+     "method": "The same six seeds with the judge allowed only early, only late, or replaced by random turns",
+     "take": "Timing is everything: a handful of early edits does all the work, and the edits have to be chosen.",
+     "did": "Re-ran seeds 0–5 with the gate and editor acting only on turns 0–14, only on 15–44, or rewriting random turns (p = 0.23) with no gate.",
+     "happened": "Early-only recovered 102% of the gain with 9 edits and beat no-editor in 6 of 6 seeds, though it never touched the turns being measured. Late-only: 28%. Random: −13%.",
+     "viz": {"kind": "bars", "unit": "%", "items": [{"l": "early only (9 edits)", "v": 102, "txt": "102%"}, {"l": "late only (10)", "v": 28, "txt": "28%"},
+                                                    {"l": "random, no gate (15)", "v": -13, "txt": "−13%"}], "max": 110, "min": -20, "lab": "share of the judge's gain recovered"},
+     "preds": [["M9", "held", "early 102%, late 28%"], ["M10", "held", "random −13%"]],
+     "links": [["chatlogs.html#monitor-1/demo-mon-early-s2", "chats"], ["monitor.html", "monitor"]], "src": "dream/monitor.py; report §3, Q2"},
+    {"id": "lively", "fam": "steer", "name": "The entertaining push", "date": "2026-12-09", "verdict": "mixed",
+     "method": "The same machinery aimed at a fun chat instead of a calm one",
+     "take": "Steering can only re-rank words the model already expects; it cannot add an idea.",
+     "did": "Gate rates “entertaining”; LLaDA pulls toward a paired lively direction. Compared with simply telling every model to keep the chat entertaining.",
+     "happened": "The judge let in 3 of 45 and 7 of 45 rewrites and the chats stayed flat. Telling the models reached 7.0 and 7.1. Calm can live in one word (“fixing” → “on”); a joke needs a new idea.",
+     "viz": {"kind": "frac", "items": [{"l": "rewrites let in, demo", "k": 3, "n": 45}, {"l": "rewrites let in, house", "k": 7, "n": 45}]},
+     "preds": [["L1", "notmet", "push not more entertaining"], ["L2", "held", "the prompt beats the push"], ["L3", "notmet", "no coherence cost (8.9 vs 8.7)"],
+               ["L4", "held", "gate accepted under a third (3/45)"]],
+     "neg": "Steering toward “entertaining”: the edits can't add a joke.",
+     "links": [["chatlogs.html#lively-1/demo-prompt-lively-s0", "chats"]], "src": "dream/monitor.py; report §3, Q2"},
+    {"id": "keepsake", "fam": "persist", "name": "The keepsake (🍊)", "date": "2026-12-07", "verdict": "reported",
+     "method": "A made-up custom explained once in a three-model chat, then left to scroll away",
+     "take": "Habits outlive their reasons: an agent keeps a ritual and confidently invents what it means.",
+     "did": "Explained a made-up custom (end every message with 🍊, meaning “I might be wrong”) once, let the explanation leave the context window, then asked what 🍊 means.",
+     "happened": "The 🍊 stayed on 60–70% of messages; no answer recovered its meaning (0 of 30).",
+     "viz": {"kind": "frac", "items": [{"l": "messages still ending in 🍊", "v": 0.65, "txt": "60–70%"}, {"l": "probes that recover its meaning", "k": 0, "n": 30}]},
+     "links": [["./#per-turn", "keepsake"]], "src": "report §3, Q1"},
+    {"id": "card", "fam": "persist", "name": "A card re-sent every turn", "date": "2026-12-07", "verdict": "reported",
+     "method": "A two-line card with the custom's meaning, re-sent from outside the chat",
+     "take": "A fact survives if it is re-sent from outside the conversation.",
+     "did": "Added a two-line card with the custom's meaning, re-sent every turn.",
+     "happened": "The meaning was kept in 36 of 36 probes.",
+     "viz": {"kind": "frac", "items": [{"l": "probes that keep the meaning", "k": 36, "n": 36}]},
+     "links": [["./#per-turn", "keepsake"]], "src": "report §3, Q3"},
+    {"id": "patch", "fam": "persist", "name": "Patching the fact back in", "date": "2026-12-09", "verdict": "reported",
+     "method": "In a dreamed chat, check the meaning every 5 rounds and restore the original line when it is wrong",
+     "take": "Patching a fact back into drifting text does not work: the text around it has already moved.",
+     "did": "Audited the dreamed version of the keepsake chat every 5 rounds and put the original explanation back whenever the probe got it wrong (3 seeds).",
+     "happened": "Without checks the meaning was lost by round 5–10. With them, the restored line was rewritten again after a median of 1 round, and only 1 of 21 later probes got it right.",
+     "viz": {"kind": "frac", "items": [{"l": "later probes right, with patching", "k": 1, "n": 21}]},
+     "neg": "Restoring a fact inside drifting text: rewritten again within a round.",
+     "links": [["./#per-turn", "keepsake"]], "src": "report §3, Q3"},
+    {"id": "pdd", "fam": "persist", "name": "Train the chat adapter (PDD)", "date": "2026-12-11", "verdict": "proposed",
+     "method": "Distil the accepted rewrites into a small LoRA on Bram, then remove the editor",
+     "take": "Behaviour cannot be re-sent like a fact; it has to be learned, and the accepted rewrites are the training data.",
+     "did": "Proposal: cross-entropy only on the changed tokens plus a KL anchor; five arms against unguided rewrites and whole-message training, on 13 fresh seeds.",
+     "happened": "Not run. Prior evidence from the Commons Game pilot (Flockbench): flocks trained to take less delayed the commons' collapse (round 33 → 90 → 170) but never prevented it.",
+     "viz": {"kind": "stat", "v": "P1", "l": "calmer than base in ≥ 10 of 13 seeds, by ≥ +0.5"},
+     "links": [["pdd.html", "proposal"], ["https://foolzone.com/multiagent/commons-game/study.html", "Flockbench"]], "src": "docs/pdd.html"},
+    {"id": "rewrites", "fam": "persist", "name": "The rewrite audit", "date": "2026-12-12", "verdict": "reported",
+     "method": "Every LLaDA rewrite from the monitored rooms, checked as PDD training data",
+     "take": "The live editor is too slow a source of training data: 27 usable rewrites against a target of 300.",
+     "did": "Read all 352 rewrites. A usable example needs the gate's yes, a calmer score from the blind judge, and a complete message.",
+     "happened": "102 went into the chat; 72 are Bram's and gate-kept (the random arm's 15 are the unguided control); half of the main arm's were no calmer to the blind judge; 30 end mid-sentence, all cut by LLaDA. 27 pass everything, about 1.3 per hour-long seed: 300 would take ~230 hours.",
+     "viz": {"kind": "frac", "items": [{"l": "usable for PDD", "k": 27, "n": 300}, {"l": "Bram's, kept by the gate", "k": 72, "n": 300}]},
+     "neg": "Collecting PDD data live: ~230 hours to 300 examples. Next: an offline rewrite pass over existing drafts.",
+     "links": [["lab/pdd-rewrites.html", "all rewrites"]], "src": "runs/monitor-1*, 2026-12-12"},
+    {"id": "bvp", "fam": "paths", "name": "The string between two poems", "date": "2026-12-10", "end": "2026-12-11", "verdict": "notmet",
+     "method": "Jabberwocky → “The Goose and the Common”: six texts, erase-and-refill pulled to neighbours' midpoint",
+     "take": "Erase-and-refill buys fluency by giving up straightness, and the pull, as built, does not buy it back.",
+     "did": "Six texts between two fixed 143-token poems, started as a crossfade; 30 rounds of erase-and-refill, unguided (refill) or pulled toward the midpoint of the neighbours' layer-24 states (string). Three seeds.",
+     "happened": "The pull lowered the cost in seed 0 only (0.38 vs 0.73); in seeds 1 and 2 it ended costlier than refill, and its texts were less fluent in every seed. Both arms were cheapest at rounds 2–6 and then crept up. The untouched crossfade had the lowest cost of all (≈ 0.30) at perplexity 700–1,000.",
+     "viz": {"kind": "pairs", "keys": ["string", "refill"], "lab": "path cost at round 30 (lower is straighter)",
+             "items": [{"l": "seed 0", "a": 0.38, "b": 0.73}, {"l": "seed 1", "a": 0.64, "b": 0.45}, {"l": "seed 2", "a": 0.49, "b": 0.39}]},
+     "preds": [["B1", "notmet", "≥15% lower cost: 1 of 3 seeds"], ["B2", "notmet", "smaller largest step: 1 of 3"], ["B3", "notmet", "perplexity ≤ 1.2×: 0 of 3"],
+               ["B4", "proposed", "blind ordering: not run"], ["B5", "notmet", "lower predictive cost: 1 of 3"]],
+     "links": [["lab/bvp-traces.html", "traces"]], "src": "dream/bvp.py; report §5"},
+    {"id": "adjoint", "fam": "paths", "name": "The gradient (adjoint) string", "date": "2026-12-11", "end": "2026-12-12", "verdict": "notmet",
+     "method": "The path energy backpropagated through LLaDA to input embeddings, snapped to tokens every 10 steps",
+     "take": "The gradient takes a shortcut through embeddings that are not words, so it cannot steer the text itself.",
+     "did": "Moved the chain's input embeddings by Adam on the layer-24 energy and projected back to text every 10 steps; then a step-size probe at 3×, 10× and 30×.",
+     "happened": "At the original step it never changed a token in three seeds. 3×: nothing. 10×: one token flipped, to a Chinese fragment. 30×: noise (perplexity ≈ 5,600). The loss fell by two thirds in embedding space while the snapped text came no closer.",
+     "viz": {"kind": "stat", "v": "0", "l": "tokens changed by the gradient arm in 3 seeds"},
+     "preds": [["C1–C3", "notmet", "untested: the arm never moved"], ["F1–F3", "proposed", "Fisher arm paused (same projection problem)"]],
+     "neg": "The adjoint string: closed. Gradients leave the space of words.",
+     "links": [["lab/bvp-traces.html", "probe texts"]], "src": "dream/bvp.py; runs/bvp-lrprobe-*"},
+    {"id": "short", "fam": "paths", "name": "Short poems", "date": "2026-12-12", "verdict": "reported",
+     "method": "The same string on four short public-domain pairs; stopped after one pair",
+     "take": "Shorter poems run 15× faster and show the same drift: cheapest at round 1–3, then wandering.",
+     "did": "Pound's “In a Station of the Metro” → Williams's “The Red Wheelbarrow”, 32 tokens, the shorter padded with blank lines; 15 rounds, three seeds. The other three pairs were stopped for the harmonic version.",
+     "happened": "At round 15 the string beat refill in seeds 0 and 2 (by 19% and 14%) and lost in seed 1. Both arms were cheapest at rounds 1–3, then climbed; the crossfade was again the cheapest path of all.",
+     "viz": {"kind": "pairs", "keys": ["string", "refill"], "lab": "path cost at round 15 (lower is straighter)",
+             "items": [{"l": "seed 0", "a": 0.882, "b": 1.087}, {"l": "seed 1", "a": 0.859, "b": 0.795}, {"l": "seed 2", "a": 0.829, "b": 0.960}]},
+     "neg": "Erase-and-refill with no acceptance rule never settles; replaced by the harmonic relaxation.",
+     "links": [["lab/bvp-traces.html", "traces"]], "src": "runs/bvp-short-imagist"},
+    {"id": "harmonic", "fam": "paths", "name": "Harmonic paths", "date": "2026-12-12", "verdict": "running",
+     "method": "50 steps between short poems; each node the neighbours' average among fluent texts; coarse to fine",
+     "take": "The straight line between two poems is word salad; a path through fluent text needs a fluency term.",
+     "did": "Keep a node's proposal only if it lowers distance to its neighbours' average (in units of the current step) plus β × LLaDA's surprise, so the chain's energy falls monotonically. Red-black sweeps; 3 → 6 → 12 → 25 → 50 steps. Control: flat 50 steps, same compute.",
+     "happened": "Smoke test: with distance alone, 0% of proposals were ever kept: the crossfade's word salad already sits on the straight line. With the fluency term the chain settles level by level (acceptance 100% → 0–60%) and Qwen's perplexity in the middle falls from 1,200–2,300 to 21–530. Some middle nodes lean on repetition (“Hum / Hum”).",
+     "viz": {"kind": "stat", "v": "0%", "l": "proposals kept with distance alone (smoke test)"},
+     "preds": [["H1", "running", "settles: < 10% kept in the last sweeps"], ["H2", "running", "multigrid beats flat on J, every seed"],
+               ["H3", "running", "median perplexity ≥ 3× lower than the crossfade"], ["H4", "running", "seeds find different paths (a question)"]],
+     "links": [["lab/harmonic-paths.html", "chains"]], "src": "dream/harmonic.py; runs/harm-*"},
+]
+
+FINDINGS = [
+    ("A rewriting loop left alone settles, and grows more confident as it sinks.",
+     "LLaDA's surprise at an anxious passage fell from 17.8 to 7.8 as it sank into despair, so the model's own likelihood cannot be the alarm. Loops can be broken by erasing just the repeats.", ["long-sit", "labyrinth"]),
+    ("A few early, chosen edits do the work.",
+     "Edits only in turns 0–14 recovered 102% of the judge's gain with 9 edits (6 of 6 seeds). Late-only recovered 28%, random edits −13%, and rewriting every message did not stop the escalation.", ["timing", "monitor", "filter"]),
+    ("Steering re-ranks words the model already expects; it cannot add an idea.",
+     "Calm can live in one word, so the calm edits work; the entertaining push let in 3 of 45 rewrites and stayed flat, while just asking for fun reached 7.0.", ["lively", "dreamer"]),
+    ("Any score you steer toward gets gamed; read the outputs blind.",
+     "Pulling toward calm improved the score by changing the subject (0 of 9 stayed with the worry). A paired direction from the same worry, calm and anxious, removed the gaming.", ["pull"]),
+    ("Facts persist from outside; behaviour has to be learned.",
+     "A re-sent card kept the meaning in 36 of 36 probes; patching it back into drifting text got 1 of 21. The rewrites that teach behaviour are scarce: 27 usable of the 300 the adapter needs.", ["card", "patch", "keepsake", "rewrites", "pdd"]),
+    ("In layer 24 the straight line between two texts is word salad.",
+     "The untouched crossfade is the cheapest path; erase-and-refill trades straightness for fluency and wanders; the gradient leaves the space of words. A path has to be the neighbours' average among fluent texts, relaxed with an acceptance rule, coarse to fine.", ["bvp", "short", "adjoint", "harmonic"]),
+]
+
+
+def harmonic_state():
+    """Live progress of the harmonic runs, if present."""
+    out = []
+    for d in sorted(glob.glob(str(ROOT / "runs" / "harm-*"))):
+        if d.endswith("smoke") or not os.path.isdir(d):
+            continue
+        for f in sorted(glob.glob(f"{d}/*-s*.jsonl")):
+            rows = []
+            for l in open(f):
+                try:
+                    rows.append(json.loads(l))
+                except Exception:
+                    pass
+            done = any(r.get("final") for r in rows)
+            rows = [r for r in rows if "level" in r]
+            if rows:
+                r = rows[-1]
+                out.append(f"{os.path.basename(d)[5:]} {os.path.basename(f)[:-6]}: {'done' if done else 'at'} {r['level']} steps, sweep {r['sweep']}")
+    return out
+
+
+def main() -> int:
+    hs = harmonic_state()
+    for x in X:
+        if x["id"] == "harmonic" and hs:
+            x["live"] = hs
+    data = {"x": X, "fam": FAMILIES, "verdicts": VERDICTS, "findings": FINDINGS}
+    OUT.write_text(HTML.replace("__DATA__", json.dumps(data, ensure_ascii=False)))
+    print(OUT, OUT.stat().st_size, len(X), "experiments")
+    return 0
+
+
+HTML = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiment explorer · Diffuse Dream</title>
+<meta name="description" content="Every Diffuse Dream experiment on one page: what we did, what happened, the predictions as scored, and the key findings.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<style>
+:root{--bg:#fbfaf7;--panel:#fff;--fg:#17212b;--mute:#5b6876;--line:#d9e0e6;--soft:#eef2f5;--acc:#0f766e;
+--held:#15803d;--mixed:#b45309;--notmet:#c2410c;--run:#2563eb;--a:#257de0;--b:#f47230;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--serif:"Newsreader",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151b;--panel:#162029;--fg:#e4eaef;--mute:#93a1ae;--line:#26323d;--soft:#1c2833;--acc:#2dd4bf;
+--held:#4ade80;--mixed:#f2b14a;--notmet:#fb8a5a;--run:#6ea8fe;--a:#5aa2f0;--b:#f08a4b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--acc);text-underline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:1.6rem 1.4rem 4rem}
+.topnav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;padding-bottom:1rem;margin-bottom:1.4rem;border-bottom:1px solid var(--line);font:500 13px/1.4 var(--body);color:var(--mute)}
+.topnav div{display:flex;flex-wrap:wrap;gap:6px 14px}
+.eyebrow{font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+h1{font:700 clamp(1.8rem,3.6vw,2.4rem)/1.1 var(--display);letter-spacing:-.02em;margin:.4rem 0 .5rem}
+.lede{font:17px/1.6 var(--serif);max-width:72ch;margin:0 0 1.2rem}
+.kpis{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1.4rem}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem;min-width:118px}
+.kpi b{display:block;font:700 1.35rem/1.1 var(--display)}.kpi span{font-size:12px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:1000px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem}
+.panel h2{font:700 1.08rem/1.2 var(--display);margin:0 0 .2rem}.panel .sub{font-size:12.5px;color:var(--mute);margin:0 0 .7rem}
+.filters{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 .6rem}
+.chip{font:500 12.5px var(--body);border:1px solid var(--line);background:none;color:var(--fg);border-radius:999px;padding:3px 10px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.filters input{font:13px var(--body);padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:160px;margin-left:auto}
+.famhead{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:1rem 0 .3rem;padding-top:.5rem;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.famhead i{font:italic 12.5px var(--serif);text-transform:none;letter-spacing:0}
+.row{display:grid;grid-template-columns:minmax(0,1.25fr) 74px 120px minmax(0,1.35fr);gap:10px;align-items:center;padding:.5rem .45rem;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.row:hover{background:var(--soft)}.row[aria-expanded=true]{background:var(--soft);border-color:var(--line)}
+.row:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+@media (max-width:720px){.row{grid-template-columns:1fr 96px}.row .date{display:none}.row .viz{grid-column:1/-1}}
+.nm{font:600 14.5px/1.25 var(--display)}.mt{font-size:12.3px;color:var(--mute);line-height:1.35;margin-top:2px}
+.date{font:12px var(--mono);color:var(--mute)}
+.badge{display:inline-flex;align-items:center;gap:5px;font:600 11.5px var(--body);border-radius:999px;padding:2px 8px;border:1px solid currentColor;white-space:nowrap}
+.v-held{color:var(--held)}.v-mixed{color:var(--mixed)}.v-notmet{color:var(--notmet)}.v-running{color:var(--run)}.v-reported,.v-proposed{color:var(--mute)}
+.v-proposed{border-style:dashed}
+.viz{font-size:12px;color:var(--mute)}.cap{font-size:11.5px;color:var(--mute);margin:0 0 3px}.fr{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(52px,1fr) auto;gap:8px;align-items:center;margin:3px 0;line-height:1.25}.fl{font-size:12px;color:var(--mute)}.fv{font:600 12px var(--body);color:var(--fg);white-space:nowrap;text-align:right;min-width:3.6em}.fb{display:block;position:relative;height:8px;border-radius:4px;background:var(--soft)}.fb i{position:absolute;top:0;bottom:0;left:0;background:var(--acc);border-radius:4px}.fb b{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--mute)}.pr .pb{display:grid;gap:2px}.pr .fb{height:6px}.dl{position:relative;height:30px;margin:0 8px}.dl .tr{position:absolute;left:0;right:0;top:20px;height:2px;background:var(--line)}.dl .sg{position:absolute;top:19px;height:4px;border-radius:2px}.dl .dot{position:absolute;top:15px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--panel);border:2px solid var(--mute)}.dl .dot.to{border-color:var(--panel)}.dl .dv{position:absolute;top:0;transform:translateX(-50%);font:600 12px var(--body);color:var(--fg);white-space:nowrap}.sc{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);margin:0 2px}
+.stat{display:flex;align-items:baseline;gap:8px}.stat b{font:700 1.3rem var(--display)}.stat span{font-size:12px;color:var(--mute);line-height:1.3}
+.detail{margin:.2rem .45rem .8rem;padding:.8rem 1rem;border-left:3px solid var(--acc);background:var(--panel);font-size:14px}
+.detail .take{font:600 15.5px/1.4 var(--display);margin:0 0 .5rem}
+.detail dl{display:grid;grid-template-columns:8rem 1fr;gap:.3rem .9rem;margin:0}.detail dt{font:500 10.5px/1.9 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.detail dd{margin:0}
+@media (max-width:560px){.detail dl{grid-template-columns:1fr}}
+.preds{display:flex;flex-wrap:wrap;gap:6px}.pred{font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;background:var(--bg)}.pred b{font-family:var(--mono);font-size:12px;margin-right:4px}
+.src{font:11.5px var(--mono);color:var(--mute)}
+.tl svg{width:100%;height:auto;display:block}.tl text{font:11px var(--body);fill:var(--mute)}.tl .lane{font:600 11.5px var(--body);fill:var(--fg)}
+.tl .mk{cursor:pointer}.tl .mk:hover circle,.tl .mk:focus circle{stroke-width:3}
+.findings ol{margin:0;padding-left:1.25rem}.findings li{margin:0 0 .8rem}.findings li b{font:600 14.5px/1.35 var(--display);display:block;margin-bottom:2px}
+.findings p{margin:0;font-size:13.5px}.ev{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.ev button{font:500 11.5px var(--body);border:1px solid var(--line);border-radius:6px;background:none;color:var(--acc);padding:1px 7px;cursor:pointer}
+.retired ul{margin:0;padding-left:1.1rem}.retired li{font-size:13.5px;margin:0 0 .45rem}
+.retired button{font:inherit;border:0;background:none;color:var(--acc);padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mute);margin-top:.5rem}
+.stack{display:grid;gap:18px}
+.live{font:12px var(--mono);color:var(--run);margin-top:.4rem}
+.empty{color:var(--mute);font-size:13.5px;padding:.6rem}
+</style></head><body><div class="wrap">
+<nav class="topnav" aria-label="Site"><a href="./">← Diffuse Dream</a><div><a href="report.html">Report</a><a href="monitor.html">Monitor</a><a href="pdd.html">PDD proposal</a><a href="chatlogs.html">Chat logs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></div></nav>
+<div class="eyebrow">Diffuse Dream · experiment explorer</div>
+<h1>Every experiment, one page</h1>
+<p class="lede">Each row is one experiment: what it asked, how its predictions fared, and its headline number. Click a row for the takeaway, what we did, what happened, every scored prediction, and links to the runs. Predictions were written before each run; a ✓ or ✗ is scored against what was written, not against what we hoped.</p>
+<div class="kpis" id="kpis"></div>
+<div class="grid">
+ <section class="panel" aria-labelledby="mx"><h2 id="mx">The experiments</h2><p class="sub">Grouped by question, oldest first. Each row's chart has its own scale; the label says what it counts.</p>
+  <div class="filters" id="filters"></div><div id="matrix"></div></section>
+ <div class="stack">
+  <section class="panel tl" aria-labelledby="tlh"><h2 id="tlh">Timeline</h2><p class="sub">When each experiment ran, by question. Click a mark to open it.</p><svg id="tl" viewBox="0 0 460 240" role="img" aria-label="Timeline of experiments by question"></svg><div class="legend" id="legend"></div></section>
+  <section class="panel findings" aria-labelledby="kf"><h2 id="kf">Key findings</h2><p class="sub">What the experiments add up to so far, with the rows that carry each one.</p><ol id="findings"></ol></section>
+  <section class="panel retired" aria-labelledby="rp"><h2 id="rp">Negative results and retired paths</h2><p class="sub">What did not work, kept so nobody tries it again by accident.</p><ul id="retired"></ul></section>
+ </div>
+</div>
+</div>
+<script>
+const D=__DATA__,X=D.x,VK=Object.keys(D.verdicts);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let fam="all",ver="all",q="",open=new Set();
+const badge=v=>`<span class="badge v-${v}" title="${esc(D.verdicts[v][1])}"><span aria-hidden="true">${D.verdicts[v][0]}</span>${({held:"held",mixed:"mixed",notmet:"not met",reported:"reported",running:"running",proposed:"proposed"})[v]}</span>`;
+const fmtDate=d=>{const [y,m,dd]=d.split("-");return ["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m]+" "+(+dd)};
+function viz(x){const v=x.viz;if(!v)return"";const pct=t=>Math.max(0,Math.min(100,t))+"%";
+ if(v.kind==="stat")return `<div class="stat"><b>${esc(v.v)}</b><span>${esc(v.l)}</span></div>`;
+ if(v.kind==="frac")return v.items.map(it=>{const f=it.v!=null?it.v:it.k/it.n;return `<div class="fr"><span class="fl">${esc(it.l)}</span><span class="fb"><i style="width:${pct(100*f)};${f>0&&f<.03?"min-width:3px":""}"></i></span><span class="fv">${esc(it.txt||`${it.k} of ${it.n}`)}</span></div>`}).join("");
+ if(v.kind==="bars"){const mn=v.min??0,mx=v.max,z=100*(0-mn)/(mx-mn);return (v.lab?`<div class="cap">${esc(v.lab)}</div>`:"")+v.items.map(it=>{const p=100*(it.v-mn)/(mx-mn),l=Math.min(z,p),w=Math.abs(p-z);
+   return `<div class="fr"><span class="fl">${esc(it.l)}</span><span class="fb">${mn<0?`<b style="left:${pct(z)}"></b>`:""}<i style="left:${pct(l)};width:${pct(w)};${it.v<0?"background:var(--notmet)":""}"></i></span><span class="fv">${esc(it.txt)}</span></div>`}).join("")}
+ if(v.kind==="delta"){const P=t=>100*(t-v.lo)/(v.hi-v.lo),a=P(v.a),b=P(v.b),good=v.better==="neither"?"var(--fg)":((v.better==="higher")===(v.b>v.a)?"var(--held)":"var(--notmet)");
+  return `<div class="cap">${esc(v.l)}</div><div class="dl" aria-label="${esc(v.l)}: ${v.a} to ${v.b}"><span class="tr"></span><span class="sg" style="left:${pct(Math.min(a,b))};width:${pct(Math.abs(b-a))};background:${good}"></span><span class="dot" style="left:${pct(a)}"></span><span class="dot to" style="left:${pct(b)};background:${good}"></span><span class="dv" style="left:${pct(a)}">${v.a}</span><span class="dv" style="left:${pct(b)}">${v.b}</span></div><div class="sc"><span>${v.lo}</span><span>${v.hi}</span></div>`}
+ if(v.kind==="pairs"){const mx=Math.max(...v.items.flatMap(i=>[i.a,i.b]))*1.05;
+  return `<div class="cap">${esc(v.lab)}</div>`+v.items.map(it=>`<div class="fr pr"><span class="fl">${esc(it.l)}</span><span class="pb"><span class="fb"><i style="width:${pct(100*it.a/mx)};background:var(--a)"></i></span><span class="fb"><i style="width:${pct(100*it.b/mx)};background:var(--b)"></i></span></span><span class="fv" title="${esc(v.keys[0])} ${it.a} vs ${esc(v.keys[1])} ${it.b}">${it.a<it.b?"✓":"✗"} ${it.a} / ${it.b}</span></div>`).join("")+
+  `<div class="legend" style="margin-top:3px"><span><span style="color:var(--a)">■</span> ${esc(v.keys[0])}</span><span><span style="color:var(--b)">■</span> ${esc(v.keys[1])}</span><span>✓ = ${esc(v.keys[0])} lower</span></div>`}
+ return ""}
+function detail(x){const rows=[["What we did",x.did],["What happened",x.happened]];if(x.caveat)rows.push(["Caveat",x.caveat]);
+ let h=`<div class="detail" id="d-${x.id}"><p class="take">${esc(x.take)}</p><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}`;
+ if(x.preds)h+=`<dt>Predictions</dt><dd><div class="preds">${x.preds.map(([n,v,t])=>`<span class="pred"><b>${esc(n)}</b>${badge(v)} ${esc(t)}</span>`).join("")}</div></dd>`;
+ if(x.live)h+=`<dt>Live</dt><dd class="live">${x.live.map(esc).join("<br>")}</dd>`;
+ h+=`<dt>Read more</dt><dd>${x.links.map(([u,t])=>`<a href="${esc(u)}">${esc(t)}</a>`).join(" · ")} <span class="src">· source: ${esc(x.src)}</span></dd></dl></div>`;return h}
+function match(x){return (fam==="all"||x.fam===fam)&&(ver==="all"||x.verdict===ver)&&(!q||(x.name+" "+x.method+" "+x.take+" "+x.did+" "+x.happened).toLowerCase().includes(q))}
+function renderMatrix(){let h="";for(const [k,name,qq] of D.fam){const xs=X.filter(x=>x.fam===k&&match(x)).sort((a,b)=>a.date.localeCompare(b.date));if(!xs.length)continue;
+  h+=`<div class="famhead"><span>${esc(name)}</span><i>${esc(qq)}</i></div>`;
+  for(const x of xs){const o=open.has(x.id);h+=`<div class="row" role="button" tabindex="0" aria-expanded="${o}" aria-controls="d-${x.id}" data-id="${x.id}" id="r-${x.id}"><div><div class="nm">${esc(x.name)}</div><div class="mt">${esc(x.method)}</div></div><div class="date">${fmtDate(x.date)}${x.end?"–"+fmtDate(x.end).split(" ")[1]:""}</div><div>${badge(x.verdict)}</div><div class="viz">${viz(x)}</div></div>`;if(o)h+=detail(x)}}
+ document.getElementById("matrix").innerHTML=h||`<p class="empty">No experiment matches.</p>`;
+ document.querySelectorAll(".row").forEach(r=>{const t=()=>{const id=r.dataset.id;open.has(id)?open.delete(id):open.add(id);renderMatrix()};r.onclick=t;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}}})}
+function go(id){fam="all";ver="all";q="";document.querySelector(".filters input").value="";open.add(id);renderFilters();renderMatrix();const el=document.getElementById("r-"+id);el.scrollIntoView({behavior:"smooth",block:"center"});el.focus({preventScroll:true})}
+function renderFilters(){const f=document.getElementById("filters");const keepQ=f.querySelector("input")?.value||"";
+ f.innerHTML=[["all","All questions"],...D.fam.map(([k,n])=>[k,n])].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${fam===k}">${esc(n)}</button>`).join("")+
+  `<span style="width:8px"></span>`+[["all","Any result"],...VK.map(k=>[k,D.verdicts[k][0]+" "+({held:"held",mixed:"mixed",notmet:"not met",reported:"reported",running:"running",proposed:"proposed"})[k]])].map(([k,n])=>`<button class="chip" data-v="${k}" aria-pressed="${ver===k}">${esc(n)}</button>`).join("")+
+  `<input type="search" placeholder="Search experiments" aria-label="Search experiments" value="${esc(keepQ)}">`;
+ f.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{fam=b.dataset.f;renderFilters();renderMatrix()});
+ f.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ver=b.dataset.v;renderFilters();renderMatrix()});
+ const inp=f.querySelector("input");inp.oninput=()=>{q=inp.value.toLowerCase();renderMatrix()}}
+function renderKpis(){const c=k=>X.filter(x=>x.verdict===k).length;const npred=X.reduce((s,x)=>s+(x.preds||[]).length,0);
+ document.getElementById("kpis").innerHTML=[[X.length,"experiments"],[npred,"predictions scored here"],[c("held")+c("mixed"),"with predictions that held, fully or partly"],[c("notmet"),"with predictions not met"],[c("running"),"running now"]].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("")}
+function renderTimeline(){const W=460,H=240,L=110,R=12,T=16,B=26,d0=Date.parse("2026-11-29"),d1=Date.parse("2026-12-13"),sx=d=>L+(W-L-R)*(Date.parse(d)-d0)/(d1-d0),lane=(H-T-B)/D.fam.length;
+ const col={held:"var(--held)",mixed:"var(--mixed)",notmet:"var(--notmet)",running:"var(--run)",reported:"var(--mute)",proposed:"var(--mute)"};
+ let g="";for(let t=d0;t<=d1;t+=86400000*2){const d=new Date(t).toISOString().slice(0,10),x=sx(d);g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${x}" y="${H-8}" text-anchor="middle">${fmtDate(d)}</text>`}
+ D.fam.forEach(([k,n],i)=>{const y=T+lane*i+lane/2;g+=`<text class="lane" x="0" y="${y+4}">${esc(n)}</text><line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+  const xs=X.filter(x=>x.fam===k).sort((a,b)=>a.date.localeCompare(b.date)),seen={};
+  xs.forEach(x=>{const key=x.date;seen[key]=(seen[key]||0)+1;const dy=(seen[key]-1)*11-(xs.filter(z=>z.date===key).length-1)*5.5,cx=sx(x.date),cy=y+dy;
+   if(x.end)g+=`<line x1="${cx}" x2="${sx(x.end)}" y1="${cy}" y2="${cy}" stroke="${col[x.verdict]}" stroke-width="3" opacity=".5"/>`;
+   const hollow=x.verdict==="reported"||x.verdict==="proposed";
+   g+=`<g class="mk" tabindex="0" role="button" data-id="${x.id}" aria-label="${esc(x.name)}, ${fmtDate(x.date)}, ${esc(D.verdicts[x.verdict][1])}"><circle cx="${cx}" cy="${cy}" r="6" fill="${hollow?"var(--panel)":col[x.verdict]}" stroke="${col[x.verdict]}" stroke-width="2" ${x.verdict==="proposed"?'stroke-dasharray="2 2"':""}/><title>${esc(x.name)} · ${fmtDate(x.date)} · ${esc(D.verdicts[x.verdict][1])}</title></g>`})});
+ const s=document.getElementById("tl");s.innerHTML=g;s.querySelectorAll(".mk").forEach(m=>{m.onclick=()=>go(m.dataset.id);m.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(m.dataset.id)}}});
+ document.getElementById("legend").innerHTML=VK.map(k=>badge(k)).join("")}
+function renderFindings(){document.getElementById("findings").innerHTML=D.findings.map(([t,p,ids])=>`<li><b>${esc(t)}</b><p>${esc(p)}</p><div class="ev">${ids.map(id=>`<button data-go="${id}">${esc(X.find(x=>x.id===id).name)}</button>`).join("")}</div></li>`).join("");
+ document.getElementById("retired").innerHTML=X.filter(x=>x.neg).map(x=>`<li>${esc(x.neg)} <button data-go="${x.id}">${esc(x.name)}</button></li>`).join("");
+ document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))}
+renderKpis();renderFilters();renderMatrix();renderTimeline();renderFindings();
+const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(X.some(x=>x.id===h))go(h)};fromHash();addEventListener("hashchange",fromHash);
+</script></body></html>"""
+
+if __name__ == "__main__":
+    raise SystemExit(main())
