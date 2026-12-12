@@ -21,8 +21,8 @@ Three changes turn it into a relaxation that must converge:
 Smoke test (same day): with distance alone, no proposal was ever accepted. In pooled layer-24 space the token-salad crossfade
 already sits almost on the straight line between the poems (the first run found the untouched crossfade had the lowest cost),
 so the pure harmonic chain is word salad. The average has to be taken among fluent texts. So each node also pays a potential,
-its mean surprise under LLaDA itself, V_k = mean -log p(token) over fixed blanked positions (the same four masks of 20% for
-every node). Per level, the objective is
+its mean surprise under LLaDA itself, V_k = mean -log p(token) over fixed blanked positions (the same masks for every
+node; see the bug note below). Per level, the objective is
 
   J = sum_i |E_{i+1} - E_i|^2 / (2 s^2) + beta * sum_k V_k,     s^2 = mean squared step when the level starts,
 
@@ -30,6 +30,11 @@ so a node's share is |E_k - m_k|^2 / s^2 + beta V_k, and accepting a proposal on
 Dividing by s^2 measures distance in units of the current step, so beta (default 1: one nat of surprise per token is worth
 one squared step) means the same thing at every level. The converged chain is a discrete harmonic map onto fluent text:
 each node is as close to its neighbours' average as fluency allows. Perplexity under Qwen2.5-7B stays held out.
+
+Bug fixed after the first nursery run (2026-12-12, Josh: "maybe it's the loss function that's bugged"): V used four
+independent 20% masks, which overlap, so 18 of the nursery pair's 40 positions (18 of the imagist pair's 32) were never
+scored and could turn to salad at no cost. V now uses five disjoint masks covering every position once. runs/harm-nursery
+multigrid-s0 was made with the bug and is kept as the before-fix baseline.
 
 Logged every sweep: N * D (for a path of length l sampled evenly N * D -> l^2, so it is comparable across levels), the path
 length sum |dE|, the largest step, the harmonic residual sum_k |E_k - m_k|^2, the acceptance rate, the share of tokens that
@@ -117,7 +122,8 @@ def main(argv=None) -> int:
         return torch.cat(out)
 
     g_m = torch.Generator().manual_seed(77)
-    masks = [torch.randperm(L, generator=g_m)[:max(1, int(0.2 * L))].to(dev) for _ in range(4)]
+    perm = torch.randperm(L, generator=g_m)
+    masks = [perm[i::5].to(dev) for i in range(5)]      # five disjoint 20% masks: every position scored exactly once
 
     def V(chain):
         """Mean surprise (nats per token) of LLaDA guessing the same blanked positions in every text; (n,)."""
