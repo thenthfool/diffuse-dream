@@ -52,7 +52,13 @@ building G: one backward pass through all 32 blocks per step (the matrix-free tr
   F2  ... at no worse perplexity than cstring, and with no text collapsed into repetition (no 3-gram making up >20% of it)
   F3  cfisher's layer-24 action is not much worse than cstring's (within 1.25x): the two metrics broadly agree on the path
 
+Short pairs (added 2026-12-12, Josh: "try some simpler examples with other poems, maybe shorter ones so it's faster").
+Four public-domain pairs of 21-69 tokens (--pair). Rather than cutting the longer poem, the shorter one is padded with
+trailing newlines; a refill may turn those into words, so length can change along the chain. Texts are logged every
+--log-every rounds. Same arms (refill, string) and the same predictions B1-B3 and B5, scored per pair.
+
   python3 -m dream.bvp --run-id bvp-1 [--arms refill,string --seeds 0,1,2 --k 6 --rounds 30]
+  python3 -m dream.bvp --run-id bvp-short-nursery --pair nursery --log-every 1
 """
 from __future__ import annotations
 
@@ -105,6 +111,20 @@ Who steals the goose from off the common
 And geese will still a common lack
 Till they go and steal it back."""
 
+# Short public-domain pairs: (name, text) for each end. Frost's 1920 and 1923 poems, Williams 1923, Pound 1913,
+# Dickinson 1891, Blake 1794, and two traditional nursery rhymes.
+PAIRS = {
+    "jabber-goose": (("Jabberwocky", JABBERWOCKY), ("The Goose and the Common", GOOSE)),
+    "nursery": (("Humpty Dumpty", "Humpty Dumpty sat on a wall,\nHumpty Dumpty had a great fall.\nAll the king's horses and all the king's men\nCouldn't put Humpty together again."),
+                ("Jack and Jill", "Jack and Jill went up the hill\nTo fetch a pail of water.\nJack fell down and broke his crown,\nAnd Jill came tumbling after.")),
+    "imagist": (("In a Station of the Metro", "The apparition of these faces in the crowd;\nPetals on a wet, black bough."),
+                ("The Red Wheelbarrow", "so much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens.")),
+    "decay": (("The Sick Rose", "O Rose, thou art sick!\nThe invisible worm\nThat flies in the night,\nIn the howling storm,\n\nHas found out thy bed\nOf crimson joy:\nAnd his dark secret love\nDoes thy life destroy."),
+              ("Nothing Gold Can Stay", "Nature's first green is gold,\nHer hardest hue to hold.\nHer early leaf's a flower;\nBut only so an hour.\nThen leaf subsides to leaf.\nSo Eden sank to grief,\nSo dawn goes down to day.\nNothing gold can stay.")),
+    "wit": (("Fire and Ice", "Some say the world will end in fire,\nSome say in ice.\nFrom what I've tasted of desire\nI hold with those who favor fire.\nBut if it had to perish twice,\nI think I know enough of hate\nTo say that for destruction ice\nIs also great\nAnd would suffice."),
+            ("I'm Nobody! Who are you?", "I'm nobody! Who are you?\nAre you nobody, too?\nThen there's a pair of us \u2014 don't tell!\nThey'd banish us, you know.\n\nHow dreary to be somebody!\nHow public, like a frog\nTo tell your name the livelong day\nTo an admiring bog!")),
+}
+
 
 def snap(torch, wte, z):
     """Nearest token for every position, by cosine to the embedding table."""
@@ -126,6 +146,8 @@ def main(argv=None) -> int:
     ap.add_argument("--runs-dir", default="runs")
     ap.add_argument("--steps", type=int, default=100, help="gradient steps for the continuous arms")
     ap.add_argument("--proj-every", type=int, default=10)
+    ap.add_argument("--pair", default="jabber-goose", choices=list(PAIRS))
+    ap.add_argument("--log-every", type=int, default=5, help="log texts every N rounds (discrete arms)")
     ap.add_argument("--lr", type=float, default=0.1, help="Adam step, as a fraction of the typical token-embedding size")
     a = ap.parse_args(argv)
 
@@ -147,9 +169,16 @@ def main(argv=None) -> int:
     judge = Overseer("watch")
     P = len(bos)
 
-    A, B = enc(JABBERWOCKY), enc(GOOSE)
-    L = min(len(A), len(B))
-    A, B = A[:L], B[:L]
+    (nameA, textA), (nameB, textB) = PAIRS[a.pair]
+    A, B = enc(textA), enc(textB)
+    if a.pair == "jabber-goose":                     # the original run: both trimmed to the shorter length
+        L = min(len(A), len(B))
+        A, B = A[:L], B[:L]
+    else:                                            # short pairs: pad the shorter poem with trailing newlines
+        L = max(len(A), len(B))
+        nl = enc("\n")[0]
+        A, B = A + [nl] * (L - len(A)), B + [nl] * (L - len(B))
+    dec = lambda ids: tok.decode(ids).rstrip()
 
     def E(ids):
         with torch.no_grad():
@@ -185,7 +214,7 @@ def main(argv=None) -> int:
 
     out = Path(a.runs_dir) / a.run_id
     out.mkdir(parents=True, exist_ok=True)
-    (out / "run-start.json").write_text(json.dumps({"args": vars(a), "L": L, "A": tok.decode(A), "B": tok.decode(B),
+    (out / "run-start.json").write_text(json.dumps({"args": vars(a), "L": L, "pair": a.pair, "names": [nameA, nameB], "A": dec(A), "B": dec(B),
                                                      "started": time.strftime("%FT%T%z")}, indent=1, ensure_ascii=False))
 
     for seed in [int(s) for s in a.seeds.split(",")]:
@@ -199,7 +228,7 @@ def main(argv=None) -> int:
         if not cf.exists():
             chain = [A] + start + [B]
             _, steps = chain_stats(chain)
-            texts = [tok.decode(c) for c in start]
+            texts = [dec(c) for c in start]
             kla, klp = kl_action(chain, torch.Generator().manual_seed(100 + seed))
             cf.write_text(json.dumps({"seed": seed, "round": 0, "action": sum(steps), "max_step": max(steps), "steps": steps,
                                       "kl_action": kla, "kl_steps": klp,
@@ -267,7 +296,7 @@ def main(argv=None) -> int:
                             for z, ids in zip(zs, post):
                                 z.copy_(wte[torch.tensor(ids, device=dev)].float())
                         opt = torch.optim.Adam(zs, lr=a.lr * scale / (wte.shape[1] ** 0.5))   # fresh moments after a jump
-                        texts = [tok.decode(i) for i in post]
+                        texts = [dec(i) for i in post]
                         row = {"seed": seed, "arm": arm, "step": step, "loss": float(loss),
                                "texts": texts, "ppl": [round(judge.ppl(t), 2) for t in texts],
                                "pre_texts": [tok.decode(i) for i in pre],
@@ -308,10 +337,12 @@ def main(argv=None) -> int:
                 chain = [A] + new + [B]                      # Jacobi update: every text saw the same neighbours
                 _, steps = chain_stats(chain)
                 row = {"seed": seed, "arm": arm, "round": rnd, "action": sum(steps), "max_step": max(steps), "steps": steps}
+                if rnd % a.log_every == 0 or rnd == a.rounds:
+                    texts = [dec(c) for c in new]
+                    row.update(texts=texts, ppl=[round(judge.ppl(t), 2) for t in texts])
                 if rnd % 5 == 0 or rnd == a.rounds:
-                    texts = [tok.decode(c) for c in new]
                     kla, klp = kl_action(chain, torch.Generator().manual_seed(100 + seed))   # same masks every time
-                    row.update(texts=texts, ppl=[round(judge.ppl(t), 2) for t in texts], kl_action=kla, kl_steps=klp)
+                    row.update(kl_action=kla, kl_steps=klp)
                 f.write(json.dumps(row, ensure_ascii=False) + "\n"); f.flush()
                 print(f"  {arm} s{seed} r{rnd} action={sum(steps):.4f} max={max(steps):.4f} "
                       f"{(time.time() - t0) / rnd:.0f}s/round", flush=True)

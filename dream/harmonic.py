@@ -1,0 +1,286 @@
+"""Agent: Plover (Claude Code) · 2026-12-12 · writes only to runs/
+
+Harmonic paths between two poems. Josh, 2026-12-12: "sample more densely in latent space, but I want each node to be the
+average of its neighbors, then in principle we should converge to a harmonic path, there might be multiple."
+
+The string arm in bvp.py pulled each text toward its neighbours' midpoint but never settled: every round re-noised a quarter
+of every text and kept whatever came back, so the chain kept wandering (its cost was lowest at round 2-6, then crept up).
+Three changes turn it into a relaxation that must converge:
+
+  1. Accept only improvements. A node's proposal (erase its least settled tokens, refill with LLaDA pulled toward the
+     neighbours' midpoint m_k = (E_{k-1} + E_{k+1}) / 2 in layer 24) replaces it only if it lands closer to m_k. With the
+     neighbours fixed, the Dirichlet energy D = sum_k |E_{k+1} - E_k|^2 equals 2 |E_k - m_k|^2 + const in E_k, so every
+     accepted proposal lowers D, and D >= 0: the relaxation converges, to a local minimum. Discrete text can hold several,
+     which is the "multiple harmonic paths" question.
+  2. Red-black (Gauss-Seidel) sweeps: update the odd nodes against fixed even neighbours, then the even ones. Nodes of one
+     colour do not interact, so each half sweep is one batch through LLaDA.
+  3. Coarse to fine. Local averaging moves information about one node per sweep, so a flat chain of 49 nodes needs on the
+     order of 49^2 sweeps. Instead relax at 3 intervals, then refine to 6, 12, 25, 50; each new node starts as a token-wise
+     crossfade of the two converged nodes around it.
+
+Smoke test (same day): with distance alone, no proposal was ever accepted. In pooled layer-24 space the token-salad crossfade
+already sits almost on the straight line between the poems (the first run found the untouched crossfade had the lowest cost),
+so the pure harmonic chain is word salad. The average has to be taken among fluent texts. So each node also pays a potential,
+its mean surprise under LLaDA itself, V_k = mean -log p(token) over fixed blanked positions (the same four masks of 20% for
+every node). Per level, the objective is
+
+  J = sum_i |E_{i+1} - E_i|^2 / (2 s^2) + beta * sum_k V_k,     s^2 = mean squared step when the level starts,
+
+so a node's share is |E_k - m_k|^2 / s^2 + beta V_k, and accepting a proposal only when that falls lowers J monotonically.
+Dividing by s^2 measures distance in units of the current step, so beta (default 1: one nat of surprise per token is worth
+one squared step) means the same thing at every level. The converged chain is a discrete harmonic map onto fluent text:
+each node is as close to its neighbours' average as fluency allows. Perplexity under Qwen2.5-7B stays held out.
+
+Logged every sweep: N * D (for a path of length l sampled evenly N * D -> l^2, so it is comparable across levels), the path
+length sum |dE|, the largest step, the harmonic residual sum_k |E_k - m_k|^2, the acceptance rate, the share of tokens that
+changed, and every text. Perplexity (Qwen2.5-7B, MLX) of every node at the end of each level.
+
+Arms: multigrid (above); flat (the crossfade at 50 intervals, relaxed with the same number of node updates) as the control.
+
+Predictions (2026-12-12, before the first run):
+  H1  multigrid settles: in the last two sweeps of the finest level fewer than 10% of proposals are accepted
+  H2  multigrid ends with lower J (same beta, final level's s^2) than flat, in every seed
+  H3  the converged multigrid chain is more fluent than the crossfade it started from (median Qwen perplexity at least 3x
+      lower; Qwen never enters the objective)
+  H4  (a question, scored either way) seeds find different paths: the mean layer-24 distance between same-position nodes of
+      two seeds' final chains is larger than the mean step between neighbours within a chain
+
+  python3 -m dream.harmonic --run-id harm-1 --pair nursery --seeds 0,1,2 --arms multigrid,flat [--beta 1]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+from dream.bvp import PAIRS
+from dream.latent import Latent
+from dream.llada import MASK_ID, MODEL, find_blocks, patch_transformers
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--pair", default="nursery", choices=list(PAIRS))
+    ap.add_argument("--seeds", default="0")
+    ap.add_argument("--arms", default="multigrid")
+    ap.add_argument("--levels", default="3,6,12,25,50", help="intervals at each level; the last is the final chain")
+    ap.add_argument("--sweeps", default="6,6,8,10,16", help="red-black sweeps at each level")
+    ap.add_argument("--frac-hi", type=float, default=0.30, help="share of tokens re-noised at the start of a level")
+    ap.add_argument("--frac-lo", type=float, default=0.08, help="... and at its end (linear in between)")
+    ap.add_argument("--lam", type=float, default=2.0)
+    ap.add_argument("--beta", type=float, default=1.0, help="weight of the fluency potential, per nat per squared step")
+    ap.add_argument("--topk", type=int, default=64)
+    ap.add_argument("--layer", type=int, default=24)
+    ap.add_argument("--batch", type=int, default=25)
+    ap.add_argument("--runs-dir", default="runs")
+    a = ap.parse_args(argv)
+    levels = [int(s) for s in a.levels.split(",")]
+    sweeps = [int(s) for s in a.sweeps.split(",")]
+    assert len(levels) == len(sweeps)
+
+    import torch
+    F = torch.nn.functional
+    patch_transformers()
+    from transformers import AutoModel, AutoTokenizer
+    from dream.overseer import Overseer
+    dev = "mps" if torch.backends.mps.is_available() else "cpu"
+    tok = AutoTokenizer.from_pretrained(MODEL, trust_remote_code=True)
+    model = AutoModel.from_pretrained(MODEL, trust_remote_code=True, dtype=torch.float16, low_cpu_mem_usage=True).to(dev).eval()
+    model.config.use_cache = False
+    model.requires_grad_(False)
+    core = model.model if hasattr(model, "model") else model
+    wte = core.transformer.wte.weight.detach()
+    lat = Latent(find_blocks(model), 0)
+    bos = tok(tok.bos_token or "", add_special_tokens=False).input_ids
+    banned = sorted(t for t in {tok.eos_token_id, tok.convert_tokens_to_ids("<|eot_id|>")} if isinstance(t, int))
+    enc = lambda s: tok(s, add_special_tokens=False).input_ids
+    judge = Overseer("watch")
+    P = len(bos)
+
+    (nameA, textA), (nameB, textB) = PAIRS[a.pair]
+    A, B = enc(textA), enc(textB)
+    L = max(len(A), len(B))
+    nl = enc("\n")[0]
+    A, B = A + [nl] * (L - len(A)), B + [nl] * (L - len(B))
+    dec = lambda ids: tok.decode(ids).rstrip()
+
+    def E(chain):
+        """Unit mean of block `layer`'s output over the passage, for a list of token lists; (n, d)."""
+        out = []
+        for i in range(0, len(chain), a.batch):
+            x = torch.tensor([bos + c for c in chain[i:i + a.batch]], device=dev)
+            with torch.no_grad():
+                h = lat.capture(model, wte[x], a.layer, embeds=True)[:, P:].float().mean(1)
+            out.append(F.normalize(h, dim=-1))
+        return torch.cat(out)
+
+    g_m = torch.Generator().manual_seed(77)
+    masks = [torch.randperm(L, generator=g_m)[:max(1, int(0.2 * L))].to(dev) for _ in range(4)]
+
+    def V(chain):
+        """Mean surprise (nats per token) of LLaDA guessing the same blanked positions in every text; (n,)."""
+        out = []
+        for i in range(0, len(chain), a.batch):
+            x = torch.tensor([bos + c for c in chain[i:i + a.batch]], device=dev)
+            tot = torch.zeros(x.shape[0], device=dev)
+            for m in masks:
+                xm = x.clone()
+                xm[:, P + m] = MASK_ID
+                with torch.no_grad():
+                    lp = torch.log_softmax(model(xm).logits[:, P + m].float(), -1)
+                tot += -lp.gather(-1, x[:, P + m, None])[..., 0].mean(1)
+            out.append(tot / len(masks))
+        return torch.cat(out)
+
+    def guide_step(x, logits, masked, targets):
+        """Pull on the masked positions toward each row's target (soft tokens, embedding-space score, top-k)."""
+        z = logits[masked].masked_fill(torch.isinf(logits[masked]), -1e4)
+        soft = (torch.softmax(z, -1).to(wte.dtype) @ wte).detach().requires_grad_(True)
+        with torch.enable_grad():
+            emb = wte[x].clone()
+            emb[masked] = soft
+            e = F.normalize(lat.capture(model, emb, a.layer, embeds=True)[:, P:].float().mean(1), dim=-1)
+            loss = (e - targets).pow(2).sum()
+            (ge,) = torch.autograd.grad(loss, soft)
+        g = (ge.to(wte.dtype) @ wte.T).float()
+        keep = torch.zeros_like(g, dtype=torch.bool)
+        keep.scatter_(1, z.topk(min(a.topk, z.shape[-1]), -1).indices, True)
+        gk = g.masked_fill(~keep, float("nan"))
+        mu = torch.nanmean(gk, -1, keepdim=True)
+        sd = torch.sqrt(torch.nanmean((gk - mu) ** 2, -1, keepdim=True)).clamp_min(1e-12)
+        return torch.where(keep, (g - mu) / sd, torch.zeros_like(g))
+
+    def propose(rows, targets, frac, gen, block=32):
+        """Erase each row's least settled tokens and refill them, one token per step, pulled toward its target."""
+        x = torch.tensor([bos + c for c in rows], device=dev)
+        n, T = x.shape
+        ar = torch.arange(n, device=dev)
+        with torch.no_grad():
+            lp = torch.log_softmax(model(x).logits[:, P:].float(), -1)
+        cur = lp.gather(-1, x[:, P:, None])[..., 0] + 0.5 * torch.rand((n, L), generator=gen).to(dev)
+        del lp
+        k = max(1, int(round(frac * L)))
+        idx = cur.topk(k, dim=1, largest=False).indices
+        x[ar[:, None], P + idx] = MASK_ID
+        pos = torch.arange(T, device=dev)[None]
+        while (x == MASK_ID).any():
+            masked = x == MASK_ID
+            with torch.no_grad():
+                logits = model(x).logits.float()
+            logits[..., banned] = float("-inf")
+            lm = logits[masked]
+            if a.lam > 0:
+                lm = lm - a.lam * guide_step(x, logits, masked, targets)
+            del logits
+            u = torch.rand(lm.shape, generator=gen).to(dev).clamp(1e-10, 1)
+            x0 = (lm - torch.log(-torch.log(u))).argmax(-1)
+            conf = torch.softmax(lm, -1).gather(-1, x0[:, None])[:, 0]
+            C = torch.full(masked.shape, -1e9, device=dev)
+            C[masked] = conf
+            X0 = torch.zeros_like(x)
+            X0[masked] = x0
+            first = masked.float().argmax(1)
+            lo = P + ((first - P) // block) * block
+            elig = masked & (pos >= lo[:, None]) & (pos < lo[:, None] + block)
+            i = torch.where(elig, C, torch.full_like(C, -1e9)).argmax(1)
+            has = masked.any(1)
+            r = ar[has]
+            x[r, i[has]] = X0[r, i[has]]
+        return [row[P:] for row in x.tolist()]
+
+    def refine(chain, n_new, gen):
+        """Resample the chain at n_new intervals; a node between two old nodes is their token-wise crossfade."""
+        n_old = len(chain) - 1
+        new = [list(chain[0])]
+        for j in range(1, n_new):
+            t = j / n_new * n_old
+            i, w = int(t), t - int(t)
+            if w < 1e-9:
+                new.append(list(chain[i]))
+                continue
+            u = torch.rand(L, generator=gen)
+            new.append([chain[i + 1][p] if u[p] < w else chain[i][p] for p in range(L)])
+        new.append(list(chain[-1]))
+        return new
+
+    def stats(Ec, Vc, s2):
+        d = (Ec[1:] - Ec[:-1]).norm(dim=-1)
+        m = (Ec[:-2] + Ec[2:]) / 2
+        N = len(Ec) - 1
+        return {"N": N, "J": float(d.pow(2).sum() / (2 * s2) + a.beta * Vc[1:-1].sum()), "s2": s2,
+                "nll": [round(float(v), 3) for v in Vc[1:-1]], "nd": float(N * d.pow(2).sum()), "length": float(d.sum()), "max_step": float(d.pow(2).max()),
+                "resid": float((Ec[1:-1] - m).pow(2).sum()), "steps": [round(float(s), 5) for s in d.pow(2)]}
+
+    out = Path(a.runs_dir) / a.run_id
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "run-start.json").write_text(json.dumps({"args": vars(a), "L": L, "pair": a.pair, "names": [nameA, nameB],
+                                                     "A": dec(A), "B": dec(B), "started": time.strftime("%FT%T%z")},
+                                                    indent=1, ensure_ascii=False))
+
+    for seed in [int(s) for s in a.seeds.split(",")]:
+        for arm in a.arms.split(","):
+            log = out / f"{arm}-s{seed}.jsonl"
+            if log.exists() and any(l.startswith('{"final": true') for l in log.read_text().splitlines()):
+                continue
+            torch.manual_seed(seed)
+            gen = torch.Generator().manual_seed(seed)
+            if arm == "multigrid":
+                plan = list(zip(levels, sweeps))
+            else:
+                updates = sum((n - 1) * s for n, s in zip(levels, sweeps))       # same node updates as multigrid
+                plan = [(levels[-1], max(1, round(updates / (levels[-1] - 1))))]
+            f = log.open("w")
+            t0 = time.time()
+            chain = [A, B]
+            sweep_no = 0
+            for n_int, n_sw in plan:
+                chain = refine(chain, n_int, torch.Generator().manual_seed(1000 * seed + n_int))
+                Ec, Vc = E(chain), V(chain)
+                s2 = float((Ec[1:] - Ec[:-1]).pow(2).sum(-1).mean())
+                texts = [dec(c) for c in chain[1:-1]]
+                row = {"seed": seed, "arm": arm, "level": n_int, "sweep": 0, "global": sweep_no, "acc": None,
+                       "changed": None, **stats(Ec, Vc, s2), "texts": texts}
+                if n_int == plan[0][0]:
+                    row["ppl"] = [round(judge.ppl(t), 2) for t in texts]
+                f.write(json.dumps(row, ensure_ascii=False) + "\n"); f.flush()
+                for s in range(1, n_sw + 1):
+                    frac = a.frac_hi + (a.frac_lo - a.frac_hi) * (s - 1) / max(1, n_sw - 1)
+                    acc = tried = changed = 0
+                    for colour in (1, 0):
+                        nodes = [k for k in range(1, n_int) if k % 2 == colour]
+                        if not nodes:
+                            continue
+                        mids = torch.stack([(Ec[k - 1] + Ec[k + 1]) / 2 for k in nodes])
+                        props = []
+                        for i in range(0, len(nodes), a.batch):
+                            sub = nodes[i:i + a.batch]
+                            props += propose([chain[k] for k in sub], F.normalize(mids[i:i + a.batch], dim=-1), frac, gen)
+                        Ep, Vp = E(props), V(props)
+                        old = (Ec[nodes] - mids).pow(2).sum(-1) / s2 + a.beta * Vc[nodes]
+                        new = (Ep - mids).pow(2).sum(-1) / s2 + a.beta * Vp
+                        for j, k in enumerate(nodes):
+                            tried += 1
+                            if float(new[j]) < float(old[j]):
+                                acc += 1
+                                changed += sum(p != q for p, q in zip(props[j], chain[k]))
+                                chain[k] = props[j]
+                                Ec[k] = Ep[j]
+                                Vc[k] = Vp[j]
+                    sweep_no += 1
+                    texts = [dec(c) for c in chain[1:-1]]
+                    row = {"seed": seed, "arm": arm, "level": n_int, "sweep": s, "global": sweep_no, "frac": round(frac, 3),
+                           "acc": acc / max(1, tried), "changed": changed / (max(1, n_int - 1) * L), **stats(Ec, Vc, s2), "texts": texts}
+                    if s == n_sw:
+                        row["ppl"] = [round(judge.ppl(t), 2) for t in texts]
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n"); f.flush()
+                    print(f"  {arm} s{seed} N={n_int} sweep {s}/{n_sw} J={row['J']:.3f} N*D={row['nd']:.4f} nll={sum(row['nll']) / len(row['nll']):.2f} "
+                          f"acc={row['acc']:.2f} {time.time() - t0:.0f}s", flush=True)
+            f.write(json.dumps({"final": True, "secs": round(time.time() - t0)}) + "\n")
+            f.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
