@@ -1,5 +1,9 @@
 """Agent: Plover (Claude Code) · 2026-12-12 · writes docs/lab/bvp-traces.html (a viewer linked from docs/explorer.html)."""
-import json, glob, os
+import json
+import sys as _sys
+_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+from site_nav import SITE_NAV_CSS, site_nav
+import glob, os
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 R = str(ROOT / "runs")
@@ -75,7 +79,7 @@ svg text{fill:var(--mute);font-size:11px}
 table{border-collapse:collapse;font-size:13px}td,th{padding:4px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
 .probe{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media (max-width:900px){.probe{grid-template-columns:1fr}}
 details.old{margin-top:34px}details.old summary{cursor:pointer;font-weight:600}
-</style></head><body><main><p style="font:13px/1.4 system-ui,sans-serif;margin:0 0 12px"><a href="../explorer.html" style="color:inherit">← Experiment explorer</a></p>
+__SITENAVCSS__</style></head><body><main>__SITENAV__
 <h1>Interpolating between poems</h1>
 <p class="l">Two poems stay fixed at the ends of a chain. Six texts between them start as a crossfade: position by position, text <i>k</i> takes the second poem's token with probability <i>k</i>/7. Each round, LLaDA erases the quarter of every middle text it is least sure of and fills it back in. <b>refill</b> fills in unguided. <b>string</b> pulls each fill toward the midpoint of its two neighbours' layer-24 states, so the chain is pulled taut between the ends. The shorter poem is padded with blank lines, which a refill can turn into words.</p>
 
@@ -167,5 +171,5 @@ draw();
 document.getElementById("ptab").innerHTML="<tr><th>step size</th><th>loss after 10 steps</th><th>distance to Goose</th><th>ppl before snap</th><th>ppl after refill</th></tr>"+PR.map(p=>`<tr><td>${p.lr}${p.lr==="0.1"?" (original)":""}</td><td>${p.loss.toFixed(3)}</td><td>${p.dist.toFixed(4)}</td><td>${p.pre_ppl}</td><td>${p.ppl}</td></tr>`).join("");
 document.getElementById("probe").innerHTML=PR.map(p=>`<h3 style="font-size:14px;margin:18px 0 6px">step ${p.lr}</h3><div class="probe"><div class="t"><h3><span>before snap</span><span>ppl ${p.pre_ppl}</span></h3><pre>${diff(D.at(-1).A,p.pre)}</pre></div><div class="t"><h3><span>after refill</span><span>ppl ${p.ppl}</span></h3><pre>${diff(D.at(-1).A,p.post)}</pre></div></div>`).join("");
 </script></body></html>"""
-open(OUT, "w").write(HTML.replace("__DATA__", json.dumps(pairs, ensure_ascii=False)).replace("__PROBE__", json.dumps(probe, ensure_ascii=False)))
+open(OUT, "w").write(HTML.replace("__DATA__", json.dumps(pairs, ensure_ascii=False)).replace("__PROBE__", json.dumps(probe, ensure_ascii=False)).replace("__SITENAV__", site_nav("", "../")).replace("__SITENAVCSS__", SITE_NAV_CSS))
 print(OUT, os.path.getsize(OUT), [(p["key"], {a: len(v) for a, v in p["runs"].items()}) for p in pairs])

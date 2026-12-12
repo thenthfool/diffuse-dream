@@ -14,8 +14,11 @@ import json
 import os
 from pathlib import Path
 
+from site_nav import SITE_NAV_CSS, site_nav
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "explorer.html"
+MINI = ROOT / "docs" / "assets" / "notebook-timeline.svg"
 
 FAMILIES = [
     ("alone", "Left alone", "A rewriting loop with no guidance: where does it go?"),
@@ -187,6 +190,24 @@ X = [
      "preds": [["T1", "proposed", "nested refinement halves the harmonic chain's energy"], ["T2", "proposed", "single-text bridge paths stay rough (slope ≥ 0.8)"],
                ["T3", "proposed", "bridge ensembles are smooth (slope < 0.5)"], ["T4", "proposed", "fluency with no hand-tuned weight"], ["T5", "proposed", "critic steering keeps ≥ 3 of 9 on the worry"]],
      "links": [["transport.html", "the note"]], "src": "dream/transport_check.py; runs/transport-check"},
+    {"id": "probe", "fam": "paths", "name": "Midpoint probe", "date": "2026-12-12", "verdict": "reported",
+     "method": "Which text is a better midpoint of the two nursery rhymes: our chains' middles, or poems written to be halfway?",
+     "take": "Hand-written midpoints beat every node we computed, even in LLaDA's own space, and they are fluent.",
+     "did": "Scored candidates against Humpty Dumpty and Jack and Jill by detour (how far off the straight segment, 0 = on it) and balance, under pooled layer-24 features and W2 on token clouds; controls: each rhyme itself and an unrelated poem. Candidates: chain nodes, the crossfade, the rhyme's traditional second verse, and two midpoint poems written by AI collaborators in a group chat.",
+     "happened": "The best fluent candidate, a hand-written midpoint stanza, had detour 0.96 pooled and 0.90 W2 at perplexity 53; the harmonic chain's middle had 2.10 and 0.98 at perplexity 924; the token-salad crossfade 1.37 and 0.92 at 2,540; the unrelated poem 2.15 and 1.30. Balance alone means nothing: the unrelated poem is as equidistant as anything. No fluent text sits near the segment, as the roughness result predicts.",
+     "viz": {"kind": "bars", "unit": "", "lab": "detour under pooled features (lower = nearer the line)", "max": 2.4,
+             "items": [{"l": "hand-written midpoint", "v": 0.96, "txt": "0.96"}, {"l": "harmonic chain middle", "v": 2.10, "txt": "2.10"},
+                       {"l": "crossfade (salad)", "v": 1.37, "txt": "1.37"}, {"l": "unrelated poem", "v": 2.15, "txt": "2.15"}]},
+     "links": [["transport.html", "the transport note"]], "src": "dream/midpoint_probe.py; runs/midpoint-probe (candidates kept private)"},
+    {"id": "bridge", "fam": "paths", "name": "Schrödinger bridge", "date": "2026-12-12", "verdict": "running",
+     "method": "LLaDA's erase-and-refill chain as the reference; 4 paths of 50 steps, each node an ensemble of texts",
+     "take": "Under the model's own edit cost the most likely paths are reordered crossfades: a token bridge cannot invent a midpoint.",
+     "did": "Each step costs log 3 nats per changed token (the 25% mask rate) plus LLaDA's surprise at the new tokens. Nodes are resampled given their neighbours by Metropolis-Hastings, with refill moves and switch moves (take the other neighbour's token where they disagree), coarse to fine with nested coupling.",
+     "happened": "With refill moves alone the sampler froze at its crossfade start: every changed token costs, so the cheapest paths change each differing position once. With switch moves it samples (20–50% accepted) and orders the switches into hybrids like 'Hum and Jill went up', but the middle stays salad. In the smoke test the path of ensemble means was smoother (energy 1.42) than single paths (2.1–2.5), as the note predicted.",
+     "viz": {"kind": "stat", "v": "20–50%", "l": "proposals kept once switch moves were added (0% before)"},
+     "preds": [["S1", "running", "samples, not freezes (5–60% kept at the end)"], ["S2", "running", "fluency no worse than the harmonic chain"],
+               ["S3", "running", "single paths stay rough"], ["S4", "running", "ensemble path smoother"], ["S5", "running", "paths differ at the midpoint"]],
+     "links": [["lab/bridge.html", "bridge paths"], ["transport.html", "the transport note"]], "src": "dream/bridge.py; runs/bridge-1"},
     {"id": "harmonic", "fam": "paths", "name": "Harmonic paths", "date": "2026-12-12", "verdict": "running",
      "method": "50 steps between short poems; each node the neighbours' average among fluent texts; coarse to fine",
      "take": "The straight line between two poems is word salad; a path through fluent text needs a fluency term.",
@@ -195,6 +216,7 @@ X = [
      "viz": {"kind": "stat", "v": "0%", "l": "proposals kept with distance alone (smoke test)"},
      "preds": [["H1", "running", "settles: < 10% kept in the last sweeps"], ["H2", "running", "multigrid beats flat on J, every seed"],
                ["H3", "running", "median perplexity ≥ 3× lower than the crossfade"], ["H4", "running", "seeds find different paths (a question)"]],
+     "caveat": "The fluency term had a bug: four overlapping masks left 18 of 40 positions unscored, so salad there was free. Fixed for later runs; this run is the before-fix baseline.",
      "links": [["lab/harmonic-paths.html", "chains"]], "src": "dream/harmonic.py; runs/harm-*"},
 ]
 
@@ -235,21 +257,65 @@ def harmonic_state():
     return out
 
 
+
+def mini_timeline() -> str:
+    """A small static timeline for the homepage card: lanes by question, one mark per experiment, coloured by result."""
+    from datetime import date
+    W, H, L, R, T, B = 640, 150, 104, 10, 10, 22
+    d0, d1 = date(2026, 11, 29), date(2026, 12, 13)
+    sx = lambda d: L + (W - L - R) * (date.fromisoformat(d) - d0).days / (d1 - d0).days
+    lane = (H - T - B) / len(FAMILIES)
+    col = {"held": "held", "mixed": "mixed", "notmet": "notmet", "running": "run", "reported": "mute", "proposed": "mute"}
+    g = []
+    for k in range(0, (d1 - d0).days + 1, 4):
+        dd = date.fromordinal(d0.toordinal() + k)
+        x = L + (W - L - R) * k / (d1 - d0).days
+        g.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T}" y2="{H - B}" class="gl"/><text x="{x:.1f}" y="{H - 6}" text-anchor="middle">{dd.strftime("%b")} {dd.day}</text>')
+    for i, (key, name, _) in enumerate(FAMILIES):
+        y = T + lane * i + lane / 2
+        g.append(f'<text x="0" y="{y + 4:.1f}" class="ln">{name}</text><line x1="{L}" x2="{W - R}" y1="{y:.1f}" y2="{y:.1f}" class="gl" stroke-dasharray="2 3"/>')
+        seen = {}
+        xs = sorted([x for x in X if x["fam"] == key], key=lambda x: x["date"])
+        for x in xs:
+            n_same = sum(1 for z in xs if z["date"] == x["date"])
+            seen[x["date"]] = seen.get(x["date"], 0) + 1
+            idx = seen[x["date"]] - 1
+            cols, gc, row = -(-n_same // 3), idx // 3, idx % 3
+            in_col = min(3, n_same - gc * 3)
+            cy = y + row * 8 - (in_col - 1) * 4
+            cx = sx(x["date"]) + (gc - (cols - 1) / 2) * 10
+            c = col[x["verdict"]]
+            if x.get("end"):
+                g.append(f'<line x1="{cx:.1f}" x2="{sx(x["end"]):.1f}" y1="{cy:.1f}" y2="{cy:.1f}" class="s-{c}" stroke-width="3" opacity=".5"/>')
+            hollow = x["verdict"] in ("reported", "proposed")
+            g.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" class="{"h" if hollow else "f"}-{c}"/>')
+    css = ("text{font:10.5px 'IBM Plex Sans',system-ui,sans-serif;fill:#5b6876}.ln{font-weight:600;fill:#17212b}.gl{stroke:#d9e0e6}"
+           ".f-held{fill:#15803d}.f-mixed{fill:#b45309}.f-notmet{fill:#c2410c}.f-run{fill:#2563eb}.h-mute{fill:#fff;stroke:#5b6876;stroke-width:1.5}"
+           ".s-held{stroke:#15803d}.s-mixed{stroke:#b45309}.s-notmet{stroke:#c2410c}.s-run{stroke:#2563eb}.s-mute{stroke:#5b6876}"
+           "@media (prefers-color-scheme:dark){text{fill:#93a1ae}.ln{fill:#e4eaef}.gl{stroke:#26323d}.f-held{fill:#4ade80}.f-mixed{fill:#f2b14a}"
+           ".f-notmet{fill:#fb8a5a}.f-run{fill:#6ea8fe}.h-mute{fill:#162029;stroke:#93a1ae}.s-held{stroke:#4ade80}.s-mixed{stroke:#f2b14a}"
+           ".s-notmet{stroke:#fb8a5a}.s-run{stroke:#6ea8fe}.s-mute{stroke:#93a1ae}}")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="Timeline of the Diffuse Dream '
+            f'experiments by question"><style>{css}</style>{"".join(g)}</svg>')
+
+
 def main() -> int:
     hs = harmonic_state()
     for x in X:
         if x["id"] == "harmonic" and hs:
             x["live"] = hs
     data = {"x": X, "fam": FAMILIES, "verdicts": VERDICTS, "findings": FINDINGS}
-    OUT.write_text(HTML.replace("__DATA__", json.dumps(data, ensure_ascii=False)))
+    OUT.write_text(HTML.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__SITENAV__", site_nav("notebook"))
+                   .replace("__SITENAVCSS__", SITE_NAV_CSS))
+    MINI.write_text(mini_timeline())
     print(OUT, OUT.stat().st_size, len(X), "experiments")
     return 0
 
 
 HTML = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Experiment explorer · Diffuse Dream</title>
-<meta name="description" content="Every Diffuse Dream experiment on one page: what we did, what happened, the predictions as scored, and the key findings.">
+<title>Lab notebook · Diffuse Dream</title>
+<meta name="description" content="The Diffuse Dream lab notebook: every experiment on a timeline, with what we did, what happened, the predictions as scored, and the key findings.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 :root{--bg:#fbfaf7;--panel:#fff;--fg:#17212b;--mute:#5b6876;--line:#d9e0e6;--soft:#eef2f5;--acc:#0f766e;
@@ -295,7 +361,7 @@ h1{font:700 clamp(1.8rem,3.6vw,2.4rem)/1.1 var(--display);letter-spacing:-.02em;
 @media (max-width:560px){.detail dl{grid-template-columns:1fr}}
 .preds{display:flex;flex-wrap:wrap;gap:6px}.pred{font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;background:var(--bg)}.pred b{font-family:var(--mono);font-size:12px;margin-right:4px}
 .src{font:11.5px var(--mono);color:var(--mute)}
-.tl svg{width:100%;height:auto;display:block}.tl text{font:11px var(--body);fill:var(--mute)}.tl .lane{font:600 11.5px var(--body);fill:var(--fg)}
+.tl svg{width:100%;height:auto;display:block}.tl text{font:12px var(--body);fill:var(--mute)}.tl .lane{font:600 13px var(--body);fill:var(--fg)}
 .tl .mk{cursor:pointer}.tl .mk:hover circle,.tl .mk:focus circle{stroke-width:3}
 .findings ol{margin:0;padding-left:1.25rem}.findings li{margin:0 0 .8rem}.findings li b{font:600 14.5px/1.35 var(--display);display:block;margin-bottom:2px}
 .findings p{margin:0;font-size:13.5px}.ev{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
@@ -306,17 +372,17 @@ h1{font:700 clamp(1.8rem,3.6vw,2.4rem)/1.1 var(--display);letter-spacing:-.02em;
 .stack{display:grid;gap:18px}
 .live{font:12px var(--mono);color:var(--run);margin-top:.4rem}
 .empty{color:var(--mute);font-size:13.5px;padding:.6rem}
-</style></head><body><div class="wrap">
-<nav class="topnav" aria-label="Site"><a href="./">← Diffuse Dream</a><div><a href="report.html">Report</a><a href="monitor.html">Monitor</a><a href="pdd.html">PDD proposal</a><a href="chatlogs.html">Chat logs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></div></nav>
-<div class="eyebrow">Diffuse Dream · experiment explorer</div>
-<h1>Every experiment, one page</h1>
-<p class="lede">Each row is one experiment: what it asked, how its predictions fared, and its headline number. Click a row for the takeaway, what we did, what happened, every scored prediction, and links to the runs. Predictions were written before each run; a ✓ or ✗ is scored against what was written, not against what we hoped.</p>
+__SITENAVCSS__</style></head><body><div class="wrap">
+__SITENAV__
+<div class="eyebrow">Diffuse Dream · lab notebook</div>
+<h1>Lab notebook: every experiment, one page</h1>
+<p class="lede">The timeline shows when each experiment ran and how it came out. Below it, each row is one experiment: what it asked, how its predictions fared, and its headline number. Click a mark or a row for the takeaway, what we did, what happened, every scored prediction, and links to the runs. Predictions were written before each run; a ✓ or ✗ is scored against what was written, not against what we hoped.</p>
 <div class="kpis" id="kpis"></div>
+<section class="panel tl" aria-labelledby="tlh" style="margin-bottom:18px"><h2 id="tlh">Timeline</h2><p class="sub">When each experiment ran, by question, and how its predictions fared. Click a mark to open that experiment below.</p><svg id="tl" viewBox="0 0 1200 270" role="img" aria-label="Timeline of experiments by question"></svg><div class="legend" id="legend"></div></section>
 <div class="grid">
  <section class="panel" aria-labelledby="mx"><h2 id="mx">The experiments</h2><p class="sub">Grouped by question, oldest first. Each row's chart has its own scale; the label says what it counts.</p>
   <div class="filters" id="filters"></div><div id="matrix"></div></section>
  <div class="stack">
-  <section class="panel tl" aria-labelledby="tlh"><h2 id="tlh">Timeline</h2><p class="sub">When each experiment ran, by question. Click a mark to open it.</p><svg id="tl" viewBox="0 0 460 240" role="img" aria-label="Timeline of experiments by question"></svg><div class="legend" id="legend"></div></section>
   <section class="panel findings" aria-labelledby="kf"><h2 id="kf">Key findings</h2><p class="sub">What the experiments add up to so far, with the rows that carry each one.</p><ol id="findings"></ol></section>
   <section class="panel retired" aria-labelledby="rp"><h2 id="rp">Negative results and retired paths</h2><p class="sub">What did not work, kept so nobody tries it again by accident.</p><ul id="retired"></ul></section>
  </div>
@@ -360,15 +426,15 @@ function renderFilters(){const f=document.getElementById("filters");const keepQ=
  const inp=f.querySelector("input");inp.oninput=()=>{q=inp.value.toLowerCase();renderMatrix()}}
 function renderKpis(){const c=k=>X.filter(x=>x.verdict===k).length;const npred=X.reduce((s,x)=>s+(x.preds||[]).length,0);
  document.getElementById("kpis").innerHTML=[[X.length,"experiments"],[npred,"predictions scored here"],[c("held")+c("mixed"),"with predictions that held, fully or partly"],[c("notmet"),"with predictions not met"],[c("running"),"running now"]].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("")}
-function renderTimeline(){const W=460,H=240,L=110,R=12,T=16,B=26,d0=Date.parse("2026-11-29"),d1=Date.parse("2026-12-13"),sx=d=>L+(W-L-R)*(Date.parse(d)-d0)/(d1-d0),lane=(H-T-B)/D.fam.length;
+function renderTimeline(){const W=1200,H=270,L=150,R=16,T=18,B=28,d0=Date.parse("2026-11-29"),d1=Date.parse("2026-12-13"),sx=d=>L+(W-L-R)*(Date.parse(d)-d0)/(d1-d0),lane=(H-T-B)/D.fam.length;
  const col={held:"var(--held)",mixed:"var(--mixed)",notmet:"var(--notmet)",running:"var(--run)",reported:"var(--mute)",proposed:"var(--mute)"};
  let g="";for(let t=d0;t<=d1;t+=86400000*2){const d=new Date(t).toISOString().slice(0,10),x=sx(d);g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${x}" y="${H-8}" text-anchor="middle">${fmtDate(d)}</text>`}
  D.fam.forEach(([k,n],i)=>{const y=T+lane*i+lane/2;g+=`<text class="lane" x="0" y="${y+4}">${esc(n)}</text><line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
   const xs=X.filter(x=>x.fam===k).sort((a,b)=>a.date.localeCompare(b.date)),seen={};
-  xs.forEach(x=>{const key=x.date;seen[key]=(seen[key]||0)+1;const dy=(seen[key]-1)*11-(xs.filter(z=>z.date===key).length-1)*5.5,cx=sx(x.date),cy=y+dy;
+  xs.forEach(x=>{const key=x.date;seen[key]=(seen[key]||0)+1;const n=xs.filter(z=>z.date===key).length,idx=seen[key]-1,cols=Math.ceil(n/3),gc=Math.floor(idx/3),row=idx%3,inCol=Math.min(3,n-gc*3),cx=sx(x.date)+(gc-(cols-1)/2)*17,cy=y+row*14-(inCol-1)*7;
    if(x.end)g+=`<line x1="${cx}" x2="${sx(x.end)}" y1="${cy}" y2="${cy}" stroke="${col[x.verdict]}" stroke-width="3" opacity=".5"/>`;
    const hollow=x.verdict==="reported"||x.verdict==="proposed";
-   g+=`<g class="mk" tabindex="0" role="button" data-id="${x.id}" aria-label="${esc(x.name)}, ${fmtDate(x.date)}, ${esc(D.verdicts[x.verdict][1])}"><circle cx="${cx}" cy="${cy}" r="6" fill="${hollow?"var(--panel)":col[x.verdict]}" stroke="${col[x.verdict]}" stroke-width="2" ${x.verdict==="proposed"?'stroke-dasharray="2 2"':""}/><title>${esc(x.name)} · ${fmtDate(x.date)} · ${esc(D.verdicts[x.verdict][1])}</title></g>`})});
+   g+=`<g class="mk" tabindex="0" role="button" data-id="${x.id}" aria-label="${esc(x.name)}, ${fmtDate(x.date)}, ${esc(D.verdicts[x.verdict][1])}"><circle cx="${cx}" cy="${cy}" r="7" fill="${hollow?"var(--panel)":col[x.verdict]}" stroke="${col[x.verdict]}" stroke-width="2" ${x.verdict==="proposed"?'stroke-dasharray="2 2"':""}/><title>${esc(x.name)} · ${fmtDate(x.date)} · ${esc(D.verdicts[x.verdict][1])}</title></g>`})});
  const s=document.getElementById("tl");s.innerHTML=g;s.querySelectorAll(".mk").forEach(m=>{m.onclick=()=>go(m.dataset.id);m.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(m.dataset.id)}}});
  document.getElementById("legend").innerHTML=VK.map(k=>badge(k)).join("")}
 function renderFindings(){document.getElementById("findings").innerHTML=D.findings.map(([t,p,ids])=>`<li><b>${esc(t)}</b><p>${esc(p)}</p><div class="ev">${ids.map(id=>`<button data-go="${id}">${esc(X.find(x=>x.id===id).name)}</button>`).join("")}</div></li>`).join("");

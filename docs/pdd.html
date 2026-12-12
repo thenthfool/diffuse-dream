@@ -100,10 +100,20 @@ table.t tr:last-child td{border-bottom:0}
 @media (max-width:740px){.cols2{grid-template-columns:1fr}}
 .cols2 ul{margin:6px 0 0;padding-left:1.15rem}
 .cols2 li{margin-bottom:6px}
+
+.sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font:500 13px/1.4 "IBM Plex Sans",system-ui,sans-serif;
+padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
+.sitenav a{color:var(--muted,var(--mute,#5b6876));text-decoration:none}
+.sitenav a:hover{color:var(--fg,var(--ink,#17212b));text-decoration:underline;text-underline-offset:2px}
+.sitenav a.home{color:var(--fg,var(--ink,#17212b));font-weight:600}
+.sitenav a.here{color:var(--fg,var(--ink,#17212b));font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sitenav a.nb{color:var(--accent,var(--acc,#0f766e));border:1.5px solid currentColor;border-radius:999px;padding:1px 10px;font-weight:600}
+.sitenav a.nb:hover{text-decoration:none;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sitenav a.nb.here{background:var(--accent,var(--acc,#0f766e));color:var(--panel,var(--card,#fff));text-decoration:none}
 </style>
 </head><body>
 <div class="wrap">
-  <nav class="subnav" aria-label="Experiment navigation"><a href="./">← Diffuse Dream overview</a><a href="long-sit.html">1 · Long Sit</a><a href="monitor.html">2 · Judge in the Loop</a><a href="pdd.html" class="here">3 · Inpainting → LoRA (PDD)</a><a href="carts/">4 · Dreamed Atari</a><a href="report.html">Report</a><a href="runs.html">All runs</a></nav>
+  <nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html">Report</a><a href="long-sit.html">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html" class="here" aria-current="page">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 
   <header>
     <div class="eyebrow">Diffuse Dream · Proposal · 11 December 2026</div>

@@ -8,6 +8,7 @@ from the experiments' own pages and journals, which link back to code and logs.
 """
 from __future__ import annotations
 
+from site_nav import SITE_NAV_CSS, site_nav
 import glob
 import html
 import json
@@ -318,17 +319,8 @@ figure svg{{width:100%;height:auto;font-family:var(--body)}}
 {MAP_CSS}
 @media print{{body{{background:#fff;font-size:10.5pt}}main{{max-width:none;padding:0}}a{{color:inherit}}.topnav{{display:none}}h2{{break-after:avoid}}figure,li,.bi-map,svg,.kpis,.mech-steps,.fig-card,.limits-box{{break-inside:avoid;page-break-inside:avoid}}.abstract,.fig-card,.kpi,.mstep,.limits-box{{border-color:#ccc}}}}
 @page{{margin:18mm 16mm}}
-</style></head><body><main>
-<nav class="topnav" aria-label="Report navigation">
-  <a href="./">← Diffuse Dream</a>
-  <div class="topnav-links">
-    <a href="diffuse-dream-report.pdf">PDF</a>
-    <a href="monitor.html">Monitor</a>
-    <a href="carts/">Dreamed Atari</a>
-    <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>
-    <a href="https://github.com/thenthfool/diffuse-dream">Code</a>
-  </div>
-</nav>
+{SITE_NAV_CSS}</style></head><body><main>
+{site_nav('report')}
 {body}
 </main></body></html>'''
     out = ROOT / "docs/report.html"

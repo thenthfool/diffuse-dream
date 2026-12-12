@@ -45,17 +45,18 @@ figure svg{width:100%;height:auto;font-family:var(--body)}
 .bi-map{max-width:880px;margin:18px 0 8px}.bi-map svg{width:100%;height:auto;overflow:visible}.bi-col{fill:var(--panel);stroke:var(--line)}.bi-col.ctx{stroke:var(--acc);stroke-width:1.5;fill:color-mix(in srgb,var(--acc) 5%,var(--panel))}.bi-t{font:700 17px var(--display);fill:var(--fg)}.bi-tag{font:500 11px var(--mono);fill:var(--mute);letter-spacing:.03em}.bi-q{font:italic 13px var(--serif);fill:var(--fg)}.bi-sub{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;fill:var(--mute)}.bi-chip{fill:var(--panel);stroke:var(--acc)}.bi-chip.plan{stroke:var(--mute);stroke-dasharray:3 3}.bi-ct{font:500 12px var(--body);fill:var(--fg)}.bi-ar{fill:none;stroke:var(--mute);stroke-width:1.5}.bi-ahp{fill:var(--mute)}.bi-al{font:500 11px var(--body);fill:var(--mute)}
 @media print{body{background:#fff;font-size:10.5pt}main{max-width:none;padding:0}a{color:inherit}.topnav{display:none}h2{break-after:avoid}figure,li,.bi-map,svg,.kpis,.mech-steps,.fig-card,.limits-box{break-inside:avoid;page-break-inside:avoid}.abstract,.fig-card,.kpi,.mstep,.limits-box{border-color:#ccc}}
 @page{margin:18mm 16mm}
+
+.sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font:500 13px/1.4 "IBM Plex Sans",system-ui,sans-serif;
+padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
+.sitenav a{color:var(--muted,var(--mute,#5b6876));text-decoration:none}
+.sitenav a:hover{color:var(--fg,var(--ink,#17212b));text-decoration:underline;text-underline-offset:2px}
+.sitenav a.home{color:var(--fg,var(--ink,#17212b));font-weight:600}
+.sitenav a.here{color:var(--fg,var(--ink,#17212b));font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sitenav a.nb{color:var(--accent,var(--acc,#0f766e));border:1.5px solid currentColor;border-radius:999px;padding:1px 10px;font-weight:600}
+.sitenav a.nb:hover{text-decoration:none;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sitenav a.nb.here{background:var(--accent,var(--acc,#0f766e));color:var(--panel,var(--card,#fff));text-decoration:none}
 </style></head><body><main>
-<nav class="topnav" aria-label="Report navigation">
-  <a href="./">← Diffuse Dream</a>
-  <div class="topnav-links">
-    <a href="diffuse-dream-report.pdf">PDF</a>
-    <a href="monitor.html">Monitor</a>
-    <a href="carts/">Dreamed Atari</a>
-    <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>
-    <a href="https://github.com/thenthfool/diffuse-dream">Code</a>
-  </div>
-</nav>
+<nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html" class="here" aria-current="page">Report</a><a href="long-sit.html">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 
 <header>
   <div class="eyebrow">Diffuse Dream · Technical Report · 10 December 2026</div>

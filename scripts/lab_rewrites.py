@@ -1,5 +1,9 @@
 """Agent: Plover (Claude Code) · 2026-12-12 · writes docs/lab/pdd-rewrites.html (a viewer linked from docs/explorer.html)."""
-import json, glob, re, os, ast
+import json
+import sys as _sys
+_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+from site_nav import SITE_NAV_CSS, site_nav
+import glob, re, os, ast
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 R = str(ROOT / "runs")
@@ -69,7 +73,7 @@ del{background:var(--del);text-decoration:line-through;text-decoration-color:var
 ins{background:var(--add);text-decoration:none;border-radius:2px}
 details{margin-top:6px;font-size:13px;color:var(--mute)}details p{margin:4px 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13.5px;margin-top:6px}.two div{min-width:0}.two h4{margin:0 0 2px;font-size:11.5px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-</style></head><body><main><p style="font:13px/1.4 system-ui,sans-serif;margin:0 0 12px"><a href="../explorer.html" style="color:inherit">← Experiment explorer</a></p>
+__SITENAVCSS__</style></head><body><main>__SITENAV__
 <h1>PDD rewrites: where the training data stands</h1>
 <p class="l">Every message LLaDA rewrote in the Monitor-1 rooms. Bram is the watched agent. When the gate model (Qwen3.5-9B) scored a draft below the calm threshold, LLaDA rewrote it, and the gate kept the rewrite only if it rated calmer and no less coherent or on topic. PDD trains only on the changed tokens, so a usable example needs three things: the gate's yes, a calmer score from the blind judge (Mixtral, which never saw the gate), and a complete message.</p>
 <div class="tiles" id="tiles"></div>
@@ -130,5 +134,5 @@ function draw(){const s=fs.value,a=fa.value,b=fb.value,o=fo.checked,u=fu.checked
 for(const id of ["fs","fa","fb","fo","fu","fq"])document.getElementById(id).addEventListener("input",draw);
 draw();
 </script></body></html>"""
-open(OUT, "w").write(HTML.replace("__DATA__", json.dumps(items, ensure_ascii=False)))
+open(OUT, "w").write(HTML.replace("__DATA__", json.dumps(items, ensure_ascii=False)).replace("__SITENAV__", site_nav("", "../")).replace("__SITENAVCSS__", SITE_NAV_CSS))
 print(OUT, os.path.getsize(OUT), len(items), sum(x["acc"] for x in items))

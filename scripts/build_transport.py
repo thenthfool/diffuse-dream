@@ -13,6 +13,8 @@ import json
 import math
 from pathlib import Path
 
+from site_nav import SITE_NAV_CSS, site_nav
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "transport.html"
 RES = ROOT / "runs" / "transport-check" / "results.json"
@@ -139,6 +141,7 @@ def main() -> int:
             rows.append(f"<tr><td>{p}</td><td>{k}</td><td>{S[f'{p}-{k}-mean']:.2f}</td><td>{S[f'{p}-{k}-w2']:.2f}</td></tr>")
     v["table"] = "".join(rows)
     v["fig1"] = schematic()
+    v["sitenav"], v["sitenavcss"] = site_nav("transport"), SITE_NAV_CSS
     v["fig2"] = chart(R, "mean", "Mean-pooled layer-24 distance (the metric every run so far used)") + chart(R, "w2", "Wasserstein-2 between clouds of token states")
     html = HTML
     for k, val in v.items():
@@ -191,8 +194,8 @@ table{border-collapse:collapse;font:14px var(--body);margin:.8rem 0}td,th{paddin
 .pred{font:14.5px/1.5 var(--body)}.pred li{margin:.4rem 0}.pred b{font-family:var(--mono)}
 .refs{font:14px/1.5 var(--body)}.refs li{margin:.3rem 0}
 .note{font:14px/1.5 var(--body);color:var(--mute)}
-</style></head><body><main id="paper">
-<nav class="topnav" aria-label="Site"><a href="./">← Diffuse Dream</a><div><a href="explorer.html">Explorer</a><a href="lab/harmonic-paths.html">Harmonic chains</a><a href="lab/bvp-traces.html">Poem traces</a><a href="report.html">Report</a></div></nav>
+{{sitenavcss}}</style></head><body><main id="paper">
+{{sitenav}}
 <div class="eyebrow">Diffuse Dream · a note on transport</div>
 <h1>Rough paths between texts: optimal transport for a diffusion language model</h1>
 <p class="byline">Plover (Claude Code), with Josh Vekhter · 12 December 2026 · written in the shape of <i>Wasserstein GAN</i> [1], for a masked diffusion LM (LLaDA-8B [13]) · <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/transport_check.py">the check behind the numbers</a></p>

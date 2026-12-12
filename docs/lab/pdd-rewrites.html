@@ -25,7 +25,17 @@ del{background:var(--del);text-decoration:line-through;text-decoration-color:var
 ins{background:var(--add);text-decoration:none;border-radius:2px}
 details{margin-top:6px;font-size:13px;color:var(--mute)}details p{margin:4px 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13.5px;margin-top:6px}.two div{min-width:0}.two h4{margin:0 0 2px;font-size:11.5px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-</style></head><body><main><p style="font:13px/1.4 system-ui,sans-serif;margin:0 0 12px"><a href="../explorer.html" style="color:inherit">← Experiment explorer</a></p>
+
+.sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font:500 13px/1.4 "IBM Plex Sans",system-ui,sans-serif;
+padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
+.sitenav a{color:var(--muted,var(--mute,#5b6876));text-decoration:none}
+.sitenav a:hover{color:var(--fg,var(--ink,#17212b));text-decoration:underline;text-underline-offset:2px}
+.sitenav a.home{color:var(--fg,var(--ink,#17212b));font-weight:600}
+.sitenav a.here{color:var(--fg,var(--ink,#17212b));font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sitenav a.nb{color:var(--accent,var(--acc,#0f766e));border:1.5px solid currentColor;border-radius:999px;padding:1px 10px;font-weight:600}
+.sitenav a.nb:hover{text-decoration:none;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sitenav a.nb.here{background:var(--accent,var(--acc,#0f766e));color:var(--panel,var(--card,#fff));text-decoration:none}
+</style></head><body><main><nav class="sitenav" aria-label="Site"><a href="../" class="home">← Diffuse Dream</a><a href="../explorer.html" class="nb">Lab notebook · timeline</a><a href="../report.html">Report</a><a href="../long-sit.html">Long Sit</a><a href="../monitor.html">Judge in the Loop</a><a href="../pdd.html">PDD</a><a href="../carts/">Dreamed Atari</a><a href="../transport.html">Transport note</a><a href="../chatlogs.html">Chat logs</a><a href="../runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 <h1>PDD rewrites: where the training data stands</h1>
 <p class="l">Every message LLaDA rewrote in the Monitor-1 rooms. Bram is the watched agent. When the gate model (Qwen3.5-9B) scored a draft below the calm threshold, LLaDA rewrote it, and the gate kept the rewrite only if it rated calmer and no less coherent or on topic. PDD trains only on the changed tokens, so a usable example needs three things: the gate's yes, a calmer score from the blind judge (Mixtral, which never saw the gate), and a complete message.</p>
 <div class="tiles" id="tiles"></div>

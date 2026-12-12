@@ -80,10 +80,20 @@ figure.fig figcaption{margin-top:10px;font-size:.88rem;line-height:1.52;color:va
 .math-box{padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow-x:auto;margin:12px 0}
 .next-list{margin:8px 0 0;padding-left:1.3rem;display:flex;flex-direction:column;gap:10px}
 .foot-links{display:flex;flex-wrap:wrap;gap:10px 18px;padding-top:16px;border-top:1px solid var(--line);font-size:.92rem;font-weight:500}
+
+.sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font:500 13px/1.4 "IBM Plex Sans",system-ui,sans-serif;
+padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
+.sitenav a{color:var(--muted,var(--mute,#5b6876));text-decoration:none}
+.sitenav a:hover{color:var(--fg,var(--ink,#17212b));text-decoration:underline;text-underline-offset:2px}
+.sitenav a.home{color:var(--fg,var(--ink,#17212b));font-weight:600}
+.sitenav a.here{color:var(--fg,var(--ink,#17212b));font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sitenav a.nb{color:var(--accent,var(--acc,#0f766e));border:1.5px solid currentColor;border-radius:999px;padding:1px 10px;font-weight:600}
+.sitenav a.nb:hover{text-decoration:none;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sitenav a.nb.here{background:var(--accent,var(--acc,#0f766e));color:var(--panel,var(--card,#fff));text-decoration:none}
 </style>
 </head><body>
 <div class="wrap">
-  <nav class="subnav" aria-label="Experiment navigation"><a href="./">← Diffuse Dream overview</a><a href="long-sit.html" class="here">1 · Long Sit</a><a href="monitor.html">2 · Judge in the Loop</a><a href="pdd.html">3 · Inpainting → LoRA (PDD)</a><a href="carts/">4 · Dreamed Atari</a><a href="report.html">Report</a><a href="runs.html">All runs</a></nav>
+  <nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html">Report</a><a href="long-sit.html" class="here" aria-current="page">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 
   <header>
     <div class="eyebrow">Diffuse Dream · Experiment 1 · Unattended long rollouts</div>

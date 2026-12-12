@@ -12,6 +12,7 @@ Usage:
 """
 from __future__ import annotations
 
+from site_nav import SITE_NAV_CSS, site_nav
 import re
 from pathlib import Path
 
@@ -99,20 +100,8 @@ figure.fig figcaption{margin-top:10px;font-size:.88rem;line-height:1.52;color:va
 
 
 def nav(active: str) -> str:
-    items = [
-        ("./", "← Diffuse Dream overview", ""),
-        ("long-sit.html", "1 · Long Sit", "long-sit"),
-        ("monitor.html", "2 · Judge in the Loop", "monitor"),
-        ("pdd.html", "3 · Inpainting → LoRA (PDD)", "pdd"),
-        ("carts/", "4 · Dreamed Atari", "carts"),
-        ("report.html", "Report", "report"),
-        ("runs.html", "All runs", "runs"),
-    ]
-    links = []
-    for href, label, key in items:
-        cls = ' class="here"' if key == active else ""
-        links.append(f'<a href="{href}"{cls}>{label}</a>')
-    return '<nav class="subnav" aria-label="Experiment navigation">' + "".join(links) + "</nav>"
+    """The shared site nav (scripts/site_nav.py)."""
+    return site_nav(active)
 
 
 
@@ -226,7 +215,7 @@ def main():
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Long Sit &amp; The Labyrinth · Diffuse Dream</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
-<style>{SHARED_CSS}</style>
+<style>{SHARED_CSS}{SITE_NAV_CSS}</style>
 </head><body>
 <div class="wrap">
   {nav("long-sit")}
@@ -330,7 +319,7 @@ table.t tr:last-child td{border-bottom:0}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{{delimiters:[{{left:'\\[',right:'\\]',display:true}},{{left:'\\(',right:'\\)',display:false}}]}})"></script>
-<style>{SHARED_CSS}{PDD_CSS}</style>
+<style>{SHARED_CSS}{PDD_CSS}{SITE_NAV_CSS}</style>
 </head><body>
 <div class="wrap">
   {nav("pdd")}

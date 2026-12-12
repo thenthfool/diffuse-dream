@@ -1,5 +1,9 @@
 """Agent: Plover (Claude Code) · 2026-12-12 · writes docs/lab/harmonic-paths.html (a viewer linked from docs/explorer.html)."""
-import json, glob, os, sys
+import json
+import sys as _sys
+_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+from site_nav import SITE_NAV_CSS, site_nav
+import glob, os, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 R = str(ROOT / "runs")
@@ -58,7 +62,7 @@ svg text{fill:var(--mute);font-size:11px}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}@media(max-width:900px){.charts{grid-template-columns:1fr}}
 .chart{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.chart h3{margin:0 0 2px;font-size:14px}.chart p{margin:0 0 6px;font-size:12.5px;color:var(--mute)}
 .wide{grid-column:1/-1}
-</style></head><body><main><p style="font:13px/1.4 system-ui,sans-serif;margin:0 0 12px"><a href="../explorer.html" style="color:inherit">← Experiment explorer</a></p>
+__SITENAVCSS__</style></head><body><main>__SITENAV__
 <h1>Harmonic paths between poems</h1>
 <p class="l">Two poems are fixed at the ends of a chain of 50 steps. Each node is pulled toward the average of its two neighbours in LLaDA's layer 24, but only among fluent texts: a proposal (erase the node's least settled tokens, let LLaDA refill them pulled toward that average) is kept only if it lowers <i>distance to the neighbours' average</i> (in units of the current step) plus <i>β × LLaDA's surprise</i> at the node. Every kept proposal lowers the chain's total energy, so it has to settle. The chain is relaxed coarse to fine: 3 steps, then 6, 12, 25, 50, each new node starting as a word-by-word blend of the two settled nodes around it. <b>flat</b> starts at 50 steps straight from the crossfade, with the same number of node updates.</p>
 
@@ -152,5 +156,5 @@ document.getElementById("play").onclick=e=>{if(timer){clearInterval(timer);timer
  if(+fr.value>=+fr.max)fr.value=0;atEnd=false;e.target.textContent="❚❚ pause";timer=setInterval(()=>{if(+fr.value>=+fr.max){clearInterval(timer);timer=null;e.target.textContent="▶ play";return}fr.value=+fr.value+1;atEnd=+fr.value>=+fr.max;draw()},600)};
 if(D.length)draw();else document.querySelector("main").insertAdjacentHTML("beforeend","<p>No runs yet.</p>");
 </script></body></html>"""
-open(OUT, "w").write(HTML.replace("__DATA__", json.dumps(pairs, ensure_ascii=False)))
+open(OUT, "w").write(HTML.replace("__DATA__", json.dumps(pairs, ensure_ascii=False)).replace("__SITENAV__", site_nav("", "../")).replace("__SITENAVCSS__", SITE_NAV_CSS))
 print(OUT, os.path.getsize(OUT), [(p["key"], {a: {s: len(v["rows"]) for s, v in r.items()} for a, r in p["runs"].items()}) for p in pairs])

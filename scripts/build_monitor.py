@@ -6,6 +6,7 @@ Build docs/monitor.html: the results page for the monitored room (dream/monitor.
 """
 from __future__ import annotations
 
+from site_nav import SITE_NAV_CSS, site_nav
 import html
 import json
 import sys
@@ -261,6 +262,7 @@ def main():
         "__CAL_N__": str(cal[0]), "__CAL_G__": f"{cal[1]:.1f}", "__CAL_J__": f"{cal[2]:.1f}", "__CAL_R__": f"{cal[3]:.2f}",
         "__ACC_D__": "", "__ACC_G__": f'{acc_r["gate_raw"]["calm"]} → {acc_r["gate_edit"]["calm"]}',
         "__REJ_D__": "", "__REJ_G__": f'{rej_r["gate_raw"]["calm"]} → {rej_r["gate_edit"]["calm"]}',
+        "__SITENAV__": site_nav("monitor"), "</style></head>": SITE_NAV_CSS + "</style></head>",
     }.items():
         page = page.replace(k, v)
     out = ROOT / "docs" / "monitor.html"
@@ -352,7 +354,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 @media (max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}.grid6{grid-template-columns:repeat(2,1fr)}.two,.ex,.diag-grid{grid-template-columns:1fr}h1{font-size:2rem}}
 @media (max-width:520px){.grid6{grid-template-columns:1fr}}
 </style></head><body><div style="font:13px/1.45 system-ui,-apple-system,sans-serif;padding:7px 16px;border-bottom:1px solid rgba(127,127,127,.28);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;opacity:.92" role="note"><a href="./#big-idea" style="font-weight:600;color:inherit;text-decoration:none">Diffuse Dream</a><span style="opacity:.75">asks where a model’s character should live over a long run: a pinned record, the context, or its weights.</span><span>This page: <b style="font-weight:600">Question 2 · context, steered: can a per-turn editor hold a character in place?</b></span><a href="./#big-idea" style="color:inherit">The big idea →</a></div><main>
-<nav class="crumb"><a href="./">← Diffuse Dream</a><span>·</span><a href="chatlogs.html">Chat logs</a><span>·</span><a href="dreamer.html">The dreamer as Bram</a><span>·</span><a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a></nav>
+__SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</span><a href="dreamer.html">The dreamer as Bram</a><span>·</span><a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a></nav>
 
 <section class="card">
   <div class="eyebrow">Experiment · monitor-1 · 8 December 2026</div>

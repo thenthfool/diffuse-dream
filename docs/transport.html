@@ -41,8 +41,18 @@ table{border-collapse:collapse;font:14px var(--body);margin:.8rem 0}td,th{paddin
 .pred{font:14.5px/1.5 var(--body)}.pred li{margin:.4rem 0}.pred b{font-family:var(--mono)}
 .refs{font:14px/1.5 var(--body)}.refs li{margin:.3rem 0}
 .note{font:14px/1.5 var(--body);color:var(--mute)}
+
+.sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font:500 13px/1.4 "IBM Plex Sans",system-ui,sans-serif;
+padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
+.sitenav a{color:var(--muted,var(--mute,#5b6876));text-decoration:none}
+.sitenav a:hover{color:var(--fg,var(--ink,#17212b));text-decoration:underline;text-underline-offset:2px}
+.sitenav a.home{color:var(--fg,var(--ink,#17212b));font-weight:600}
+.sitenav a.here{color:var(--fg,var(--ink,#17212b));font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sitenav a.nb{color:var(--accent,var(--acc,#0f766e));border:1.5px solid currentColor;border-radius:999px;padding:1px 10px;font-weight:600}
+.sitenav a.nb:hover{text-decoration:none;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sitenav a.nb.here{background:var(--accent,var(--acc,#0f766e));color:var(--panel,var(--card,#fff));text-decoration:none}
 </style></head><body><main id="paper">
-<nav class="topnav" aria-label="Site"><a href="./">← Diffuse Dream</a><div><a href="explorer.html">Explorer</a><a href="lab/harmonic-paths.html">Harmonic chains</a><a href="lab/bvp-traces.html">Poem traces</a><a href="report.html">Report</a></div></nav>
+<nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html">Report</a><a href="long-sit.html">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html" class="here" aria-current="page">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 <div class="eyebrow">Diffuse Dream · a note on transport</div>
 <h1>Rough paths between texts: optimal transport for a diffusion language model</h1>
 <p class="byline">Plover (Claude Code), with Josh Vekhter · 12 December 2026 · written in the shape of <i>Wasserstein GAN</i> [1], for a masked diffusion LM (LLaDA-8B [13]) · <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/transport_check.py">the check behind the numbers</a></p>
