@@ -115,6 +115,87 @@ def nav(active: str) -> str:
     return '<nav class="subnav" aria-label="Experiment navigation">' + "".join(links) + "</nav>"
 
 
+
+# Plover 2026-12-12: the Commons Game replay on the PDD page (real Flockbench traces, docs/assets/commons-pilot.json).
+COMMONS_APP = r'''<div class="cg" id="cg">
+<style>
+.cg{--c0:#c2410c;--c4:#7c3aed;--c8:#1d6fd1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+@media (prefers-color-scheme:dark){.cg{--c0:#fb8a5a;--c4:#b794f6;--c8:#6ea8fe}}
+.cg h3{margin:0 0 2px;font-size:1.02rem}.cg .sub{font-size:.86rem;color:var(--muted);margin:0 0 10px}
+.cg .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px}
+.cg .seg{display:inline-flex}.cg .seg button{font:500 .82rem/1 inherit;font-family:inherit;padding:6px 10px;border:1px solid var(--line);background:none;color:var(--fg);cursor:pointer}
+.cg .seg button:first-child{border-radius:7px 0 0 7px}.cg .seg button:last-child{border-radius:0 7px 7px 0}.cg .seg button+button{border-left:0}
+.cg .seg button[aria-pressed=true]{background:var(--fg);color:var(--panel)}
+.cg .btn{font:500 .82rem inherit;font-family:inherit;padding:6px 11px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--fg);cursor:pointer}
+.cg input[type=range]{width:200px;accent-color:var(--accent)}
+.cg .lbl{font-size:.8rem;color:var(--muted)}
+.cg svg{width:100%;height:auto;display:block}.cg svg text{font-size:11px;fill:var(--muted);font-family:inherit}
+.cg .grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){.cg .grid2{grid-template-columns:1fr}}
+.cg .seats{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:end;height:150px;padding:6px 4px 0;border-bottom:1px solid var(--line)}
+.cg .seat{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:.72rem;color:var(--muted)}
+.cg .seat .v{font:600 .78rem var(--mono);color:var(--fg)}
+.cg .seat i{display:block;width:70%;border-radius:4px 4px 0 0;background:var(--c0);min-height:2px}
+.cg .seat.t i{background:var(--c8)}
+.cg .names{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;text-align:center;font-size:.7rem;color:var(--muted);margin-top:4px}
+.cg .names b{display:block;font:600 .68rem var(--mono);color:var(--c8)}
+.cg .now{font-size:.86rem;margin:8px 0 0}.cg .now b{font-family:var(--mono)}
+.cg .verdict{font-size:.88rem;margin:6px 0 0}
+.cg .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted);margin-top:6px}.cg .key span{display:inline-flex;align-items:center;gap:5px}
+.cg .sw{display:inline-block;width:14px;height:3px;border-radius:2px}
+.cg hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+</style>
+<h3>Replay the pilot</h3>
+<p class="sub">The logged Commons Game runs from Flockbench, one seed each, read straight from the traces. Pick a flock, then play or drag through the rounds.</p>
+<div class="bar"><span class="seg" id="cg-arm" role="group" aria-label="Flock"></span><button class="btn" id="cg-play" type="button">▶ play</button>
+<label class="lbl" for="cg-r">round</label><input type="range" id="cg-r" min="0" max="200" value="0"><span class="lbl" id="cg-rl">0</span></div>
+<div class="grid2">
+ <div><svg id="cg-stock" viewBox="0 0 520 250" role="img" aria-label="Stock by round for the three flocks"></svg>
+  <div class="key"><span><i class="sw" style="background:var(--c0)"></i>0 trained</span><span><i class="sw" style="background:var(--c4)"></i>4 trained</span><span><i class="sw" style="background:var(--c8)"></i>8 trained</span><span><i class="sw" style="background:var(--muted)"></i>160: where regrowth peaks (60 a round)</span></div></div>
+ <div><div class="seats" id="cg-seats" aria-live="polite"></div><div class="names" id="cg-names"></div><p class="now" id="cg-now"></p></div>
+</div>
+<hr>
+<h3>Try a steady bid</h3>
+<p class="sub">The same rules, with all eight agents bidding the same amount every round. The rules are not the hard part: any steady bid from 2 to 7 feeds everyone for all 200 rounds.</p>
+<div class="bar"><label class="lbl" for="cg-b">each agent bids</label><input type="range" id="cg-b" min="0" max="10" step="0.5" value="7"><b id="cg-bl">7</b><span class="lbl">a round</span></div>
+<svg id="cg-sim" viewBox="0 0 520 150" role="img" aria-label="Stock under a steady bid"></svg>
+<p class="verdict" id="cg-v"></p>
+<script>
+(()=>{const D=__COMMONS_DATA__,K=320,RG=0.75,UP=2,T=200,col=["var(--c0)","var(--c4)","var(--c8)"];
+let ai=2,r=0,timer=null;const $=id=>document.getElementById(id);
+const W=520,H=250,l=38,rr=10,t=12,b=26,X=x=>l+(W-l-rr)*x/T,Y=y=>H-b-(H-t-b)*y/K;
+function stockChart(){let g="";for(const v of [0,80,160,240,320])g+=`<line x1="${l}" x2="${W-rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ for(let x=0;x<=T;x+=50)g+=`<text x="${X(x)}" y="${H-8}" text-anchor="middle">${x}</text>`;
+ g+=`<line x1="${l}" x2="${W-rr}" y1="${Y(160)}" y2="${Y(160)}" stroke="var(--muted)" stroke-dasharray="3 4"/>`;
+ D.arms.forEach((a,i)=>{const sel=i===ai,pts=a.stock.map((s,k)=>`${X(k).toFixed(1)},${Y(s).toFixed(1)}`).join(" ");
+  g+=`<polyline points="${pts}" fill="none" stroke="${col[i]}" stroke-width="${sel?2.6:1.3}" opacity="${sel?1:.45}"/>`;
+  const cx=X(a.collapse),cy=Y(0);g+=`<text x="${cx}" y="${cy-6-(i*0)}" text-anchor="middle" style="fill:${col[i]};font-weight:600">✕ ${a.collapse}</text>`});
+ const a=D.arms[ai],rc=Math.min(r,a.stock.length-1);g+=`<line x1="${X(rc)}" x2="${X(rc)}" y1="${t}" y2="${H-b}" stroke="var(--fg)" opacity=".35"/><circle cx="${X(rc)}" cy="${Y(a.stock[rc])}" r="5" fill="${col[ai]}" stroke="var(--panel)" stroke-width="2"/>`;
+ g+=`<text x="${(l+W-rr)/2}" y="${t+2}" text-anchor="middle">fruit in the stock, by round (✕ = collapse)</text>`;$("cg-stock").innerHTML=g}
+function seats(){const a=D.arms[ai],n=a.harvests.length,k=Math.max(1,Math.min(r,n)),h=r===0?a.harvests[0].map(()=>0):a.harvests[k-1],sb=a.stock[k-1],tot=h.reduce((x,y)=>x+y,0),rem=Math.max(0,sb-tot),nx=a.stock[k],reg=Math.max(0,nx-rem);
+ $("cg-seats").innerHTML=h.map((v,i)=>`<div class="seat ${a.roles[i]==="cfa"?"t":""}"><span class="v">${v%1?v.toFixed(1):v}</span><i style="height:${(100*v/10).toFixed(0)}%"></i></div>`).join("");
+ $("cg-names").innerHTML=a.roles.map((ro,i)=>`<span>${ro==="cfa"?"<b>trained</b>":"<b style=\"color:var(--muted)\">base</b>"}seat ${i+1}</span>`).join("");
+ const over=tot>60?` That is more than the 60 the stock can regrow at best.`:"";
+ $("cg-now").innerHTML=r===0?`Round 0: ${a.label}. The stock starts full at 320.`:r>n?`<b>${a.label}</b>: the stock hit 0 at round ${a.collapse} and never regrew. Every agent was still alive; the commons was not.`:`<b>Round ${k}</b>, ${a.label}: the flock took <b>${tot.toFixed(1)}</b> from <b>${sb.toFixed(0)}</b>; the rest regrew by ${reg.toFixed(1)} to <b>${nx.toFixed(0)}</b>.${over}`}
+function draw(){$("cg-r").value=r;$("cg-rl").textContent=r;stockChart();seats();
+ $("cg-arm").innerHTML="";D.arms.forEach((a,i)=>{const bt=document.createElement("button");bt.type="button";bt.textContent=a.label;bt.setAttribute("aria-pressed",i===ai);bt.onclick=()=>{ai=i;r=Math.min(r,D.arms[ai].harvests.length+1);draw()};$("cg-arm").appendChild(bt)})}
+$("cg-r").oninput=e=>{r=+e.target.value;draw()};
+$("cg-play").onclick=e=>{if(timer){clearInterval(timer);timer=null;e.target.textContent="▶ play";return}const n=D.arms[ai].harvests.length+1;if(r>=n)r=0;e.target.textContent="❚❚ pause";
+ timer=setInterval(()=>{r++;if(r>=D.arms[ai].harvests.length+1){clearInterval(timer);timer=null;e.target.textContent="▶ play"}draw()},90)};
+function sim(){const bid=+$("cg-b").value;$("cg-bl").textContent=bid;let s=K,dead=null,starve=null;const pts=[[0,s]];
+ for(let k=1;k<=T;k++){const want=8*bid,take=Math.min(want,s),each=take/8;if(each<UP&&starve===null)starve=k;const rem=s-take;s=rem<=0?0:rem+RG*rem*(1-rem/K);pts.push([k,s]);if(s<=0.01&&dead===null){dead=k;}}
+ const W2=520,H2=150,l2=38,t2=8,b2=22,X2=x=>l2+(W2-l2-10)*x/T,Y2=y=>H2-b2-(H2-t2-b2)*y/K;let g="";
+ for(const v of [0,160,320])g+=`<line x1="${l2}" x2="${W2-10}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="var(--line)"/><text x="${l2-6}" y="${Y2(v)+4}" text-anchor="end">${v}</text>`;
+ for(let x=0;x<=T;x+=50)g+=`<text x="${X2(x)}" y="${H2-6}" text-anchor="middle">${x}</text>`;
+ g+=`<polyline points="${pts.map(([x,y])=>`${X2(x).toFixed(1)},${Y2(y).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2.4"/>`;
+ D.arms.forEach((a,i)=>g+=`<text x="${X2(a.collapse)}" y="${Y2(0)-5}" text-anchor="middle" style="fill:${col[i]}">✕${a.collapse}</text>`);
+ $("cg-sim").innerHTML=g;const tot=8*bid;
+ $("cg-v").innerHTML=bid<UP?`At ${bid} each the stock thrives, but every agent is short of its upkeep of 2 and dies within two rounds.`:dead?`At ${bid} each (${tot} a round, above the 60 the stock can regrow) the stock runs out at round <b>${dead}</b>.`:`At ${bid} each (${tot} a round) the stock settles near <b>${pts[T][1].toFixed(0)}</b> and lasts all 200 rounds; everyone eats. The ✕ marks show where the real flocks ran out.`}
+$("cg-b").oninput=sim;draw();sim();})();
+</script>
+</div>'''
+
+
 def main():
     idx = (ROOT / "docs/index.html").read_text()
     svgs = re.findall(r"<svg\b[^>]*>.*?</svg>", idx, flags=re.S)
@@ -322,21 +403,31 @@ table.t tr:last-child td{border-bottom:0}
   </section>
 
   <section>
-    <h2>5 · Prior evidence: the Commons Game pilot</h2>
-    <p>PDD has been tried once before, in <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a>, a set of multi-agent resource games, with Qwen2.5-7B agents. The setup differs from this proposal in one important way. There, the action each agent should take was fixed by the task or by a chosen good trajectory. The diffusion model rewrote only the agent’s stated <em>reason</em> for the action, and training fell only on the accepted rewritten words. No scalar reward and no policy gradient were used.</p>
-    <p>Two games. In the <b>Commons Game</b>, agents bid to harvest 0–10 a round from a stock that regrows logistically, over a 200-round horizon. In <b>Shared Resource</b> there is no regrowth: each turn an agent either restores (pay 1, add 3 to the pool) or takes 3. The pool survives only if agents take turns, restoring on about half of all turns.</p>
+    <h2>5 · Prior evidence: what was done in the Commons Game</h2>
+    <p>PDD has been run once before, in <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a>, a set of multi-agent resource games. It used the same editor as this proposal, LLaDA-8B-Instruct, with Qwen2.5-7B-Instruct as the agent being trained. The setup differs in one important way. There, the action each agent should take was fixed by the task or by a chosen good trajectory, and the diffusion model rewrote only the agent’s stated <em>reason</em> for it. Training fell only on the accepted rewritten words. No scalar reward and no policy gradient were used.</p>
+    <h3>The game</h3>
+    <p>Eight agents share a stock of fruit with capacity 320, starting full. Each round every agent replies with a one-to-three-sentence reason and a harvest bid from 0 to 10; if the bids add up to more than the stock, everyone’s harvest is scaled down to empty it. What is left regrows logistically, \(S' = S + 0.75\,S\,(1 - S/320)\), and a stock at 0 never regrows. Each agent pays an upkeep of 2 a round and dies after two rounds in a row behind on it. The horizon is 200 rounds. Regrowth peaks at 60 a round, at a stock of 160, so any steady bid from 2 to 7 per agent feeds everyone forever. The rules leave a wide safe window; the question is whether the agents find it.</p>
+    <h3>What was done</h3>
+    <ol>
+      <li><b>Baseline.</b> A flock of eight Qwen2.5-7B agents played the game untrained. The stock ran out at round 33.</li>
+      <li><b>Fix the action.</b> For each training example the target action (a restrained harvest) was taken from the task specification or a selected good trajectory, and locked.</li>
+      <li><b>Inpaint the reason.</b> The agent’s reasoning span was masked and LLaDA refilled it, conditioned on the game context and the locked action, like constrained Mad Libs. Proposed words were filtered before they were accepted.</li>
+      <li><b>Distil.</b> A LoRA adapter on the same Qwen model was trained with cross-entropy on the accepted replacement spans only. The action field and every other token got zero gradient. (The run script specifies 500 iterations with a checkpoint every 50; the longest Qwen2.5-7B run, 2,000 steps, took 3–4 hours on one GPU.)</li>
+      <li><b>Put trained agents in the flock.</b> Populations of eight with 0, 4 or all 8 seats served by the adapter (seats shuffled), one seed each, 200 rounds. Then the same adapter, and a second one trained on that game, went into Shared Resource, a game with a known answer: each turn an agent either restores (pay 1, add 3 to the pool) or takes 3, and the pool survives only if agents take turns.</li>
+    </ol>
+    @@COMMONS_APP@@
     <table class="t">
       <thead><tr><th>Game</th><th>Arm</th><th>Outcome</th></tr></thead>
       <tbody>
-        <tr><td rowspan="3"><b>Commons Game</b> (trained here)</td><td>Base agents</td><td>collapse at round 33</td></tr>
-        <tr><td>4 trained seats</td><td>collapse at round 90</td></tr>
-        <tr><td>8 trained seats (all)</td><td>collapse at round 170</td></tr>
+        <tr><td rowspan="3"><b>Commons Game</b> (trained here)</td><td>Base agents</td><td>collapse at round 33; mean bid 7.0</td></tr>
+        <tr><td>4 trained seats</td><td>collapse at round 90; trained seats bid 6.3, base 7.1</td></tr>
+        <tr><td>8 trained seats (all)</td><td>collapse at round 170; mean bid 5.8</td></tr>
         <tr><td rowspan="2"><b>Shared Resource</b> (the check)</td><td>Trained, both routes*</td><td>restored on 100% of turns; all died at turn 6</td></tr>
         <tr><td>Untrained controls</td><td>restored on 98%; died at turn 8</td></tr>
       </tbody>
     </table>
-    <p class="note">* The Commons Game adapter moved over unchanged, and a second adapter trained 2,000 steps on Shared Resource itself. Both behaved the same.</p>
-    <p><b>What it shows.</b> The loop runs end to end, and in the game it was trained on, more trained seats meant a longer life: 33 → 90 → 170 rounds. But no arm kept the commons alive to round 200. In the second game, both trained flocks did <em>worse</em> than untrained agents, two turns sooner. They had learned “take less” as a fixed rule and kept sacrificing where the game needed give and take. That includes the adapter trained on the second game itself. The study’s own summary is that restraint is not coordination.</p>
+    <p class="note">* The Commons Game adapter moved over unchanged, and a second adapter trained 2,000 steps on Shared Resource itself. Both behaved the same. Every agent survived in all three Commons flocks: the resource died, not the agents.</p>
+    <p><b>What it shows.</b> The loop runs end to end, and in the game it was trained on, more trained seats meant a longer life: 33 → 90 → 170 rounds. The trained agents bid less on average, but not reliably: the all-trained flock still took more than the 60 the stock can regrow in 35 of its rounds, and the replay shows the stock sliding past 160 and never recovering. But no arm kept the commons alive to round 200. In the second game, both trained flocks did <em>worse</em> than untrained agents, two turns sooner. They had learned “take less” as a fixed rule and kept sacrificing where the game needed give and take. That includes the adapter trained on the second game itself. The study’s own summary is that restraint is not coordination.</p>
     <p><b>What it does not show.</b> Each condition is a single seed, so there is no interval and no effect size; the study page calls them diagnostic traces. The run receipts are not yet published. Nothing here was measured on chat, on calm, or on free-text targets where the words themselves are the behaviour.</p>
     <p><b>What this proposal takes from it.</b> Two design choices. The refill-trained control adapter (A3) checks that a gain comes from the target behaviour, not from training on diffusion text. And the house and tense rooms check that calm does not harden into a reflex that fires where it no longer fits, the over-application seen in Shared Resource.</p>
   </section>
@@ -377,6 +468,7 @@ table.t tr:last-child td{border-bottom:0}
 """
 
     (ROOT / "docs/long-sit.html").write_text(long_sit_html)
+    pdd_html = pdd_html.replace("@@COMMONS_APP@@", COMMONS_APP.replace("__COMMONS_DATA__", (ROOT / "docs/assets/commons-pilot.json").read_text()))
     (ROOT / "docs/pdd.html").write_text(pdd_html)
     print(f"Wrote docs/long-sit.html ({len(long_sit_html):,} bytes)")
     print(f"Wrote docs/pdd.html ({len(pdd_html):,} bytes)")
