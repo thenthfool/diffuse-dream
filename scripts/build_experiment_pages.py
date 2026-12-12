@@ -250,7 +250,7 @@ table.t tr:last-child td{border-bottom:0}
     <div class="kpis">
       <div class="kpi"><span class="kn">2.7 → 3.8</span><span class="kl">Bram’s calm in the last third of the chat with the runtime editor, 13 seeds (9 better, 2 tied, 2 worse). This is the effect an adapter would have to match.</span></div>
       <div class="kpi"><span class="kn">45 pairs</span><span class="kl">Accepted edits so far (of 195 Bram turns). Far too few to train on; the first stage of this proposal is collecting about 300.</span></div>
-      <div class="kpi"><span class="kn">0 adapters</span><span class="kl">No chat adapter has been trained. The only PDD run so far is a one-seed pilot in a different setting (Flockbench).</span></div>
+      <div class="kpi"><span class="kn">0 adapters</span><span class="kl">No chat adapter has been trained. The only PDD run so far is a one-seed pilot in a resource game (section 5).</span></div>
     </div>
   </header>
 
@@ -322,9 +322,23 @@ table.t tr:last-child td{border-bottom:0}
   </section>
 
   <section>
-    <h2>5 · Prior evidence and its limits</h2>
-    <p><b>Flockbench pilot.</b> PDD has been run once, in a different setting (<a href="https://foolzone.com/multiagent/commons-game/study.html">study page</a>): agents sharing a resource in a commons game, Qwen2.5-7B, one seed per arm. There the action (restore the resource) was fixed by the task, and diffusion rewrote only the agents’ stated reasons. The base population collapsed the resource at round 33, four trained seats lasted to round 90, and eight to round 170. Every arm still collapsed. In a simpler transfer game that needs alternating give and take, both trained flocks gave on every turn and all agents died by round 6. The study page calls these “one-seed diagnostic traces, not an effect estimate.”</p>
-    <p>What this shows: the training loop runs, and a narrow behaviour can be over-applied where it no longer fits. What it does not show: anything about chat, calm, or free-text targets.</p>
+    <h2>5 · Prior evidence: the Commons Game pilot</h2>
+    <p>PDD has been tried once before, in <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a>, a set of multi-agent resource games, with Qwen2.5-7B agents. The setup differs from this proposal in one important way. There, the action each agent should take was fixed by the task or by a chosen good trajectory. The diffusion model rewrote only the agent’s stated <em>reason</em> for the action, and training fell only on the accepted rewritten words. No scalar reward and no policy gradient were used.</p>
+    <p>Two games. In the <b>Commons Game</b>, agents bid to harvest 0–10 a round from a stock that regrows logistically, over a 200-round horizon. In <b>Shared Resource</b> there is no regrowth: each turn an agent either restores (pay 1, add 3 to the pool) or takes 3. The pool survives only if agents take turns, restoring on about half of all turns.</p>
+    <table class="t">
+      <thead><tr><th>Game</th><th>Arm</th><th>Outcome</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="3"><b>Commons Game</b> (trained here)</td><td>Base agents</td><td>collapse at round 33</td></tr>
+        <tr><td>4 trained seats</td><td>collapse at round 90</td></tr>
+        <tr><td>8 trained seats (all)</td><td>collapse at round 170</td></tr>
+        <tr><td rowspan="2"><b>Shared Resource</b> (the check)</td><td>Trained, both routes*</td><td>restored on 100% of turns; all died at turn 6</td></tr>
+        <tr><td>Untrained controls</td><td>restored on 98%; died at turn 8</td></tr>
+      </tbody>
+    </table>
+    <p class="note">* The Commons Game adapter moved over unchanged, and a second adapter trained 2,000 steps on Shared Resource itself. Both behaved the same.</p>
+    <p><b>What it shows.</b> The loop runs end to end, and in the game it was trained on, more trained seats meant a longer life: 33 → 90 → 170 rounds. But no arm kept the commons alive to round 200. In the second game, both trained flocks did <em>worse</em> than untrained agents, two turns sooner. They had learned “take less” as a fixed rule and kept sacrificing where the game needed give and take. That includes the adapter trained on the second game itself. The study’s own summary is that restraint is not coordination.</p>
+    <p><b>What it does not show.</b> Each condition is a single seed, so there is no interval and no effect size; the study page calls them diagnostic traces. The run receipts are not yet published. Nothing here was measured on chat, on calm, or on free-text targets where the words themselves are the behaviour.</p>
+    <p><b>What this proposal takes from it.</b> Two design choices. The refill-trained control adapter (A3) checks that a gain comes from the target behaviour, not from training on diffusion text. And the house and tense rooms check that calm does not harden into a reflex that fires where it no longer fits, the over-application seen in Shared Resource.</p>
   </section>
 
   <section>
@@ -333,7 +347,7 @@ table.t tr:last-child td{border-bottom:0}
       <div class="card-panel"><h3>Ways the result could mislead</h3><ul>
         <li><b>Blandness passes for calm.</b> An adapter that makes Bram short and agreeable would score calm. P4’s length and sense checks are there for this, and the per-seed chats will be published to read.</li>
         <li><b>Teacher errors get learned.</b> The gate lets some garble through. Screen every pair (word-level diff under 60% of the message, no non-words, sense rating ≥ the original) and report how many were dropped.</li>
-        <li><b>Over-application.</b> As in Flockbench, a trained behaviour can fire where it should not. The house and tense rooms are the check.</li>
+        <li><b>Over-application.</b> In the Commons Game pilot (section 5), trained agents carried “take less” into a game where it killed them sooner than untrained agents. The house and tense rooms are the check here.</li>
         <li><b>The persona is the point.</b> Bram is <em>told</em> to be stressed. A calm adapter overrides the prompt, which is the goal here but would be a defect in a system that should follow its instructions. The write-up says so.</li>
       </ul></div>
       <div class="card-panel"><h3>Ways it could simply fail</h3><ul>
