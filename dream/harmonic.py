@@ -72,6 +72,26 @@ five poems parsed and the lowest median perplexity (ties to the lower sample num
   HB2  it keeps what the written path had: its written poems' places end within 3 times their starting median
   HB3  (a question) does refinement wear the advantage down on longer poems, as on the nursery pair (written/crossfade
        median 0.06 at 6 steps, 0.37 at 25, 0.44 at 50)? Read as the same ratio at 25 and 50 steps
+Results (2026-12-13, scored at 25 steps on Josh's call: "Score at 25 steps"). Neither 50-step level finished.
+  - The two run together needed about 49 GB each and thrashed swap; a sweep took about 2 h. I paused the crossfade chain
+    (SIGSTOP) so the other could run alone, at 15 min a sweep.
+  - Both then ended with exit 143: the written start at sweep 8 of 16 (just after a Metal "Internal Error" on the GPU),
+    the crossfade start at sweep 4, five minutes after it was resumed. Their texts up to those sweeps are in the jsonl.
+  - Median perplexity of the middle texts by level, written start vs crossfade: 6 steps 16.2 vs 279, 12: 176 vs 187,
+    25: 191 vs 183. The written path's five poems started at 3.3, 4.1, 16.1, 108, 6.6 (median 6.6).
+  HB1  not met: 191 against the 91.7 limit (half of 183). LLaDA's own mean surprise agrees: 2.05 vs 1.90 at the end of
+       25 steps, and 1.92 (sweep 8) vs 1.77 (sweep 4) when the 50-step level stopped.
+  HB2  not met: the written poems' places (nodes 4, 8, 12, 17, 21 at N = 25) end at median 225 against the 19.7 limit
+       (107, 4.1, 271, 320, 225). The damage began before any refinement: in the six sweeps at 6 steps the third and
+       fourth poems went from 16 and 108 to 167 and 213. Gemma's first three poems take 96-100% of their words from "The
+       Sick Rose" and its fifth 95% from Frost, so the whole change sits in the fourth; evening out the steps rewrites
+       the poems around it.
+  HB3  yes, and much faster than on the nursery pair: written/crossfade 0.06 at 6 steps, 0.94 at 12, 1.04 at 25.
+  Two cautions on the numbers:
+  - The written chain keeps a run of exact copies of "The Sick Rose" (nodes 5-7 at 25 steps, 10-15 at the last 50-step
+    sweep), which flatters its median; the crossfade chain has none.
+  - Both chains pad the fixed 58 tokens with blank lines, and repetition scores well (the crossfade's "In love / In
+    death" nodes sit near 30), so median perplexity is a weak judge on this pair.
 
 Logged every sweep: N * D (for a path of length l sampled evenly N * D -> l^2, so it is comparable across levels), the path
 length sum |dE|, the largest step, the harmonic residual sum_k |E_k - m_k|^2, the acceptance rate, the share of tokens that

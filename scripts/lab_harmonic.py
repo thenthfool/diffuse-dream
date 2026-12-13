@@ -3,7 +3,7 @@ import json
 import sys as _sys
 _sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
 from site_nav import SITE_NAV_CSS, site_nav
-import glob, os, sys
+import glob, os, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 R = str(ROOT / "runs")
@@ -27,9 +27,11 @@ for d in sorted(glob.glob(f"{R}/harm-*")):
             if r.get("final"): done = True; continue
             rows.append({k: r.get(k) for k in ["level", "sweep", "global", "acc", "changed", "J", "nd", "length", "resid",
                                                "steps", "nll", "texts", "ppl", "frac"]})
-        if rows: p["runs"].setdefault(arm, {})[seed] = {"rows": rows, "done": done}
+        stopped = not done and time.time() - os.path.getmtime(f) > 3600  # unfinished and silent for an hour
+        if rows: p["runs"].setdefault(arm, {})[seed] = {"rows": rows, "done": done, "stopped": stopped}
     if p["runs"] and not all(r["done"] for a in p["runs"].values() for r in a.values()):
-        p["note"] = ", ".join(x for x in (p["note"], "running") if x)
+        live = any(not r["done"] and not r["stopped"] for a in p["runs"].values() for r in a.values())
+        p["note"] = ", ".join(x for x in (p["note"], "running" if live else "stopped early") if x)
     if p["runs"]: pairs.append(p)
 
 HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -111,12 +113,12 @@ function draw(){
  const arms=Object.keys(p.runs).sort((a,b)=>a==="multigrid"?-1:1);if(!p.runs[arm])arm=arms[0];
  seg("armc",arms.map(a=>({label:a,v:a})),arm,v=>{arm=v;atEnd=true});
  const seeds=Object.keys(p.runs[arm]).sort();if(!seeds.includes(seed))seed=seeds[0];
- seg("seedc",seeds.map(s=>({label:s+(p.runs[arm][s].done?"":" (running)"),v:s})),seed,v=>{seed=v;atEnd=true});
+ seg("seedc",seeds.map(s=>({label:s+(p.runs[arm][s].done?"":p.runs[arm][s].stopped?" (stopped)":" (running)"),v:s})),seed,v=>{seed=v;atEnd=true});
  seg("modec",[{label:"by source poem",v:"origin"},{label:"changed this sweep",v:"diff"}],mode,v=>{mode=v});
  document.getElementById("key").innerHTML=mode==="origin"?`<span><span class="w-a">blue</span> only in ${esc(p.names[0])}</span><span><span class="w-b">orange</span> only in ${esc(p.names[1])}</span><span>plain: both</span><span><span class="w-n">grey italic</span> neither</span>`:`<span><mark>highlighted</mark> changed since the previous sweep</span>`;
  const run=p.runs[arm][seed],R=run.rows;fr.max=R.length-1;if(atEnd||+fr.value>R.length-1)fr.value=fr.max;
  const k=+fr.value,f=R[k],pv=k>0&&R[k-1].level===f.level?R[k-1]:null,N=f.level;
- document.getElementById("st").textContent=`${N} steps, sweep ${f.sweep}${f.sweep===0?" (just refined)":""} · kept ${f.acc==null?"–":Math.round(100*f.acc)+"%"} · path energy ${f.nd.toFixed(3)} · mean surprise ${(f.nll.reduce((a,b)=>a+b)/f.nll.length).toFixed(2)}`+(run.done?"":" · still running");
+ document.getElementById("st").textContent=`${N} steps, sweep ${f.sweep}${f.sweep===0?" (just refined)":""} · kept ${f.acc==null?"–":Math.round(100*f.acc)+"%"} · path energy ${f.nd.toFixed(3)} · mean surprise ${(f.nll.reduce((a,b)=>a+b)/f.nll.length).toFixed(2)}`+(run.done?"":run.stopped?" · stopped before the end":" · still running");
  // pick nodes: ends + 5 at t=1/6..5/6
  const all=[p.A,...f.texts,p.B],pick=[0];for(let q=1;q<=5;q++){const kk=Math.round(q/6*N);if(!pick.includes(kk)&&kk>0&&kk<N)pick.push(kk)}pick.push(N);
  const card=(idx)=>{const t=all[idx],end=idx===0||idx===N,s=share(t,SA,SB);const body=end||mode==="origin"?origin(t,SA,SB):diff(pv?[p.A,...pv.texts,p.B][idx]:null,t);
