@@ -244,7 +244,7 @@ X = [
      "method": "Start the harmonic chain from a just-ask path instead of the crossfade; nursery pair and a new pair (Twinkle Twinkle → Hey Diddle Diddle)",
      "take": "Running: can the relaxation keep a written path's fluency while making its steps small?",
      "did": "The fixed harmonic chain (fluency scored at every position) relaxes Gemma's one-prompt path (A, five written poems, B) at 6, 12, 25 and 50 steps, against the same chain started from the crossfade. Nursery pair, and a second short pair, Twinkle Twinkle Little Star to Hey Diddle Diddle, chosen because its one-prompt path rose steadily at 6 of 6 steps.",
-     "happened": "Queued 2026-12-12 behind the fixed crossfade run; results when the chains finish.",
+     "happened": "Interim, at the 25-step level (both chains are now refining at 50 steps): median perplexity 36 from the written path against 98 from the crossfade, worst node 176 against 622. But the written start's perplexity has risen at every refinement (6, then 13, then 36), because each new node begins as a token crossfade of its neighbours, so the 50-step result is open.",
      "preds": [["HV1", "proposed", "final median perplexity at most half the crossfade-started chain's"], ["HV2", "proposed", "the written poems' positions stay within 3× their starting perplexity"],
                ["HV3", "proposed", "a question: is the relaxed path smoother than the written one?"]],
      "links": [["lab/interpolations.html", "the written paths it starts from"]], "src": "dream/harmonic.py --init; runs/harm-nursery-vibes, runs/harm-sky*"},

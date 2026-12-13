@@ -26,14 +26,21 @@ def rows(f, level=50):
 
 A = B = None
 methods = []
-for name, run, note in (("harmonic", "harm-nursery", "before the fluency fix"), ("harmonic", "harm-nursery-v2", "fluency fixed")):
+for name, run, note in (("harmonic", "harm-nursery", "before the fluency fix"), ("harmonic", "harm-nursery-v2", "fluency fixed"),
+                        ("harmonic", "harm-nursery-vibes", "fluency fixed, from a written path")):
     f = R / run / "multigrid-s0.jsonl"
     if f.exists():
         rr = rows(f)
+        lvl = 50
+        if not rr:  # still running: show the last finished level
+            for lvl in (25, 12):
+                rr = rows(f, lvl)
+                if rr:
+                    break
         if rr and (f.parent / "run-start.json").exists():
             st = json.loads((f.parent / "run-start.json").read_text())
-            A, B = st["A"], st["B"]
-            methods.append({"key": "harmonic", "variant": note, "texts": rr[-1]["texts"], "ppl": rr[-1]["ppl"]})
+            A, B = (st["A"], st["B"]) if A is None else (A, B)
+            methods.append({"key": "harmonic", "variant": note + ("" if lvl == 50 else f" ({lvl} steps so far, running)"), "texts": rr[-1]["texts"], "ppl": rr[-1]["ppl"]})
 f = R / "bridge-1" / "bridge-s0.jsonl"
 if f.exists():
     rr = rows(f)
@@ -54,7 +61,7 @@ if f.exists():
         methods.append({"key": "vibes", "variant": f"{p['arm']} {p['sample']}", "texts": p["texts"], "ppl": p["ppl"]})
 
 INFO = {
-    "harmonic": ("Harmonic chain", "50 steps of LLaDA erase-and-refill, each node kept only if it moves toward its neighbours' average among fluent texts; coarse to fine."),
+    "harmonic": ("Harmonic chain", "Up to 50 steps of LLaDA erase-and-refill, each node kept only if it moves toward its neighbours' average among fluent texts; coarse to fine, from a crossfade or from a written path."),
     "bridge": ("Schrödinger bridge", "50 steps sampled from LLaDA's own erase-and-refill chain conditioned on both ends; four paths."),
     "taskspace": ("Task space", "Gemma writes a poem for each point on a straight line through twelve story readouts, never seeing the rhymes."),
     "vibes": ("Just ask (vibes)", "Gemma, shown both rhymes, asked to morph one into the other: in one prompt (sequence) or one step at a time (stepwise)."),

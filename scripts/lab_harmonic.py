@@ -15,7 +15,9 @@ for d in sorted(glob.glob(f"{R}/harm-*")):
     if not os.path.isdir(d) or not os.path.exists(f"{d}/run-start.json"): continue
     if d.endswith("smoke") and not include_smoke: continue
     st = json.load(open(f"{d}/run-start.json"))
-    p = {"key": os.path.basename(d), "names": st["names"], "A": st["A"], "B": st["B"], "L": st["L"], "runs": {}}
+    k = os.path.basename(d)
+    note = ("from a written path" if st.get("init") else "before the fluency fix" if k == "harm-nursery" else "fluency fixed" if k.endswith("-v2") else "")
+    p = {"key": k, "names": st["names"], "note": note, "A": st["A"], "B": st["B"], "L": st["L"], "runs": {}}
     for f in sorted(glob.glob(f"{d}/*-s*.jsonl")):
         arm, seed = os.path.basename(f)[:-6].rsplit("-s", 1)
         rows, done = [], False
@@ -64,7 +66,7 @@ svg text{fill:var(--mute);font-size:11px}
 .wide{grid-column:1/-1}
 __SITENAVCSS__</style></head><body><main>__SITENAV__
 <h1>Harmonic paths between poems</h1>
-<p class="l">Two poems are fixed at the ends of a chain of 50 steps. Each node is pulled toward the average of its two neighbours in LLaDA's layer 24, but only among fluent texts: a proposal (erase the node's least settled tokens, let LLaDA refill them pulled toward that average) is kept only if it lowers <i>distance to the neighbours' average</i> (in units of the current step) plus <i>β × LLaDA's surprise</i> at the node. Every kept proposal lowers the chain's total energy, so it has to settle. The chain is relaxed coarse to fine: 3 steps, then 6, 12, 25, 50, each new node starting as a word-by-word blend of the two settled nodes around it. <b>flat</b> starts at 50 steps straight from the crossfade, with the same number of node updates.</p>
+<p class="l">Two poems are fixed at the ends of a chain of 50 steps. Each node is pulled toward the average of its two neighbours in LLaDA's layer 24, but only among fluent texts: a proposal (erase the node's least settled tokens, let LLaDA refill them pulled toward that average) is kept only if it lowers <i>distance to the neighbours' average</i> (in units of the current step) plus <i>β × LLaDA's surprise</i> at the node. Every kept proposal lowers the chain's total energy, so it has to settle. The chain is relaxed coarse to fine: 3 steps, then 6, 12, 25, 50, each new node starting as a word-by-word blend of the two settled nodes around it. <b>flat</b> starts at 50 steps straight from the crossfade, with the same number of node updates. The chain marked <i>from a written path</i> starts instead at 6 steps from five poems a chat model wrote to morph one rhyme into the other, then refines the same way.</p>
 
 <div class="ctl sticky">
 <label>Poems</label><span class="seg" id="pairc"></span>
@@ -103,7 +105,7 @@ const fr=document.getElementById("fr");
 function axis(W,H,Pd,ymin,ymax,fmt){let g="";for(let q=0;q<=4;q++){const v=ymin+(ymax-ymin)*q/4,y=H-Pd.b-(H-Pd.t-Pd.b)*q/4;g+=`<line x1="${Pd.l}" x2="${W-Pd.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${Pd.l-6}" y="${y+4}" text-anchor="end">${fmt(v)}</text>`}return g}
 function draw(){
  const p=D[pi],SA=words(p.A),SB=words(p.B);
- seg("pairc",D.map((d,i)=>({label:d.names[0].replace(/^The /,"")+" → "+d.names[1].replace(/^The /,""),v:i})),pi,v=>{pi=v;atEnd=true});
+ seg("pairc",D.map((d,i)=>({label:d.names[0].replace(/^The /,"")+" → "+d.names[1].replace(/^The /,"")+(d.note?` (${d.note})`:""),v:i})),pi,v=>{pi=v;atEnd=true});
  const arms=Object.keys(p.runs).sort((a,b)=>a==="multigrid"?-1:1);if(!p.runs[arm])arm=arms[0];
  seg("armc",arms.map(a=>({label:a,v:a})),arm,v=>{arm=v;atEnd=true});
  const seeds=Object.keys(p.runs[arm]).sort();if(!seeds.includes(seed))seed=seeds[0];
