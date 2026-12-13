@@ -209,7 +209,7 @@ X = [
      "preds": [["S1", "held", "samples: 52% and 48% kept in the last sweeps"], ["S2", "notmet", "median perplexity 451 vs the harmonic chain's 102"],
                ["S3", "held", "single paths rough: slopes 0.86–1.10"], ["S4", "notmet", "ensemble 3× lower energy but slope 0.81, not < 0.5"],
                ["S5", "notmet", "midpoints differ in 45–57% of tokens (≥ 50% needed for every pair)"]],
-     "links": [["lab/bridge.html", "bridge paths"], ["transport.html", "the transport note"]], "src": "dream/bridge.py; runs/bridge-1"},
+     "links": [["lab/bridge.html", "bridge paths"], ["lab/interpolations.html", "play it against the other methods"], ["transport.html", "the transport note"]], "src": "dream/bridge.py; runs/bridge-1"},
     {"id": "taskspace", "fam": "paths", "name": "A midpoint in task space", "date": "2026-12-12", "verdict": "mixed",
      "method": "Twelve story readouts per poem; the midpoint taken there; Gemma writes poems to land on it without seeing the rhymes",
      "take": "In a space of story features the halfway poem is a whole poem: it beat every token-space midpoint, 9 wins and 1 tie in 10.",
@@ -219,7 +219,35 @@ X = [
      "preds": [["Q1", "notmet", "5 and 4 of 12 readouts within 0.15 (binary readouts)"], ["Q2", "held", "median perplexity 30"],
                ["Q3", "held", "9 wins, 1 tie, 0 losses vs token midpoints"], ["Q4", "notmet", "hand-written midpoints' error 0.33 and 0.44"],
                ["Q5", "held", "4 of 5 features monotone along the path"], ["Q6", "reported", "vs just asking: 1 win, 3 ties"]],
-     "links": [["lab/taskspace.html", "the path and the forced choices"], ["transport.html", "the transport note"]], "src": "dream/taskspace.py; runs/taskspace-1"},
+     "links": [["lab/taskspace.html", "the path and the forced choices"], ["lab/interpolations.html", "play it against the other methods"], ["transport.html", "the transport note"]], "src": "dream/taskspace.py; runs/taskspace-1"},
+    {"id": "vibes", "fam": "paths", "name": "Just ask (vibes)", "date": "2026-12-12", "verdict": "held",
+     "method": "Gemma, shown both rhymes, asked to morph Humpty Dumpty into Jack and Jill: in one prompt, or one step at a time",
+     "take": "Asked for the whole path, a model splices lines; asked one point at a time, it forgets both poems.",
+     "did": "Asked Gemma-2-9B for five poems that gradually morph one rhyme into the other (three samples), and separately for one poem at each of 1/6 ... 5/6 of the way (two samples). Played side by side with the harmonic chain, the Schrödinger bridge and the task-space path.",
+     "happened": "The one-prompt paths are fluent (median perplexity 10.6) and move steadily toward Jill, by splicing whole lines ('Humpty Dumpty sat on a wall … Jack came tumbling'); every sample's first poem was Humpty Dumpty copied verbatim. Asked one step at a time, the writer lost both poems and wrote other existing rhymes ('Mary had a little lamb', 'Little Bo Peep'). Splicing is a crossfade of lines, as the bridge is a crossfade of tokens and the task-space path a crossfade of story features.",
+     "viz": {"kind": "frac", "items": [{"l": "one-prompt paths moving steadily", "k": 2, "n": 3}, {"l": "one-step-at-a-time poems that keep either rhyme", "k": 0, "n": 10}]},
+     "preds": [["V1", "held", "fluent: median perplexity 10.6 and 7.3"], ["V2", "held", "sequence moves toward Jill at 5 of 6 steps in 2 of 3 samples"],
+               ["V3", "reported", "stepwise: no; it wrote other existing rhymes"]],
+     "links": [["lab/interpolations.html", "play all four side by side"]], "src": "dream/vibes.py; runs/vibes-1"},
+    {"id": "written", "fam": "paths", "name": "A midpoint written on purpose", "date": "2026-12-12", "verdict": "mixed",
+     "method": "Plover (the Claude agent running these experiments) writes the halfway poem itself; same held-out judges as every method",
+     "take": "A midpoint written on purpose is as good as the task-space ones, not better, and it leans toward Humpty Dumpty.",
+     "did": "Asked what sits halfway between Humpty Dumpty and Jack and Jill, Plover wrote one eight-line poem. Mixtral-8x7B read it out on the twelve story questions and judged it head to head, in both orders, against the task-space, just-ask, vibe-path, token-space and hand-written midpoints; Qwen2.5-7B scored its perplexity. A self-evaluation, written with the battery and earlier results in view, so an upper bound.",
+     "happened": "No losses in 12 forced choices against token-space, just-ask and vibe-path midpoints (8 wins, 4 ties; every token-space middle lost both ways), and level with the task-space midpoints (a near-tie at p = 0.53, a tie) and the hand-written ones (a tie, a win), at perplexity 31.7. But it took only 2 of the 7 differing features from Jack and Jill: it swapped the errand for the wall, so 'errand' and 'carry' read 0. Found after the run: its first two lines were the opening of a private hand-written midpoint, so they are withheld and it is not independent of that one. Inside LLaDA it sits nearer the straight line between the rhymes than any hand-written midpoint (detour 0.52 against 0.96–1.11), but a line-splicing vibe-path poem sits nearer still (0.41), and the task-space midpoints far off it (1.6): that measure rewards reusing the rhymes' words, not being halfway in story.",
+     "viz": {"kind": "frac", "items": [{"l": "forced choices not lost vs token, just-ask and vibe-path midpoints", "k": 12, "n": 12}, {"l": "differing features taken from Jack and Jill", "k": 2, "n": 7}]},
+     "preds": [["PL1", "held", "8 wins, 4 ties, 0 losses vs token, just-ask, vibe-path midpoints"], ["PL2", "reported", "level with task-space and hand-written midpoints"],
+               ["PL3", "notmet", "features split 5 : 2, not 4 : 3 or closer"], ["PL6", "held", "perplexity 31.7"],
+               ["PL4–5", "proposed", "withdrawn unscored: the Jabberwocky pair was too slow to judge"]],
+     "caveat": "Self-evaluation; and the poem's first two lines came from a private hand-written midpoint Plover had read.",
+     "links": [["lab/interpolations.html#plover", "the poem, its readouts and every head-to-head"]], "src": "dream/plover_midpoints.py; runs/plover-midpoints (poems kept private)"},
+    {"id": "harm-vibes", "fam": "paths", "name": "Harmonic chains from a written path", "date": "2026-12-12", "verdict": "running",
+     "method": "Start the harmonic chain from a just-ask path instead of the crossfade; nursery pair and a new pair (Twinkle Twinkle → Hey Diddle Diddle)",
+     "take": "Running: can the relaxation keep a written path's fluency while making its steps small?",
+     "did": "The fixed harmonic chain (fluency scored at every position) relaxes Gemma's one-prompt path (A, five written poems, B) at 6, 12, 25 and 50 steps, against the same chain started from the crossfade. Nursery pair, and a second short pair, Twinkle Twinkle Little Star to Hey Diddle Diddle, chosen because its one-prompt path rose steadily at 6 of 6 steps.",
+     "happened": "Queued 2026-12-12 behind the fixed crossfade run; results when the chains finish.",
+     "preds": [["HV1", "proposed", "final median perplexity at most half the crossfade-started chain's"], ["HV2", "proposed", "the written poems' positions stay within 3× their starting perplexity"],
+               ["HV3", "proposed", "a question: is the relaxed path smoother than the written one?"]],
+     "links": [["lab/interpolations.html", "the written paths it starts from"]], "src": "dream/harmonic.py --init; runs/harm-nursery-vibes, runs/harm-sky*"},
     {"id": "harmonic", "fam": "paths", "name": "Harmonic paths", "date": "2026-12-12", "verdict": "held",
      "method": "50 steps between short poems; each node the neighbours' average among fluent texts; coarse to fine",
      "take": "The straight line between two poems is word salad; a path through fluent text needs a fluency term.",
@@ -229,8 +257,40 @@ X = [
      "preds": [["H1", "held", "settles: 2% and 4% kept in the last sweeps"], ["H2", "proposed", "not run: the queue was stopped over the bug"],
                ["H3", "held", "median perplexity 102 vs 1,759 for the crossfade (17× lower)"], ["H4", "proposed", "not run: one seed only"]],
      "caveat": "The fluency term had a bug: four overlapping masks left 18 of 40 positions unscored, so salad there was free. Fixed for later runs; this run is the before-fix baseline.",
-     "links": [["lab/harmonic-paths.html", "chains"]], "src": "dream/harmonic.py; runs/harm-*"},
+     "links": [["lab/harmonic-paths.html", "chains"], ["lab/interpolations.html", "play it against the other methods"]], "src": "dream/harmonic.py; runs/harm-*"},
 ]
+
+# How the experiments led to each other: child -> [(parent, type, reason)]. Types: motivated, data (reused its data),
+# method (reused its method), replaced (refuted or replaced it).
+LINEAGE = {
+    "labyrinth": [("long-sit", "motivated", "the long sit froze into loops; can a loop be broken without losing its subject?")],
+    "carts": [("long-sit", "method", "the same erase-and-refill step, used as the mutation in a population of games")],
+    "filter": [("pull", "method", "the calm pull, applied to every message in a live chat")],
+    "dreamer": [("filter", "motivated", "if LLaDA can edit Bram's messages, can it write them?")],
+    "monitor": [("filter", "replaced", "rewriting every message never changed where the chat went; a judge now picks which turns to edit"),
+                ("pull", "method", "the paired calm-minus-anxious direction steers each rewrite")],
+    "timing": [("monitor", "motivated", "the judge's gain came from a few edits; which ones?")],
+    "lively": [("monitor", "method", "the same gate and editor, aimed at fun instead of calm")],
+    "card": [("keepsake", "motivated", "the custom's meaning was lost once its explanation scrolled away; re-send it from outside")],
+    "patch": [("keepsake", "motivated", "instead of a card, put the lost explanation back into the drifting text")],
+    "pdd": [("monitor", "data", "the gate's accepted rewrites are the training data"),
+            ("card", "motivated", "facts can be re-sent; behaviour has to be learned into weights")],
+    "rewrites": [("pdd", "motivated", "does the live editor make enough training data?"), ("monitor", "data", "all 352 rewrites from the monitored rooms")],
+    "bvp": [("pull", "motivated", "the pull fixes one end; fix both ends and ask for the path between")],
+    "adjoint": [("bvp", "method", "the same path energy, descended by gradients through LLaDA instead of by refills")],
+    "short": [("bvp", "motivated", "shorter poems, so each round runs in seconds")],
+    "harmonic": [("short", "replaced", "erase-and-refill never settled; keep a change only if it lowers the energy, coarse to fine")],
+    "transport": [("harmonic", "motivated", "why did no chain converge? measure how energy grows with the number of steps"),
+                  ("short", "data", "the short-poem chains and crossfades, re-measured")],
+    "probe": [("harmonic", "data", "the chain's midpoint as a candidate"), ("transport", "motivated", "are hand-written midpoints better midpoints?")],
+    "bridge": [("transport", "method", "the note's Algorithm 1: a Schrödinger bridge with LLaDA's erase-and-refill as the reference")],
+    "vibes": [("taskspace", "motivated", "its just-ask arm only asked for a midpoint; ask for whole paths and play them against the others")],
+    "harm-vibes": [("vibes", "data", "its one-prompt path is the starting chain"), ("harmonic", "method", "the same relaxation, with the fluency mask fixed")],
+    "written": [("taskspace", "motivated", "the selection procedure's midpoints won; does writing on purpose do better?"),
+                ("probe", "motivated", "the room's hand-written midpoints, as comparators and (it turned out) as a source")],
+    "taskspace": [("bridge", "replaced", "a token-level bridge cannot invent a midpoint; move to a space of story features"),
+                  ("probe", "motivated", "hand-written midpoints beat every computed one; can a model write one on purpose?")],
+}
 
 FINDINGS = [
     ("A rewriting loop left alone settles, and grows more confident as it sinks.",
@@ -316,6 +376,10 @@ def main() -> int:
     for x in X:
         if x["id"] == "harmonic" and hs:
             x["live"] = hs
+    for x in X:
+        x["parents"] = [list(p) for p in LINEAGE.get(x["id"], [])]
+    ids = {x["id"] for x in X}
+    assert all(p[0] in ids for x in X for p in x["parents"]), "lineage names an unknown experiment"
     data = {"x": X, "fam": FAMILIES, "verdicts": VERDICTS, "findings": FINDINGS}
     OUT.write_text(HTML.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__SITENAV__", site_nav("notebook"))
                    .replace("__SITENAVCSS__", SITE_NAV_CSS))
@@ -380,6 +444,10 @@ h1{font:700 clamp(1.8rem,3.6vw,2.4rem)/1.1 var(--display);letter-spacing:-.02em;
 .ev button{font:500 11.5px var(--body);border:1px solid var(--line);border-radius:6px;background:none;color:var(--acc);padding:1px 7px;cursor:pointer}
 .retired ul{margin:0;padding-left:1.1rem}.retired li{font-size:13.5px;margin:0 0 .45rem}
 .retired button{font:inherit;border:0;background:none;color:var(--acc);padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.seg{display:inline-flex}.seg button{font:500 12.5px var(--body);padding:3px 10px;border:1px solid var(--line);background:none;color:var(--fg);cursor:pointer}
+.seg button:first-child{border-radius:999px 0 0 999px}.seg button:last-child{border-radius:0 999px 999px 0}.seg button+button{border-left:0}.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.tl .edge{fill:none;stroke-width:2;opacity:.75}.tl .edge:hover{opacity:1;stroke-width:3.2}
+.lin{font:500 12.5px var(--body);border:1px solid var(--line);border-radius:6px;background:none;color:var(--acc);padding:0 6px;cursor:pointer}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mute);margin-top:.5rem}
 .stack{display:grid;gap:18px}
 .live{font:12px var(--mono);color:var(--run);margin-top:.4rem}
@@ -390,7 +458,7 @@ __SITENAV__
 <h1>Lab notebook: every experiment, one page</h1>
 <p class="lede">The timeline shows when each experiment ran and how it came out. Below it, each row is one experiment: what it asked, how its predictions fared, and its headline number. Click a mark or a row for the takeaway, what we did, what happened, every scored prediction, and links to the runs. Predictions were written before each run; a ✓ or ✗ is scored against what was written, not against what we hoped.</p>
 <div class="kpis" id="kpis"></div>
-<section class="panel tl" aria-labelledby="tlh" style="margin-bottom:18px"><h2 id="tlh">Timeline</h2><p class="sub">When each experiment ran, by question, and how its predictions fared. Click a mark to open that experiment below.</p><svg id="tl" viewBox="0 0 1200 270" role="img" aria-label="Timeline of experiments by question"></svg><div class="legend" id="legend"></div></section>
+<section class="panel tl" aria-labelledby="tlh" style="margin-bottom:18px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><h2 id="tlh">Timeline</h2><span class="seg" id="tlmode" role="group" aria-label="Timeline view"><button type="button" data-m="time" aria-pressed="true">Timeline</button><button type="button" data-m="lineage" aria-pressed="false">Lineage</button></span></div><p class="sub" id="tlsub">When each experiment ran, by question, and how its predictions fared. Click a mark to open that experiment below.</p><svg id="tl" viewBox="0 0 1200 270" role="img" aria-label="Timeline of experiments by question"></svg><div class="legend" id="legend"></div></section>
 <div class="grid">
  <section class="panel" aria-labelledby="mx"><h2 id="mx">The experiments</h2><p class="sub">Grouped by question, oldest first. Each row's chart has its own scale; the label says what it counts.</p>
   <div class="filters" id="filters"></div><div id="matrix"></div></section>
@@ -421,13 +489,17 @@ function detail(x){const rows=[["What we did",x.did],["What happened",x.happened
  let h=`<div class="detail" id="d-${x.id}"><p class="take">${esc(x.take)}</p><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}`;
  if(x.preds)h+=`<dt>Predictions</dt><dd><div class="preds">${x.preds.map(([n,v,t])=>`<span class="pred"><b>${esc(n)}</b>${badge(v)} ${esc(t)}</span>`).join("")}</div></dd>`;
  if(x.live)h+=`<dt>Live</dt><dd class="live">${x.live.map(esc).join("<br>")}</dd>`;
+ const kids=X.filter(z=>z.parents.some(p=>p[0]===x.id));
+ if(x.parents.length||kids.length){h+=`<dt>Lineage</dt><dd>`+x.parents.map(([pid,type,why])=>`<div>came from <button class="lin" data-go="${pid}">${esc(X.find(z=>z.id===pid).name)}</button> <span class="src">(${ENAME[type]})</span>: ${esc(why)}</div>`).join("")
+  +kids.map(z=>{const [,type,why]=z.parents.find(p=>p[0]===x.id);return `<div>led to <button class="lin" data-go="${z.id}">${esc(z.name)}</button> <span class="src">(${ENAME[type]})</span>: ${esc(why)}</div>`}).join("")+`</dd>`}
  h+=`<dt>Read more</dt><dd>${x.links.map(([u,t])=>`<a href="${esc(u)}">${esc(t)}</a>`).join(" · ")} <span class="src">· source: ${esc(x.src)}</span></dd></dl></div>`;return h}
 function match(x){return (fam==="all"||x.fam===fam)&&(ver==="all"||x.verdict===ver)&&(!q||(x.name+" "+x.method+" "+x.take+" "+x.did+" "+x.happened).toLowerCase().includes(q))}
 function renderMatrix(){let h="";for(const [k,name,qq] of D.fam){const xs=X.filter(x=>x.fam===k&&match(x)).sort((a,b)=>a.date.localeCompare(b.date));if(!xs.length)continue;
   h+=`<div class="famhead"><span>${esc(name)}</span><i>${esc(qq)}</i></div>`;
   for(const x of xs){const o=open.has(x.id);h+=`<div class="row" role="button" tabindex="0" aria-expanded="${o}" aria-controls="d-${x.id}" data-id="${x.id}" id="r-${x.id}"><div><div class="nm">${esc(x.name)}</div><div class="mt">${esc(x.method)}</div></div><div class="date">${fmtDate(x.date)}${x.end?"–"+fmtDate(x.end).split(" ")[1]:""}</div><div>${badge(x.verdict)}</div><div class="viz">${viz(x)}</div></div>`;if(o)h+=detail(x)}}
  document.getElementById("matrix").innerHTML=h||`<p class="empty">No experiment matches.</p>`;
- document.querySelectorAll(".row").forEach(r=>{const t=()=>{const id=r.dataset.id;open.has(id)?open.delete(id):open.add(id);renderMatrix()};r.onclick=t;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}}})}
+ document.querySelectorAll(".row").forEach(r=>{const t=()=>{const id=r.dataset.id;open.has(id)?open.delete(id):open.add(id);renderMatrix()};r.onclick=t;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}}});
+ document.querySelectorAll("#matrix [data-go]").forEach(b=>b.onclick=e=>{e.stopPropagation();go(b.dataset.go)})}
 function go(id){fam="all";ver="all";q="";document.querySelector(".filters input").value="";open.add(id);renderFilters();renderMatrix();const el=document.getElementById("r-"+id);el.scrollIntoView({behavior:"smooth",block:"center"});el.focus({preventScroll:true})}
 function renderFilters(){const f=document.getElementById("filters");const keepQ=f.querySelector("input")?.value||"";
  f.innerHTML=[["all","All questions"],...D.fam.map(([k,n])=>[k,n])].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${fam===k}">${esc(n)}</button>`).join("")+
@@ -438,17 +510,28 @@ function renderFilters(){const f=document.getElementById("filters");const keepQ=
  const inp=f.querySelector("input");inp.oninput=()=>{q=inp.value.toLowerCase();renderMatrix()}}
 function renderKpis(){const c=k=>X.filter(x=>x.verdict===k).length;const npred=X.reduce((s,x)=>s+(x.preds||[]).length,0);
  document.getElementById("kpis").innerHTML=[[X.length,"experiments"],[npred,"predictions scored here"],[c("held")+c("mixed"),"with predictions that held, fully or partly"],[c("notmet"),"with predictions not met"],[c("running"),"running now"]].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("")}
+let tlMode="time";
+const depth=(id,seen=new Set())=>{if(seen.has(id))return 0;seen.add(id);const x=X.find(z=>z.id===id);return x&&x.parents.length?1+Math.max(...x.parents.map(p=>depth(p[0],seen))):0};
+const ECOL={motivated:"var(--acc)",data:"var(--run)",method:"var(--mixed)",replaced:"var(--notmet)"},ENAME={motivated:"motivated",data:"reused its data",method:"reused its method",replaced:"replaced or refuted it"};
 function renderTimeline(){const W=1200,H=270,L=150,R=16,T=18,B=28,d0=Date.parse("2026-11-29"),d1=Date.parse("2026-12-13"),sx=d=>L+(W-L-R)*(Date.parse(d)-d0)/(d1-d0),lane=(H-T-B)/D.fam.length;
  const col={held:"var(--held)",mixed:"var(--mixed)",notmet:"var(--notmet)",running:"var(--run)",reported:"var(--mute)",proposed:"var(--mute)"};
- let g="";for(let t=d0;t<=d1;t+=86400000*2){const d=new Date(t).toISOString().slice(0,10),x=sx(d);g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${x}" y="${H-8}" text-anchor="middle">${fmtDate(d)}</text>`}
+ let g="",mk="";const pos={};for(let t=d0;t<=d1;t+=86400000*2){const d=new Date(t).toISOString().slice(0,10),x=sx(d);g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${x}" y="${H-8}" text-anchor="middle">${fmtDate(d)}</text>`}
  D.fam.forEach(([k,n],i)=>{const y=T+lane*i+lane/2;g+=`<text class="lane" x="0" y="${y+4}">${esc(n)}</text><line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
   const xs=X.filter(x=>x.fam===k).sort((a,b)=>a.date.localeCompare(b.date)),seen={};
-  xs.forEach(x=>{const key=x.date;seen[key]=(seen[key]||0)+1;const n=xs.filter(z=>z.date===key).length,idx=seen[key]-1,cols=Math.ceil(n/3),gc=Math.floor(idx/3),row=idx%3,inCol=Math.min(3,n-gc*3),cx=sx(x.date)+(gc-(cols-1)/2)*17,cy=y+row*14-(inCol-1)*7;
-   if(x.end)g+=`<line x1="${cx}" x2="${sx(x.end)}" y1="${cy}" y2="${cy}" stroke="${col[x.verdict]}" stroke-width="3" opacity=".5"/>`;
+  if(tlMode==="lineage")xs.sort((a,b)=>a.date.localeCompare(b.date)||depth(a.id)-depth(b.id)||a.name.localeCompare(b.name));
+  xs.forEach(x=>{const key=x.date;seen[key]=(seen[key]||0)+1;const n=xs.filter(z=>z.date===key).length,idx=seen[key]-1,cols=Math.ceil(n/3),gc=Math.floor(idx/3),row=idx%3,inCol=Math.min(3,n-gc*3);
+   const cx=tlMode==="lineage"?sx(x.date)+(idx-(n-1)/2)*15:sx(x.date)+(gc-(cols-1)/2)*17,cy=tlMode==="lineage"?y:y+row*14-(inCol-1)*7;
+   if(x.end&&tlMode!=="lineage")g+=`<line x1="${cx}" x2="${sx(x.end)}" y1="${cy}" y2="${cy}" stroke="${col[x.verdict]}" stroke-width="3" opacity=".5"/>`;
+   pos[x.id]=[cx,cy];
    const hollow=x.verdict==="reported"||x.verdict==="proposed";
-   g+=`<g class="mk" tabindex="0" role="button" data-id="${x.id}" aria-label="${esc(x.name)}, ${fmtDate(x.date)}, ${esc(D.verdicts[x.verdict][1])}"><circle cx="${cx}" cy="${cy}" r="7" fill="${hollow?"var(--panel)":col[x.verdict]}" stroke="${col[x.verdict]}" stroke-width="2" ${x.verdict==="proposed"?'stroke-dasharray="2 2"':""}/><title>${esc(x.name)} · ${fmtDate(x.date)} · ${esc(D.verdicts[x.verdict][1])}</title></g>`})});
- const s=document.getElementById("tl");s.innerHTML=g;s.querySelectorAll(".mk").forEach(m=>{m.onclick=()=>go(m.dataset.id);m.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(m.dataset.id)}}});
- document.getElementById("legend").innerHTML=VK.map(k=>badge(k)).join("")}
+   mk+=`<g class="mk" tabindex="0" role="button" data-id="${x.id}" aria-label="${esc(x.name)}, ${fmtDate(x.date)}, ${esc(D.verdicts[x.verdict][1])}"><circle cx="${cx}" cy="${cy}" r="7" fill="${hollow?"var(--panel)":col[x.verdict]}" stroke="${col[x.verdict]}" stroke-width="2" ${x.verdict==="proposed"?'stroke-dasharray="2 2"':""}/><title>${esc(x.name)} · ${fmtDate(x.date)} · ${esc(D.verdicts[x.verdict][1])}</title></g>`})});
+ let ed="";if(tlMode==="lineage"){for(const x of X)for(const [pid,type,why] of x.parents){const a=pos[pid],b=pos[x.id];if(!a||!b)continue;const dx=Math.max(26,Math.abs(b[0]-a[0])/2),flat=Math.abs(b[1]-a[1])<3,h=Math.min(48,10+Math.abs(b[0]-a[0])*0.2);
+   const d=flat?`M${a[0]},${a[1]} Q${(a[0]+b[0])/2},${a[1]-2*h} ${b[0]},${b[1]}`:`M${a[0]},${a[1]} C${a[0]+dx},${a[1]} ${b[0]-dx},${b[1]} ${b[0]},${b[1]}`;
+   ed+=`<path class="edge" d="${d}" stroke="${ECOL[type]}" ${type==="replaced"?'stroke-dasharray="6 4"':""}><title>${esc(X.find(z=>z.id===pid).name)} → ${esc(x.name)} (${ENAME[type]}): ${esc(why)}</title></path>`}}
+ const s=document.getElementById("tl");s.innerHTML=g+ed+mk;s.querySelectorAll(".mk").forEach(m=>{m.onclick=()=>go(m.dataset.id);m.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(m.dataset.id)}}});
+ document.getElementById("legend").innerHTML=tlMode==="lineage"?Object.keys(ECOL).map(k=>`<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mute);white-space:nowrap"><svg width="26" height="8"><line x1="1" y1="4" x2="25" y2="4" stroke="${ECOL[k]}" stroke-width="2.5" ${k==="replaced"?'stroke-dasharray="6 4"':""}/></svg>${ENAME[k]}</span>`).join("")+`<span style="font-size:12px;color:var(--mute)">· hover a curve for why</span>`:VK.map(k=>badge(k)).join("");
+ document.getElementById("tlsub").textContent=tlMode==="lineage"?"How the experiments led to each other: each curve runs from an experiment to one it gave rise to. Hover a curve for the reason; click a mark to open that experiment below.":"When each experiment ran, by question, and how its predictions fared. Click a mark to open that experiment below.";
+ document.querySelectorAll("#tlmode button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.m===tlMode);b.onclick=()=>{tlMode=b.dataset.m;renderTimeline()}})}
 function renderFindings(){document.getElementById("findings").innerHTML=D.findings.map(([t,p,ids])=>`<li><b>${esc(t)}</b><p>${esc(p)}</p><div class="ev">${ids.map(id=>`<button data-go="${id}">${esc(X.find(x=>x.id===id).name)}</button>`).join("")}</div></li>`).join("");
  document.getElementById("retired").innerHTML=X.filter(x=>x.neg).map(x=>`<li>${esc(x.neg)} <button data-go="${x.id}">${esc(x.name)}</button></li>`).join("");
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))}

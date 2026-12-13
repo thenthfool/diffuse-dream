@@ -112,7 +112,7 @@ And geese will still a common lack
 Till they go and steal it back."""
 
 # Short public-domain pairs: (name, text) for each end. Frost's 1920 and 1923 poems, Williams 1923, Pound 1913,
-# Dickinson 1891, Blake 1794, and two traditional nursery rhymes.
+# Dickinson 1891, Blake 1794, Jane Taylor 1806 ("Twinkle, Twinkle"), and three traditional nursery rhymes.
 PAIRS = {
     "jabber-goose": (("Jabberwocky", JABBERWOCKY), ("The Goose and the Common", GOOSE)),
     "nursery": (("Humpty Dumpty", "Humpty Dumpty sat on a wall,\nHumpty Dumpty had a great fall.\nAll the king's horses and all the king's men\nCouldn't put Humpty together again."),
@@ -121,6 +121,8 @@ PAIRS = {
                 ("The Red Wheelbarrow", "so much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens.")),
     "decay": (("The Sick Rose", "O Rose, thou art sick!\nThe invisible worm\nThat flies in the night,\nIn the howling storm,\n\nHas found out thy bed\nOf crimson joy:\nAnd his dark secret love\nDoes thy life destroy."),
               ("Nothing Gold Can Stay", "Nature's first green is gold,\nHer hardest hue to hold.\nHer early leaf's a flower;\nBut only so an hour.\nThen leaf subsides to leaf.\nSo Eden sank to grief,\nSo dawn goes down to day.\nNothing gold can stay.")),
+    "sky": (("Twinkle, Twinkle, Little Star", "Twinkle, twinkle, little star,\nHow I wonder what you are!\nUp above the world so high,\nLike a diamond in the sky."),
+            ("Hey Diddle Diddle", "Hey diddle diddle,\nThe cat and the fiddle,\nThe cow jumped over the moon;\nThe little dog laughed\nTo see such sport,\nAnd the dish ran away with the spoon.")),
     "wit": (("Fire and Ice", "Some say the world will end in fire,\nSome say in ice.\nFrom what I've tasted of desire\nI hold with those who favor fire.\nBut if it had to perish twice,\nI think I know enough of hate\nTo say that for destruction ice\nIs also great\nAnd would suffice."),
             ("I'm Nobody! Who are you?", "I'm nobody! Who are you?\nAre you nobody, too?\nThen there's a pair of us \u2014 don't tell!\nThey'd banish us, you know.\n\nHow dreary to be somebody!\nHow public, like a frog\nTo tell your name the livelong day\nTo an admiring bog!")),
 }

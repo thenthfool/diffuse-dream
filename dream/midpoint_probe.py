@@ -16,6 +16,7 @@ For each candidate T, against the poems A and B (LLaDA-8B, block 24):
 A good midpoint has both near 0 and a low perplexity. No predictions: this is a probe, read as such.
 
   python3 -m dream.midpoint_probe
+  python3 -m dream.midpoint_probe --cands runs/plover-midpoints/probe-nursery.json --out plover-nursery
 """
 from __future__ import annotations
 
@@ -27,7 +28,13 @@ from dream.latent import Latent
 from dream.llada import MODEL, find_blocks, patch_transformers
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pair", default="nursery")
+    ap.add_argument("--cands", default="runs/midpoint-probe/candidates.json")
+    ap.add_argument("--out", default="", help="suffix for the results file; default writes results.json")
+    a = ap.parse_args(argv)
     import numpy as np
     import torch
     from scipy.optimize import linprog
@@ -46,7 +53,7 @@ def main() -> int:
     P = len(bos)
     judge = Overseer("watch")
     out = Path("runs/midpoint-probe")
-    cands = json.loads((out / "candidates.json").read_text())
+    cands = json.loads(Path(a.cands).read_text())
 
     def states(text):
         ids = tok(text, add_special_tokens=False).input_ids
@@ -54,7 +61,7 @@ def main() -> int:
         with torch.no_grad():
             return lat.capture(model, wte[x], 24, embeds=True)[0, P:].float().cpu()
 
-    (_, ta), (_, tb) = PAIRS["nursery"]
+    (_, ta), (_, tb) = PAIRS[a.pair]
     HA, HB = states(ta), states(tb)
     allh = torch.cat([HA, HB])
     mu, sd, d = allh.mean(0), allh.std(0).clamp_min(1e-3), allh.shape[1]
@@ -84,7 +91,7 @@ def main() -> int:
         rows.append(r)
         print(f"{c['name'][:38]:38s} tok={r['tokens']:3d} ppl={r['ppl']:7.1f} | pooled bal {r['pooled']['balance']:.2f} "
               f"det {r['pooled']['detour']:.2f} | W2 bal {r['w2']['balance']:.2f} det {r['w2']['detour']:.2f}", flush=True)
-    (out / "results.json").write_text(json.dumps({"d_AB": dAB, "rows": rows}, indent=1, ensure_ascii=False))
+    (out / (f"results-{a.out}.json" if a.out else "results.json")).write_text(json.dumps({"d_AB": dAB, "rows": rows}, indent=1, ensure_ascii=False))
     return 0
 
 

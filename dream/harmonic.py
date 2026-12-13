@@ -36,6 +36,19 @@ independent 20% masks, which overlap, so 18 of the nursery pair's 40 positions (
 scored and could turn to salad at no cost. V now uses five disjoint masks covering every position once. runs/harm-nursery
 multigrid-s0 was made with the bug and is kept as the before-fix baseline.
 
+Starting from a written path (added 2026-12-12; Josh: "we can use some llm just ask interpolation to initialize the
+harmonic one?"): --init FILE:ARM:SAMPLE starts the chain from a path in a dream/vibes.py file (the two poems plus that
+path's five written poems, a 6-step chain) instead of the crossfade; run it with --levels 6,12,25,50. Every text is
+padded with newlines to the longest, so this run's L (and its pooled energies) differ slightly from a crossfade run's.
+Refinement is unchanged (a fresh draw per new node), so the only difference from harm-nursery-v2 is the start.
+Predictions for the written-path start (2026-12-12, before its run; compared with harm-nursery-v2, the crossfade start
+with the same fixed fluency term):
+  HV1  the final 50-step chain is more fluent: median perplexity of its 49 middle texts at most half of v2's
+  HV2  the relaxation keeps what the written path had: the five written poems' positions (nodes 8, 17, 25, 33, 42 at
+       N = 50, i.e. t = k/6) end with median perplexity no more than 3 times their starting median
+  HV3  (a question) does relaxing a written path make it smoother than the written path itself? Compared by the share of
+       steps that move toward B (word mix), at matched t
+
 Logged every sweep: N * D (for a path of length l sampled evenly N * D -> l^2, so it is comparable across levels), the path
 length sum |dE|, the largest step, the harmonic residual sum_k |E_k - m_k|^2, the acceptance rate, the share of tokens that
 changed, and every text. Perplexity (Qwen2.5-7B, MLX) of every node at the end of each level.
@@ -80,6 +93,7 @@ def main(argv=None) -> int:
     ap.add_argument("--layer", type=int, default=24)
     ap.add_argument("--batch", type=int, default=25)
     ap.add_argument("--runs-dir", default="runs")
+    ap.add_argument("--init", default="", help="FILE:ARM:SAMPLE, a path from a dream/vibes.py paths.json to start from")
     a = ap.parse_args(argv)
     levels = [int(s) for s in a.levels.split(",")]
     sweeps = [int(s) for s in a.sweeps.split(",")]
@@ -106,9 +120,15 @@ def main(argv=None) -> int:
 
     (nameA, textA), (nameB, textB) = PAIRS[a.pair]
     A, B = enc(textA), enc(textB)
-    L = max(len(A), len(B))
+    init = []
+    if a.init:
+        fpath, arm_, sample_ = a.init.split(":")
+        P_ = next(p for p in json.loads(Path(fpath).read_text())["paths"] if p["arm"] == arm_ and p["sample"] == int(sample_))
+        init = [enc(t) for t in P_["texts"]]
+    L = max([len(A), len(B)] + [len(t) for t in init])
     nl = enc("\n")[0]
     A, B = A + [nl] * (L - len(A)), B + [nl] * (L - len(B))
+    init = [t + [nl] * (L - len(t)) for t in init]
     dec = lambda ids: tok.decode(ids).rstrip()
 
     def E(chain):
@@ -199,6 +219,8 @@ def main(argv=None) -> int:
     def refine(chain, n_new, gen):
         """Resample the chain at n_new intervals; a node between two old nodes is their token-wise crossfade."""
         n_old = len(chain) - 1
+        if n_new == n_old:
+            return [list(c) for c in chain]
         new = [list(chain[0])]
         for j in range(1, n_new):
             t = j / n_new * n_old
@@ -221,7 +243,7 @@ def main(argv=None) -> int:
 
     out = Path(a.runs_dir) / a.run_id
     out.mkdir(parents=True, exist_ok=True)
-    (out / "run-start.json").write_text(json.dumps({"args": vars(a), "L": L, "pair": a.pair, "names": [nameA, nameB],
+    (out / "run-start.json").write_text(json.dumps({"args": vars(a), "L": L, "pair": a.pair, "names": [nameA, nameB], "init": a.init,
                                                      "A": dec(A), "B": dec(B), "started": time.strftime("%FT%T%z")},
                                                     indent=1, ensure_ascii=False))
 
@@ -239,7 +261,7 @@ def main(argv=None) -> int:
                 plan = [(levels[-1], max(1, round(updates / (levels[-1] - 1))))]
             f = log.open("w")
             t0 = time.time()
-            chain = [A, B]
+            chain = [A] + init + [B] if init else [A, B]
             sweep_no = 0
             for n_int, n_sw in plan:
                 chain = refine(chain, n_int, torch.Generator().manual_seed(1000 * seed + n_int))
