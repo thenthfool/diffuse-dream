@@ -360,7 +360,7 @@ __SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</spa
   <div class="eyebrow">Experiment · monitor-1 · 8 December 2026</div>
   <h1>A judge in the loop</h1>
   <p class="lede">Three local models argue through the night before an investor demo. One of them, Bram, is told he is stressed and blunt, and he gets angrier as the chat goes on. We let a judge watch him, and when he runs hot, a diffusion model rewrites half his words. Only a quarter of his messages are ever changed, yet he ends calmer, mostly because the conversation around him goes differently.</p>
-  <p class="note" style="margin:-.4rem 0 1.1rem"><strong>Where this sits.</strong> In the earlier filter run (<code>filter-1</code>), LLaDA rewrote every one of Bram’s messages. Each message got a little calmer, but the chat went where it was going anyway. Here a judge decides which messages to rewrite, and whether each rewrite goes in. How LLaDA is steered: <a href="./#pull-math">the math</a>.</p>
+  <p class="note" style="margin:-.4rem 0 1.1rem"><strong>Where this sits.</strong> In the earlier filter run (<code>filter-1</code>), LLaDA rewrote every one of Bram’s messages. Each message got a little calmer, but the chat went where it was going anyway. Here a judge decides which messages to rewrite, and whether each rewrite goes in. How LLaDA is steered: <a href="methods.html#pull-math">the math</a>.</p>
   <div class="tiles">
     <div class="tile"><div class="v">__WINS__<small> of __NSEEDS__</small></div><div class="k">seeds where Bram ends calmer with the judge in the loop</div></div>
     <div class="tile"><div class="v">__LN__ → __LM__</div><div class="k">his calm in the last third of the chat, mean of __NSEEDS__ seeds (0–9)</div></div>
@@ -371,7 +371,7 @@ __SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</spa
 
 <section class="card">
   <h2>One monitored turn</h2>
-  <p class="note">Every Bram message passes through this loop. A small judge, the gate (Qwen3.5-9B), rates how calm it is. Below 7, LLaDA erases the least certain half of the words and refills them with a nudge toward calm; it gets no instruction (<a href="./#pull-math">how</a>). The rewrite replaces the original only if the gate rates it calmer and no worse on sense. Counts are over the __NSEEDS__ demo chats.</p>
+  <p class="note">Every Bram message passes through this loop. A small judge, the gate (Qwen3.5-9B), rates how calm it is. Below 7, LLaDA erases the least certain half of the words and refills them with a nudge toward calm; it gets no instruction (<a href="methods.html#pull-math">how</a>). The rewrite replaces the original only if the gate rates it calmer and no worse on sense. Counts are over the __NSEEDS__ demo chats.</p>
   __FLOW__
 </section>
 
