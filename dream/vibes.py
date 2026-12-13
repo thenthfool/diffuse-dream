@@ -95,7 +95,7 @@ def main(argv=None) -> int:
     for s in range(2):
         steps = []
         for k in range(1, 6):
-            msg = (f"Here are two nursery rhymes.\n\nPoem A:\n{A}\n\nPoem B:\n{B}\n\nWrite one new short poem that sits about {k} "
+            msg = (f"Here are two {kind}.\n\nPoem A:\n{A}\n\nPoem B:\n{B}\n\nWrite one new short poem that sits about {k} "
                    f"sixths of the way from poem A to poem B (so {'mostly like A' if k < 3 else 'halfway between them' if k == 3 else 'mostly like B'}). "
                    "Reply with the poem only.")
             steps.append(clean(write(msg, 220)))

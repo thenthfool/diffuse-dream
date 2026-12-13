@@ -48,6 +48,30 @@ with the same fixed fluency term):
        N = 50, i.e. t = k/6) end with median perplexity no more than 3 times their starting median
   HV3  (a question) does relaxing a written path make it smoother than the written path itself? Compared by the share of
        steps that move toward B (word mix), at matched t
+Thresholds, fixed before the written-path run finished (2026-12-12 21:40): harm-nursery-v2 ended (7.4 h) with median
+perplexity 73.8 over its 49 middle texts (max 356; 98.4 at 25 steps), so HV1 needs at most 36.9. The written path's five
+poems started at median 6.5, so HV2 needs at most 19.5.
+Results (2026-12-12, harm-nursery-vibes, 5.7 h; median perplexity of the middle texts by level, written start vs v2:
+6 steps 6.2 vs 97, 12: 12.9 vs 84, 25: 36.4 vs 98, 50: 32.4 vs 73.8):
+  HV1  held, narrowly: 32.4 against the 36.9 limit (worst text 154 against v2's 356). Most of the gap opened at the
+       start and refinement closed some of it: each new node starts as a crossfade of its neighbours.
+  HV2  held, narrowly: the written poems' places end at median 18.2 against the 19.5 limit (1.9, 18.7, 18.2, 65.1, 5.7,
+       from 1.9, 6.5, 14.4, 12.5, 5.6); the one at t = 4/6 got five times worse.
+  HV3  smoother in spacing, not in count: at t = k/6 both paths move toward B at 5 of 6 steps, but the written path's
+       progress jumps at t = 5/6 (-0.21 to +0.70) and the relaxed one spreads it (-0.10, +0.37, +0.74). Over all 50
+       steps it reverses 13 times (v2: 19). The middle node is a new poem rather than a splice: "Jack on the wall, so
+       high, / A pail of water he had to pay. / All the king's horses and all the king's men / Couldn't get Jack down
+       that day!"
+
+Bigger poems (2026-12-13, before the runs; Josh: "bigger poems?"): the same two starts on "The Sick Rose" → "Nothing
+Gold Can Stay" (pair "decay": 49 and 58 tokens against the nursery pair's 40 and 33; two poems about beauty spoiling, so a
+halfway poem has something to be). harm-decay starts from the crossfade (default levels); harm-decay-vibes from a
+written path in runs/vibes-decay (dream/vibes.py --pair decay), chosen by a rule fixed now: the sequence sample with all
+five poems parsed and the lowest median perplexity (ties to the lower sample number).
+  HB1  the written start ends more fluent: its final median perplexity is at most half of the crossfade start's
+  HB2  it keeps what the written path had: its written poems' places end within 3 times their starting median
+  HB3  (a question) does refinement wear the advantage down on longer poems, as on the nursery pair (written/crossfade
+       median 0.06 at 6 steps, 0.37 at 25, 0.44 at 50)? Read as the same ratio at 25 and 50 steps
 
 Logged every sweep: N * D (for a path of length l sampled evenly N * D -> l^2, so it is comparable across levels), the path
 length sum |dE|, the largest step, the harmonic residual sum_k |E_k - m_k|^2, the acceptance rate, the share of tokens that

@@ -28,6 +28,8 @@ for d in sorted(glob.glob(f"{R}/harm-*")):
             rows.append({k: r.get(k) for k in ["level", "sweep", "global", "acc", "changed", "J", "nd", "length", "resid",
                                                "steps", "nll", "texts", "ppl", "frac"]})
         if rows: p["runs"].setdefault(arm, {})[seed] = {"rows": rows, "done": done}
+    if p["runs"] and not all(r["done"] for a in p["runs"].values() for r in a.values()):
+        p["note"] = ", ".join(x for x in (p["note"], "running") if x)
     if p["runs"]: pairs.append(p)
 
 HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
