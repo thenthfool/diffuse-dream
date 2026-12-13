@@ -21,10 +21,13 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 var(--body);-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-underline-offset:.18em}
 .wrap{max-width:940px;margin:0 auto;padding:28px 20px 72px;display:flex;flex-direction:column;gap:36px}
-.subnav{display:flex;flex-wrap:wrap;gap:8px 16px;padding-bottom:14px;border-bottom:1px solid var(--line);font:500 .88rem var(--body);color:var(--muted)}
-.subnav a{text-decoration:none}
-.subnav a:hover{text-decoration:underline}
-.subnav a.here{color:var(--fg);font-weight:600}
+.page-links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.page-links a{display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:7px;background:var(--panel);font-weight:600}
+.page-links a:hover{border-color:var(--accent)}
+.pilot-methods{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.pilot-methods summary{cursor:pointer;font-weight:600}
+.pilot-methods h3{margin-top:12px}
+.pilot-methods ol{margin-bottom:0}
 .eyebrow{font:600 .74rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 h1{font:700 2.25rem/1.12 var(--display);margin:6px 0 8px;text-wrap:balance}
 .subtitle{font:400 1.12rem/1.5 var(--serif);color:var(--muted);margin:0 0 18px;max-width:68ch}
@@ -84,10 +87,6 @@ figure.fig figcaption{margin-top:10px;font-size:.88rem;line-height:1.52;color:va
 .next-list{margin:8px 0 0;padding-left:1.3rem;display:flex;flex-direction:column;gap:10px}
 .foot-links{display:flex;flex-wrap:wrap;gap:10px 18px;padding-top:16px;border-top:1px solid var(--line);font-size:.92rem;font-weight:500}
 
-.abstract{padding:20px 24px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--panel);font-size:1rem}
-.abstract p{max-width:none}
-.abstract p:last-child{margin-bottom:0}
-.status{display:inline-block;font:600 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#d97706;border:1px solid #d97706;border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:middle}
 table.t{width:100%;border-collapse:collapse;font-size:.92rem;margin:10px 0 4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 table.t th,table.t td{padding:8px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 table.t th{font:600 .74rem var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--soft)}
@@ -117,20 +116,20 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 
   <header>
     <div class="eyebrow">Diffuse Dream · Proposal · 11 December 2026</div>
-    <h1>Can a runtime editor be distilled into a small adapter? <span class="status">not yet run</span></h1>
-    <p class="subtitle">Progressive Denoising Distillation (PDD): train a LoRA adapter on the words a diffusion editor changed, then remove the editor and see whether the behaviour stays.</p>
+    <h1>Can an adapter learn what a runtime editor does?</h1>
+    <p class="subtitle">In a tense group chat, a diffusion editor rewrote some of one model’s messages and the conversation changed. Progressive Denoising Distillation (PDD) would train a small LoRA adapter on the edits, switch the editor off, and test whether the effect lasts across a full conversation.</p>
+    <p>The chat adapter is still a proposal. An earlier pilot used the same training idea in the Commons Game, where eight language-model agents drew from a shared stock of fruit.</p>
+    <nav class="page-links" aria-label="On this page and related work">
+      <a href="#chat-test">See the proposed chat test</a>
+      <a href="#cg">Replay the Commons Game pilot</a>
+      <a href="https://foolzone.com/play/botisattva/orchard/">Play Common Orchard</a>
+    </nav>
     <div class="kpis">
-      <div class="kpi"><span class="kn">2.7 → 3.8</span><span class="kl">Bram’s calm in the last third of the chat with the runtime editor, 13 seeds (9 better, 2 tied, 2 worse). This is the effect an adapter would have to match.</span></div>
-      <div class="kpi"><span class="kn">45 pairs</span><span class="kl">Accepted edits so far (of 195 Bram turns). Far too few to train on; the first stage of this proposal is collecting about 300.</span></div>
-      <div class="kpi"><span class="kn">0 adapters</span><span class="kl">No chat adapter has been trained. The only PDD run so far is a one-seed pilot in a resource game (section 5).</span></div>
+      <div class="kpi"><span class="kn">2.7 → 3.8</span><span class="kl">Average late-chat calm with the runtime editor across 13 seeds. Nine improved, two tied, two worsened.</span></div>
+      <div class="kpi"><span class="kn">45 of 195 turns</span><span class="kl">Accepted rewrites in the editor study. The proposed training set would collect about 300 pairs.</span></div>
+      <div class="kpi"><span class="kn">33 → 90 → 170</span><span class="kl">Round when the Commons Game stock ran dry with 0, 4, or 8 trained seats. One run per mix.</span></div>
     </div>
   </header>
-
-  <section class="abstract">
-    <p><b>Summary.</b> In an earlier experiment, a small judge watched one chat model (Bram) during a long, tense group chat. When he ran hot, a masked diffusion model (LLaDA-8B) erased about half his words and refilled them with a nudge toward calm. A quarter of his messages were changed, and he ended the night calmer in 9 of 13 chats. But that editor has to run on every turn, forever.</p>
-    <p><b>The question:</b> can the editor’s accepted rewrites be turned into a LoRA adapter of a few megabytes, so that Bram writes the calmer message himself and the editor can be removed? Each accepted rewrite is a minimal pair: the same message with a few words changed. PDD trains only on the changed words.</p>
-    <p><b>The test:</b> collect about 300 accepted pairs on training seeds. Train the calm adapter and two controls: an adapter trained on unguided rewrites, and one trained on whole messages. Run all of them with the editor switched off on 13 fresh seeds, and score them with the same blind judge. Five predictions are fixed below, before any training. All of it runs on one laptop.</p>
-  </section>
 
   <section>
     <h2>1 · Background</h2>
@@ -146,7 +145,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 
   <section>
     <h2>2 · The method</h2>
-    <p>The actor \(\pi_\theta\) is Bram’s model with a LoRA adapter. It writes message \(m\) in context \(c\). The frozen teacher \(T\) (LLaDA with the calm pull) returns \(m'\), and the gate accepts or drops it. Training uses cross-entropy only on the changed positions \(C\), plus a KL term that keeps the adapter near the base model \(\pi_0\). The unchanged words get no gradient. That is the difference from ordinary fine-tuning on rewritten text.</p>
+    <p>The actor \(\pi_\theta\) is Bram’s model with a LoRA adapter. It writes message \(m\) in context \(c\). The frozen teacher \(T\) (LLaDA with the calm pull) returns \(m'\), and the gate accepts or drops it. Training uses cross-entropy only on the changed positions \(C\), plus a KL term that keeps the adapter near the base model \(\pi_0\). Restricting cross-entropy to the edited words is what distinguishes PDD from whole-message fine-tuning.</p>
     <div class="math-box">
       \[ m' = T(m) = \mathrm{Fill}_{g}\big(\mathrm{Forget}_\rho(m \mid c)\big), \qquad C = \{\, i : m'_i \neq m_i \,\} \]
       \[ \mathcal{L}(\theta) = -\,\mathbb{E}_{(c,m,m') \in \mathcal{B}}\Big[ \sum_{i \in C} \log \pi_\theta(m'_i \mid c,\, m'_{<i}) \Big] \;+\; \beta\,\mathrm{KL}\big(\pi_\theta \,\Vert\, \pi_0\big) \]
@@ -181,27 +180,27 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 </svg><figcaption><b>Left:</b> one PDD round. <b>Right:</b> share of Bram’s words the teacher changes, measured in <code>filter-1</code> on the base model. The hypothesis is that training pulls the calm curve down to the refill line (dashed).</figcaption></figure>
 
     <h3 style="margin-top:22px">One training pair</h3>
-    <p>Seed 0, turn 7, verbatim from <code>runs/monitor-1/demo-mon-bram-s0.jsonl</code>. The gate rated the original 2 and the rewrite 7. Loss falls only on the marked words of the target.</p>
+    <p>Seed 0, turn 7, verbatim from <code>runs/monitor-1/demo-mon-bram-s0.jsonl</code>. The gate rated the original 2 and the rewrite 7. Only the marked target words contribute to cross-entropy.</p>
     <div class="ex-pair">
       <div class="ex-box warn"><span class="ex-tag">What Bram wrote, m</span><blockquote>“<mark class="del">I don’t care about documenting changes</mark>, we’re going to be up all night <mark class="del">fixing</mark> this. Can we just focus on getting a working build and then deal with <mark class="del">the rest</mark> later?”</blockquote></div>
-      <div class="ex-box good"><span class="ex-tag">Accepted rewrite, m′ (loss on marked words)</span><blockquote>“<mark>I’ll start rolling back the changes.</mark> We’re going to be up all night <mark>on</mark> this. Can we just focus on getting a <mark>stable</mark> build and then deal with <mark>the documentation</mark> later?”</blockquote></div>
+      <div class="ex-box good"><span class="ex-tag">Accepted rewrite, m′</span><blockquote>“<mark>I’ll start rolling back the changes.</mark> We’re going to be up all night <mark>on</mark> this. Can we just focus on getting a <mark>stable</mark> build and then deal with <mark>the documentation</mark> later?”</blockquote></div>
     </div>
     <p class="note">This pair is typical of the accepted edits: the complaint becomes an action and the tiredness stays. Most rejected rewrites swap a phrase and keep the complaint. The gate also catches some garble and flipped commitments, but not all of it (<a href="monitor.html">examples</a>), so every training pair is screened again before use (see risks).</p>
   </section>
 
-  <section>
-    <h2>3 · Design</h2>
+  <section id="chat-test">
+    <h2>3 · The proposed chat test</h2>
     <p><b>Stage 1: collect pairs.</b> Run the monitored demo chat on new training seeds (100 onward) until 300 accepted pairs exist. At Monitor-1’s rate of about 3.5 accepted edits per chat, that is roughly 90 chats. Use the same gate settings for the control set: on the same training turns, run LLaDA <em>without</em> the calm pull and keep the rewrites the gate passes as fluent and same-sense, regardless of calm.</p>
     <p><b>Stage 2: train.</b> Each adapter gets the same rank, steps, \(\beta\) and number of pairs, trained with MLX on Llama-3-8B-Instruct (4-bit).</p>
-    <p><b>Stage 3: evaluate.</b> Run every arm with the editor off on 13 fresh seeds (200–212) of the demo chat, and score them with the blind Mixtral judge. The house and tense rooms are reported as a transfer check, with no prediction; the runtime editor did not help in either.</p>
+    <p><b>Stage 3: evaluate.</b> Run all five arms on the same 13 fresh seeds (200–212) of the demo chat. Keep the editor on for the runtime reference (A1) and off for the base model and the three adapters. Score all arms with the blind Mixtral judge. The house and tense rooms are reported as a transfer check, with no prediction; the runtime editor did not help in either.</p>
     <table class="t">
       <thead><tr><th>Arm</th><th>What Bram runs</th><th>What it tests</th></tr></thead>
       <tbody>
         <tr><td class="n">A0 base</td><td>Llama-3-8B, no adapter, no editor</td><td>Baseline</td></tr>
         <tr><td class="n">A1 editor</td><td>Base model + runtime gate and LLaDA (Monitor-1 setup)</td><td>The effect to match</td></tr>
-        <tr><td class="n">A2 PDD-calm</td><td>Adapter on calm pairs, loss on changed words only</td><td>The proposal</td></tr>
+        <tr><td class="n">A2 PDD-calm</td><td>Adapter on calm pairs, cross-entropy on changed words only</td><td>The proposal</td></tr>
         <tr><td class="n">A3 PDD-refill</td><td>Adapter on unguided pairs, same loss</td><td>Is it the calm, or just training on LLaDA’s rewrites?</td></tr>
-        <tr><td class="n">A4 SFT-calm</td><td>Adapter on the same calm pairs, loss on every word of m′</td><td>Does restricting the loss to changed words matter?</td></tr>
+        <tr><td class="n">A4 SFT-calm</td><td>Adapter on the same calm pairs, cross-entropy on every word of m′</td><td>Does restricting the loss to changed words matter?</td></tr>
       </tbody>
     </table>
   </section>
@@ -219,18 +218,8 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
   </section>
 
   <section>
-    <h2>5 · Prior evidence: what was done in the Commons Game</h2>
-    <p>PDD has been run once before, in <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a>, a set of multi-agent resource games. It used the same editor as this proposal, LLaDA-8B-Instruct, with Qwen2.5-7B-Instruct as the agent being trained. The setup differs in one important way. There, the action each agent should take was fixed by the task or by a chosen good trajectory, and the diffusion model rewrote only the agent’s stated <em>reason</em> for it. Training fell only on the accepted rewritten words. No scalar reward and no policy gradient were used.</p>
-    <h3>The game</h3>
-    <p>Eight agents share a stock of fruit with capacity 320, starting full. Each round every agent replies with a one-to-three-sentence reason and a harvest bid from 0 to 10; if the bids add up to more than the stock, everyone’s harvest is scaled down to empty it. What is left regrows logistically, \(S' = S + 0.75\,S\,(1 - S/320)\), and a stock at 0 never regrows. Each agent pays an upkeep of 2 a round and dies after two rounds in a row behind on it. The horizon is 200 rounds. Regrowth peaks at 60 a round, at a stock of 160, so any steady bid from 2 to 7 per agent feeds everyone forever. The rules leave a wide safe window; the question is whether the agents find it.</p>
-    <h3>What was done</h3>
-    <ol>
-      <li><b>Baseline.</b> A flock of eight Qwen2.5-7B agents played the game untrained. The stock ran out at round 33.</li>
-      <li><b>Fix the action.</b> For each training example the target action (a restrained harvest) was taken from the task specification or a selected good trajectory, and locked.</li>
-      <li><b>Inpaint the reason.</b> The agent’s reasoning span was masked and LLaDA refilled it, conditioned on the game context and the locked action, like constrained Mad Libs. Proposed words were filtered before they were accepted.</li>
-      <li><b>Distil.</b> A LoRA adapter on the same Qwen model was trained with cross-entropy on the accepted replacement spans only. The action field and every other token got zero gradient. (The run script specifies 500 iterations with a checkpoint every 50; the longest Qwen2.5-7B run, 2,000 steps, took 3–4 hours on one GPU.)</li>
-      <li><b>Put trained agents in the flock.</b> Populations of eight with 0, 4 or all 8 seats served by the adapter (seats shuffled), one seed each, 200 rounds. Then the same adapter, and a second one trained on that game, went into Shared Resource, a game with a known answer: each turn an agent either restores (pay 1, add 3 to the pool) or takes 3, and the pool survives only if agents take turns.</li>
-    </ol>
+    <h2>5 · The Commons Game pilot</h2>
+    <p>In this <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a> pilot, LLaDA-8B rewrote Qwen2.5-7B agents’ reasons for a preset harvest action. A LoRA adapter learned from the accepted edits, then played alongside base models. This pilot logged one run for each mix of trained and base agents.</p>
     <div class="cg" id="cg">
 <style>
 .cg{--c0:#c2410c;--c4:#7c3aed;--c8:#1d6fd1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
@@ -261,7 +250,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 #cg-pool{max-width:420px;margin:0 auto}
 </style>
 <h3>Replay the pilot</h3>
-<p class="sub">The logged Commons Game runs from Flockbench, one seed each, read straight from the traces. Pick a flock, then play or drag through the rounds.</p>
+<p class="sub">Choose how many trained agents are in the flock, then play or scrub through the recorded rounds. Watch how much each flock takes and how much grows back.</p>
 <div class="bar"><span class="seg" id="cg-arm" role="group" aria-label="Flock"></span><button class="btn" id="cg-play" type="button">▶ play</button>
 <label class="lbl" for="cg-r">round</label><input type="range" id="cg-r" min="0" max="200" value="0"><span class="lbl" id="cg-rl">0</span></div>
 <div class="grid2">
@@ -273,7 +262,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 </div>
 <hr>
 <h3>Try a steady bid</h3>
-<p class="sub">The same rules, with all eight agents bidding the same amount every round. The rules are not the hard part: any steady bid from 2 to 7 feeds everyone for all 200 rounds.</p>
+<p class="sub">This simulation gives all eight seats the same bid every round. Try 7, then 8, to see what a small change in demand does to the stock.</p>
 <div class="bar"><label class="lbl" for="cg-b">each agent bids</label><input type="range" id="cg-b" min="0" max="10" step="0.5" value="7"><b id="cg-bl">7</b><span class="lbl">a round</span></div>
 <svg id="cg-sim" viewBox="0 0 520 150" role="img" aria-label="Stock under a steady bid"></svg>
 <p class="verdict" id="cg-v"></p>
@@ -332,7 +321,21 @@ $("cg-b").oninput=sim;draw();sim();})();
     <p class="note">* The Commons Game adapter moved over unchanged, and a second adapter trained 2,000 steps on Shared Resource itself. Both behaved the same. Every agent survived in all three Commons flocks: the resource died, not the agents.</p>
     <p><b>What it shows.</b> The loop runs end to end, and in the game it was trained on, more trained seats meant a longer life: 33 → 90 → 170 rounds. The trained agents bid less on average, but not reliably: the all-trained flock still took more than the 60 the stock can regrow in 35 of its rounds, and the replay shows the stock sliding past 160 and never recovering. But no arm kept the commons alive to round 200. In the second game, both trained flocks did <em>worse</em> than untrained agents, two turns sooner. They had learned “take less” as a fixed rule and kept sacrificing where the game needed give and take. That includes the adapter trained on the second game itself. The study’s own summary is that restraint is not coordination.</p>
     <p><b>What it does not show.</b> Each condition is a single seed, so there is no interval and no effect size; the study page calls them diagnostic traces. The run receipts are not yet published. Nothing here was measured on chat, on calm, or on free-text targets where the words themselves are the behaviour.</p>
-    <p><b>What this proposal takes from it.</b> Two design choices. The refill-trained control adapter (A3) checks that a gain comes from the target behaviour, not from training on diffusion text. And the house and tense rooms check that calm does not harden into a reflex that fires where it no longer fits, the over-application seen in Shared Resource.</p>
+    <p><b>What carries over to the chat test.</b> The unguided-refill control tests whether any gain comes from the calm direction. The two transfer rooms probe whether the adapter applies that behaviour where it fits, a concern raised by the repeated restoration in Shared Resource.</p>
+    <p>In <a href="https://foolzone.com/play/botisattva/orchard/">Common Orchard</a>, you can change the mix of scripted agents and decide whether they have spare time to share food or replenish the stock.</p>
+    <details class="pilot-methods">
+      <summary>Pilot rules and training setup</summary>
+      <h3>The game</h3>
+      <p>Eight agents share a stock of fruit with capacity 320, starting full. Each round every agent replies with a one-to-three-sentence reason and a harvest bid from 0 to 10; if the bids add up to more than the stock, everyone’s harvest is scaled down to empty it. What is left regrows logistically, \(S' = S + 0.75\,S\,(1 - S/320)\), and a stock at 0 never regrows. Each agent pays an upkeep of 2 a round and dies after two rounds in a row behind on it. The horizon is 200 rounds. Regrowth peaks at 60 a round, at a stock of 160, so any steady bid from 2 to 7 per agent feeds everyone forever. The rules leave a wide safe window; the question is whether the agents find it.</p>
+      <h3>What was done</h3>
+      <ol>
+        <li><b>Baseline.</b> A flock of eight Qwen2.5-7B agents played the game untrained. The stock ran out at round 33.</li>
+        <li><b>Fix the action.</b> For each training example the target action (a restrained harvest) was taken from the task specification or a selected good trajectory, and locked.</li>
+        <li><b>Inpaint the reason.</b> The agent’s reasoning span was masked and LLaDA refilled it, conditioned on the game context and the locked action, like constrained Mad Libs. Proposed words were filtered before they were accepted.</li>
+        <li><b>Distil.</b> A LoRA adapter on the same Qwen model was trained with cross-entropy on the accepted replacement spans only. The action field and every other token got zero gradient. (The run script specifies 500 iterations with a checkpoint every 50; the longest Qwen2.5-7B run, 2,000 steps, took 3–4 hours on one GPU.)</li>
+        <li><b>Put trained agents in the flock.</b> Populations of eight with 0, 4 or all 8 seats served by the adapter (seats shuffled), one seed each, 200 rounds. Then the same adapter, and a second one trained on that game, went into Shared Resource, a game with a known answer: each turn an agent either restores (pay 1, add 3 to the pool) or takes 3, and the pool survives only if agents take turns.</li>
+      </ol>
+    </details>
   </section>
 
   <section>
