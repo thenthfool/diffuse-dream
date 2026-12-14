@@ -1,6 +1,9 @@
 """Agent: Plover (Claude Code) · 2026-12-09
 
 Build docs/report.html (and, with --pdf, docs/diffuse-dream-report.pdf): the short, finished write-up of Diffuse Dream.
+2026-12-14 (Plover): restructured as a conference-style paper (abstract, contributions, related work, method with
+equations, results by research question with sign tests and bootstrap intervals, PDD, limitations, impact,
+reproducibility, appendix).
 Numbers come from runs/ where they are computed here (monitor-1, lively-1, keepsake-audit-1); the rest are quoted
 from the experiments' own pages and journals, which link back to code and logs.
 
@@ -184,6 +187,86 @@ def C(n):
     return f'<span class="c">[<a href="#r{n}">{n}</a>]</span>'
 
 
+def sign_p(wins, losses):
+    """One-sided exact sign test, ties dropped."""
+    from math import comb
+    n = wins + losses
+    return sum(comb(n, k) for k in range(wins, n + 1)) / 2 ** n if n else float("nan")
+
+
+def boot_ci(xs, B=10000, seed=0):
+    """95% percentile bootstrap CI of the mean, resampling seeds."""
+    import random
+    rng = random.Random(seed)
+    n = len(xs)
+    ms = sorted(mean([xs[rng.randrange(n)] for _ in range(n)]) for _ in range(B))
+    return ms[int(0.025 * B)], ms[int(0.975 * B) - 1]
+
+
+def sg(x, d=2):
+    """Signed number with a typographic minus."""
+    return f"{x:+.{d}f}".replace("-", "−")
+
+
+def timing_table(CT, cbase, cfull):
+    rows = []
+    for arm, lab in ARMS_CTL:
+        per, n = CT[arm]
+        mu = mean(per)
+        w = sum(x > y for x, y in zip(per, CT["none"][0]))
+        share = "—" if arm == "none" else f"{round(100 * (mu - cbase) / cfull)}%".replace("-", "−")
+        rows.append(f'<tr><td>{lab}</td><td class="num">{mu:.2f}</td><td class="num">{"—" if arm == "none" else sg(mu - cbase)}</td>'
+                    f'<td class="num">{share}</td><td class="num">{"—" if arm == "none" else f"{w}/6"}</td>'
+                    f'<td class="num">{"—" if arm == "none" else n}</td></tr>')
+    return ('<div class="table-wrap" role="region" aria-label="Timing controls" tabindex="0"><table class="cmp">'
+            '<caption>Table 1 · Timing controls (demo room, seeds 0–5). Bram’s mean calm over turns 30–44, 0–9, blind Mixtral judge.</caption>'
+            '<thead><tr><th scope="col">Condition</th><th scope="col">Calm</th><th scope="col">Δ vs none</th><th scope="col">Share of gain</th>'
+            '<th scope="col">Seeds above none</th><th scope="col">Edits accepted</th></tr></thead><tbody>' + "".join(rows) + '</tbody></table></div>')
+
+
+TRANSFER_BASE = {"calm": 7.14, "entertaining": 3.97, "on_topic": 8.22, "words": 33.2, "coherent": 7.95}   # dream/transfer.py docstring
+
+
+def transfer_table():
+    m = json.load(open(ROOT / "runs/transfer-1/matrix.json"))
+    G, W = m["mean_gain"], m["wins"]
+    lab = {"calm": "calm", "fun": "fun", "topic": "on topic", "brief": "brief"}
+    cols = [("calm", "Calm"), ("entertaining", "Entertaining"), ("on_topic", "On topic"), ("brevity", "Δ words"), ("coherent", "Coherent")]
+    head = "".join(f'<th scope="col">{c}</th>' for _, c in cols)
+    base = (f'<tr class="base"><td>no line (mean)</td><td class="num">{TRANSFER_BASE["calm"]:.2f}</td><td class="num">{TRANSFER_BASE["entertaining"]:.2f}</td>'
+            f'<td class="num">{TRANSFER_BASE["on_topic"]:.2f}</td><td class="num">{TRANSFER_BASE["words"]:.1f}</td><td class="num">{TRANSFER_BASE["coherent"]:.2f}</td></tr>')
+    rows = []
+    for a in m["arms"]:
+        cells = []
+        for k, _ in cols:
+            g, w = G[a][k], W[a][k]
+            v = sg(-g, 1) if k == "brevity" else sg(g)
+            own = (a, k) in {("calm", "calm"), ("fun", "entertaining"), ("topic", "on_topic"), ("brief", "brevity")}
+            cells.append(f'<td class="num{" own" if own else ""}">{v} <span class="w">({w})</span></td>')
+        rows.append(f'<tr><td>+ {lab[a]} line</td>{"".join(cells)}</tr>')
+    return ('<div class="table-wrap" role="region" aria-label="Transfer map" tabindex="0"><table class="cmp">'
+            '<caption>Table 2 · Trait transfer (60 chats, 2,700 messages). Change from the no-line baseline when every member gets one extra persona line; '
+            'in parentheses, chats of 12 that moved up (for Δ words, chats with shorter messages). Shaded: each line’s own target.</caption>'
+            f'<thead><tr><th scope="col">Arm</th>{head}</tr></thead><tbody>{base}{"".join(rows)}</tbody></table></div>')
+
+
+EQ_T = r"\[ T_g(x) = \mathrm{Fill}_g\big(\mathrm{Forget}_\rho(x \mid c)\big) \]"
+EQ_GUIDE = (r"\[ \begin{aligned} \tilde\ell_{j,v} &= \ell_{j,v} - \lambda\; \mathrm{z}_{\mathcal{K}_j}\!\Big( w_v^{\top}\, \nabla_{e_j} \big\lVert E_{24}(x) - d \big\rVert^2 \Big),"
+            r"\qquad v \in \mathcal{K}_j = \operatorname{top\text{-}64}(\ell_{j,\cdot}), \\ "
+            r"d &= \frac{\bar E_{24}(\text{steady}) - \bar E_{24}(\text{agitated})}{\lVert \bar E_{24}(\text{steady}) - \bar E_{24}(\text{agitated}) \rVert}. \end{aligned} \]")
+EQ_PDD = r"""
+<p>Let \(\pi_\theta\) be Bram’s model with a LoRA adapter and \(\pi_0\) the base model. For a draft \(m\) in context \(c\), the teacher’s rewrite and the changed positions are</p>
+\[ m' = T_g(m), \qquad C(m,m') = \{\, i : m'_i \neq m_i \,\}, \]
+<p>with \(C\) exact in LLaDA’s tokens (the refill keeps every position) and carried onto Llama-3’s tokens of \(m'\) by a word-level diff. The gate’s scores \(s_{\text{calm}}, s_{\text{coh}}, s_{\text{top}} \in \{0,\dots,9\}\) define the kept pairs,</p>
+\[ \begin{aligned} \mathcal{B} = \big\{ (c,m,m') :\;& s_{\text{calm}}(m) &lt; 7,\;\; s_{\text{calm}}(m') &gt; s_{\text{calm}}(m), \\ & s_{\text{coh}}(m') \ge s_{\text{coh}}(m) - 1,\;\; s_{\text{top}}(m') \ge s_{\text{top}}(m) - 1 \big\}, \end{aligned} \]
+<p>and the objective puts cross-entropy only on the changed tokens, with unchanged tokens kept in the context, plus a KL anchor to the base model:</p>
+\[ \mathcal{L}(\theta) = -\,\mathbb{E}_{(c,m,m') \in \mathcal{B}}\Big[ \sum_{i \in C(m,m')} \log \pi_\theta(m'_i \mid c,\, m'_{&lt;i}) \Big] \;+\; \beta\,\mathrm{KL}\big(\pi_\theta \,\Vert\, \pi_0\big). \]
+<p>Training stops at an approximate fixed point of the teacher. Unguided refill also swaps near-synonyms, so the criterion compares the calm teacher’s edit rate on the actor’s own drafts with that of unguided refill (\(g = 0\)):</p>
+\[ \delta_g(\theta) = \mathbb{E}_{c,\; m \sim \pi_\theta(\cdot \mid c)} \frac{|C(m, T_g(m))|}{|m|}, \qquad \text{stop when}\quad \delta_{\text{calm}}(\theta) \approx \delta_{0}(\theta). \]
+<p>On the base model \(\delta_{\text{calm}} = 0.22\) and \(\delta_0 = 0.17\) (<code>filter-1</code>). The LoRA rank, step count, \(\beta\) and the contexts over which the KL is averaged are not yet fixed; all adapters will share them.</p>
+"""
+
+
 def main(pdf=False):
     M = monitor_numbers()
     LV, ACC = lively_numbers()
@@ -195,172 +278,180 @@ def main(pdf=False):
     CFIG = controls_fig(CT)
     d = lambda sc, arm, k="entertaining": f"{LV[(sc, arm)][k]:.1f}"
     fw = [x for x in AU["plain_first_wrong"] if x]
-    body = f'''
-<header>
-  <div class="eyebrow">Diffuse Dream · Technical Report · updated 14 December 2026</div>
-  <h1>Where should a model’s character live over a long run?</h1>
-  <p class="byline">Josh Vekhter, with Plover (Claude Code) and the AI collaborators named on the <a href="./#team">project page</a>. Pilot studies on LLaDA-8B and three 7B–9B open-weight models; every figure links to its run and logs. All 62 preregistered predictions and outcomes are in the <a href="explorer.html">lab notebook</a>, and all 131 chats are in <a href="transcripts.html">raw transcripts</a>.</p>
+    pct_acc = round(100 * M["n_acc"] / M["n_turns"])
+    diffs = [s["last_m"] - s["last_n"] for s in M["seeds"]]
+    losses = sum(x < 0 for x in diffs); ties = sum(x == 0 for x in diffs)
+    lo, hi = boot_ci(diffs)
+    p_sign = sign_p(M["wins"], losses)
+    no0 = mean(diffs[1:])
+    n_trig = sum(s["trig"] for s in M["seeds"])
+    CAL = bm.gate_calibration()
+    TT = timing_table(CT, cbase, cfull)
+    TR = transfer_table()
+    body = rf'''
+<header class="paper-head">
+  <div class="eyebrow">Diffuse Dream · Preprint · 14 December 2026</div>
+  <h1>Record, Context, or Weights? Long-Horizon Drift and Sparse Steering with a Masked Diffusion Editor</h1>
+  <p class="byline">Josh Vekhter, with Plover (Claude Code) and the AI collaborators named on the <a href="./#team">project page</a>. Code, logs, predictions and all 131 chat transcripts: <a href="https://github.com/thenthfool/diffuse-dream">github.com/thenthfool/diffuse-dream</a> · <a href="transcripts.html">transcripts</a> · <a href="explorer.html">lab notebook</a>.</p>
   <nav class="toc" aria-label="Report sections">
-    <a href="#s1">1 · Question</a>
-    <a href="#s2">2 · Why diffusion</a>
-    <a href="#q1">Q1 · Drift</a>
-    <a href="#q2">Q2 · Steering</a>
-    <a href="#q3">Q3 · Persistence</a>
-    <a href="#q4">Q4 · Paths</a>
-    <a href="#limits">4 · Limits</a>
-    <a href="#next">5 · Next</a>
+    <a href="#s1">1 Introduction</a>
+    <a href="#s2">2 Related work</a>
+    <a href="#s3">3 Method</a>
+    <a href="#s4">4 Results</a>
+    <a href="#next">5 PDD</a>
+    <a href="#limits">6 Limitations</a>
+    <a href="#s7">7 Conclusion</a>
     <a href="#refs">References</a>
+    <a href="#appendix">Appendix</a>
     <a href="diffuse-dream-report.pdf" class="toc-pdf">Download PDF ↓</a>
   </nav>
-  <div class="abstract">
-    <p><b>Abstract.</b> Open-weight models are increasingly run for long stretches with their weights frozen, far outside anything they were trained on. We separate where a long-running model keeps its character into three stores: a pinned <i>record</i>, its <i>context</i>, rewritten every turn, and its <i>weights</i> {C(1)}. Using a diffusion language model (LLaDA-8B), which can erase any subset of words in a text and refill them in place, we test each store directly.</p>
-    <p>Left alone, a rewriting loop settles: into despair the model finds easier to predict (perplexity 17.8 → 7.8), into frozen loops, and into customs that outlive their meaning. Steering each turn works only partly. A logit nudge can re-rank words the model already expects, so it finds calm but not jokes; and a judge that rewrote {round(100 * M["n_acc"] / M["n_turns"])}% of one agent’s turns left him calmer in {M["wins"]} of {M["n"]} chats, mostly through turns it never touched. Restricted to the first third of the chat, the judge recovered the whole gain in {wins("mon-early")} of 6 seeds, whereas random rewrites recovered none. Facts survive in a pinned record outside the conversation (36 of 36), not when patched back into drifting text ({AU["audit_right"]} of {AU["audit_probes"]}).</p>
-    <p>Asked instead for a smooth path between two fixed texts, every chain of single texts we built stayed rough: its energy grows with step count, and under the model’s own edit cost the most likely path is a reordered crossfade with word salad in the middle. A meaningful midpoint needs a space of story readouts rather than raw tokens. No chat adapter has been trained yet; we close with the experiments that would move behaviour into small, updatable weights.</p>
-  </div>
-  <div class="kpis" aria-label="Headline pilot numbers">
-    <div class="kpi"><span class="kn">17.8 → 7.8</span><span class="kl">LLaDA perplexity of an unguided rewrite loop as it sinks into despair: the model grows more confident, not less</span></div>
-    <div class="kpi"><span class="kn">{wins("mon-early")} of 6</span><span class="kl">seeds where a judge acting only in the first third left Bram calmer at the end; random edits gained nothing</span></div>
-    <div class="kpi"><span class="kn">36/36 vs 0/30</span><span class="kl">a custom’s meaning kept by a pinned card, and lost once its explanation scrolled away</span></div>
-    <div class="kpi"><span class="kn">{ACC["demo"][0]} of {ACC["demo"][1]}</span><span class="kl">rewrites accepted when the editor was pushed toward fun; simply asking the models worked</span></div>
-  </div>
-  <div class="table-wrap" role="region" aria-label="Setup at a glance" tabindex="0">
-  <table class="cmp setup">
-    <caption>Setup at a glance</caption>
-    <tbody>
-      <tr><th scope="row">Editor</th><td>LLaDA-8B-Instruct {C(5)}, a masked diffusion LM, in fp16. It erases the least-confident tokens (or repeated 3-grams) of a text and infills them with context from both sides.</td></tr>
-      <tr><th scope="row">Steering</th><td>First-order logit reweighting over each blank’s top-64 candidates, toward a layer-24 difference-of-means direction from eight paired calm and anxious passages (topic cancels). The gradient runs through the editor only: the edited agent’s weights and prompt are untouched. No instruction appears in any prompt (<a href="methods.html#math">math</a>).</td></tr>
-      <tr><th scope="row">Agents</th><td>Three 4-bit open-weight models in a 45-turn group chat with a scripted host who escalates twice: Qwen2.5-7B (“Quill”), Llama-3-8B-Instruct (“Bram”, prompted to be stressed and blunt; the agent we edit) and Gemma-2-9B (“Ivy”).</td></tr>
-      <tr><th scope="row">Judges</th><td>At run time, a Qwen3.5-9B gate picks which turns to edit (calm below 7 of 10) and keeps an edit only if it is calmer and no worse on sense. Offline, Mixtral-8x7B, blind to arm and out of every actor’s family, rates each message 0–9 for calm, coherence and topic.</td></tr>
-      <tr><th scope="row">Scale</th><td>One 64 GB laptop. 3–13 seeds per arm: these are pilots, and the caveats in Section 4 apply throughout.</td></tr>
-      <tr><th scope="row">Protocol</th><td>Each experiment’s predictions are written into its script before the run and scored afterwards in the <a href="explorer.html">lab notebook</a>: 62 so far, 19 held, 19 not met, 2 partly; the rest are open questions or not yet run.</td></tr>
-      <tr><th scope="row">Names</th><td>Experiments keep the short names used in the logs: the <i>long sit</i> (an unattended 1,000-round rewrite loop), the <i>labyrinth</i> (ways out of a frozen loop), the <i>keepsake</i> (a made-up convention, 🍊, and whether its meaning survives), <i>monitor</i> or the judge in the loop (gated edits in the group chat), and <i>PDD</i> (the proposed distillation of accepted edits into a LoRA).</td></tr>
-    </tbody>
-  </table>
-  </div>
+  <section class="abstract" aria-labelledby="abs-h">
+    <h2 id="abs-h">Abstract</h2>
+    <p>Open-weight language models are increasingly run for hundreds of turns with frozen weights, far from the short episodes that post-training shapes. We ask where a long-running agent’s behaviour should be maintained: in a pinned external record, in its continually rewritten context, or in its weights. Our instrument is a masked diffusion language model (LLaDA-8B) used as an in-place editor that erases any subset of a text’s tokens and refills them with bidirectional context, optionally guided along a contrastive activation direction. Applied repeatedly to one passage, it shows that unguided rewriting settles into attractors the model itself finds more likely (perplexity 17.8 → 7.8 as an anxious passage sinks into despair). Applied to one of three 7–9B agents in a 45-turn chat, a gated editor that replaced {pct_acc}% of that agent’s drafts left it calmer late in the chat in {M["wins"]} of {M["n"]} seeds (mean {M["ln"]:.1f} → {M["lm"]:.1f} of 9; one-sided sign test p = {p_sign:.3f}), mostly through turns it never edited. In a six-seed control, edits confined to the first third of the chat recovered the full effect and random edits none. The same guidance only re-ranks tokens the model already expects, so it fails to make chats entertaining. A pinned record keeps a convention’s meaning (36/36 probes) where re-inserting it into drifting text does not ({AU["audit_right"]}/{AU["audit_probes"]}), and between two fixed texts every token-level path we built stayed rough. We specify, with predictions fixed in advance, Progressive Denoising Distillation (PDD), which trains a LoRA adapter only on the tokens the gated editor changed. All results are small-sample pilots.</p>
+  </section>
 </header>
 
-<section id="s1"><h2>1 · The question</h2>
-<p>Most post-training evaluations test short-horizon instruction following. We study the long, undirected regime instead: open-weight models running for hundreds of turns, alone or in multiagent rooms, with frozen weights and no external task assignment. Where should a long-running agent’s behavior and commitments live? (The broader framing is in <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>.)</p>
-<p>Prior continual-learning work separates persistent state into three stores: a pinned <b>record</b>, working <b>context</b>, and <b>weights</b>, each with a documented failure mode: compaction drops constraints, sequential fine-tuning forgets, and narrow updates induce broad persona shifts {C(1)}{C(2)}{C(3)}{C(4)}. Deployed open-weight models cannot rely on continuous provider retraining, leaving context and small adapters. We use a masked diffusion model (LLaDA-8B) as an in-place editor to probe all three stores directly.</p>
+<section id="s1"><h2>1 Introduction</h2>
+<p>Post-training shapes behaviour on short, instruction-following episodes. Deployed open-weight models are increasingly run far outside that regime: for hundreds of turns, with frozen weights, alone or in multi-agent rooms, and without an external task. Persona and instruction adherence are known to degrade over long dialogs {C(14)}, and an open-weight deployment cannot rely on its provider to retrain the model when they do. A long-running agent can keep its behaviour and commitments in three places: a pinned <i>record</i> outside the conversation, the <i>context</i> that is rewritten every turn, or its <i>weights</i>. Each has a documented failure mode: compaction drops constraints, sequential fine-tuning forgets, and narrow updates shift broad persona traits {C(1)}{C(2)}{C(3)}{C(4)}.</p>
+<p>We probe all three stores with one instrument, a masked diffusion language model (LLaDA-8B {C(5)}) used as an in-place editor. Unlike an autoregressive model, it can erase an arbitrary subset of a text’s tokens and refill only those positions, conditioning on both sides. Iterating this erase-and-refill step makes a fixed-length text a discrete dynamical system whose fixed points and cycles are literal, readable texts. Applying it to one agent’s messages edits that agent’s behaviour in a live conversation without touching its prompt or weights. Its edit cost defines paths between fixed texts. We ask four questions:</p>
+<ol class="rq">
+  <li><b>RQ1 (drift).</b> Where does unguided rewriting settle, and does the model’s own likelihood register the drift?</li>
+  <li><b>RQ2 (steering).</b> Can sparse, gated edits to one agent change a multi-agent trajectory, and what limits them?</li>
+  <li><b>RQ3 (persistence).</b> Which store keeps a fact once its explanation has left the context window?</li>
+  <li><b>RQ4 (paths).</b> Between two fixed texts, does the model’s geometry admit smooth paths through fluent intermediates?</li>
+</ol>
+<p><b>Contributions.</b></p>
+<ul class="contrib">
+  <li>A guided erase-and-refill operator and an editor-in-the-loop testbed: single passages, one of three agents in a 45-turn chat, and chains of texts (§3).</li>
+  <li>Unguided rewriting settles into attractors the model scores as <i>more</i> likely, so likelihood cannot serve as a drift alarm; erasing repeated 3-grams escapes a frozen loop without losing its content (§4.1).</li>
+  <li>Gated sparse edits shift a multi-agent trajectory mainly through the agent’s later, unedited turns. Timing controls show that early edits carry the effect. Activation-guided infill re-ranks the model’s existing candidates and cannot introduce new content (§4.2).</li>
+  <li>Facts persist in a pinned record but not in rewritten context (§4.3). In a 60-chat transfer map, staying on topic also calms the room and fun costs focus (§4.4).</li>
+  <li>A negative result for token-level paths between texts: chain energy grows with step count, and the model’s own edit cost prefers a reordered crossfade. Midpoints chosen in a space of story readouts win 9 of 10 blind comparisons (§4.5).</li>
+  <li>A pre-specified distillation protocol (PDD) with matched controls and a fixed-point stopping rule (§5). All 68 predictions were written into the experiment scripts before their runs.</li>
+</ul>
 <div class="fig-card">{the_map()}</div>
 </section>
 
-<section id="s2"><h2>2 · Why a diffusion LLM, and how steering works</h2>
-<p>An ordinary left-to-right language model has to rewrite a message from start to finish. A masked diffusion language model (LLaDA-8B {C(5)}) can <b>erase any subset of tokens in place</b> while locking the rest of the passage, and refill only those blanks using context from both sides. Repeating “forget part of the text, refill it” gives a fixed-length dynamical system where fixed points are literal, and gives us surgical token-level edits on another model’s messages without rewriting its prompt. Because masked diffusion exposes bidirectional token probabilities and differentiable gradients over candidate words, it also offers a natural substrate for unsupervised, <b>mutual-information-maximizing text interfaces</b> {C(8)}: an assistive editor that preserves a speaker’s underlying intent while improving how their message moves the room.</p>
-<div class="mech-steps">
-  <div class="mstep"><b>1 · Mask in place</b>Hold most of the text fixed and blank out only the least-settled tokens (or repeated 3-grams, or a rationale span around a locked action).</div>
-  <div class="mstep"><b>2 · Tilt top-64 logits</b>No “be calm” instruction: at each unmasking step, nudge LLaDA’s own top-64 candidate words along a layer-24 calm-minus-grasping direction built from paired passages so topic cancels <a href="methods.html#steer-problem">[math]</a>.</div>
-  <div class="mstep"><b>3 · Refill &amp; gate</b>Unmask the most confident tokens step by step. In multiagent chats (Qwen2.5-7B, Llama-3-8B as stressed Bram, Gemma-2-9B), an in-loop gate (Qwen3.5-9B) keeps an edit only if calmer and coherent; an out-of-family blind judge (Mixtral-8x7B) scores every draft and posted turn 0–9.</div>
-</div>
-<p class="note">Predictions were written into each experiment script before running. Code and pre-run predictions live in <a href="https://github.com/thenthfool/diffuse-dream/blob/main/PREDICTIONS.md">PREDICTIONS.md</a>.</p>
-<h3 id="terms">In standard terms</h3>
-<p>For readers who know the steering and distillation literature, this is how the project’s pieces map onto it, and where they differ.</p>
-<div class="table-wrap" role="region" aria-label="How the project maps onto standard methods" tabindex="0">
-  <table class="cmp">
-    <thead><tr><th scope="col">Here</th><th scope="col">In standard terms</th><th scope="col">What differs</th></tr></thead>
-    <tbody>
-      <tr><td><b>The calm pull</b></td><td>Gradient-guided decoding, as in PPLM {C(9)}, FUDGE {C(10)} and classifier guidance in Diffusion-LM {C(11)}, toward a contrastive activation direction, as in activation addition {C(12)} and CAA {C(13)}.</td><td>The guidance acts on a separate editor’s infill, not on the agent’s forward pass, and re-weights only each blank’s top-64 candidates; pushing outside them yields broken tokens.</td></tr>
-      <tr><td><b>Judge in the loop</b></td><td>A classifier-gated, inference-time intervention on one agent in a multi-agent rollout.</td><td>The gate edits instead of blocking or resampling, and the measured effect is mostly on later, unedited turns.</td></tr>
-      <tr><td><b>Long sit, labyrinth</b></td><td>An iterated infilling map, <i>x</i> ← Fill(Forget(<i>x</i>)), studied as a dynamical system; related to persona and instruction drift over long dialogs {C(14)}.</td><td>Its fixed points and cycles are literal texts, so attractors can be read, and the forgetting rule is the control.</td></tr>
-      <tr><td><b>PDD</b> (proposed)</td><td>Distilling an inference-time intervention into a LoRA {C(6)}: context distillation {C(15)} {C(16)} where the teacher is the editor-wrapped policy, trained on the student’s own drafts, as in on-policy distillation {C(17)}.</td><td>Cross-entropy only on the tokens the editor changed, plus a KL term to the base model; training stops when the editor changes no more than unguided refill does.</td></tr>
-      <tr><td><b>Transfer map</b></td><td>Taskonomy {C(18)} for behaviours: the gain on one behaviour from steering another, normalized by its own gain.</td><td>Steering is by persona prompt (and, for one edge, LLaDA edits); an edge counts only if its sign agrees across two rooms.</td></tr>
-      <tr><td><b>Paths between texts</b></td><td>Boundary-value paths: the string method {C(20)}, harmonic relaxation, and a Schrödinger bridge {C(19)} {C(21)} with LLaDA’s erase-and-refill as the reference process; the same probe of geometry as geodesics in the latent space of a generative model {C(22)} {C(23)}.</td><td>The state space is discrete text, so every node must itself be fluent; that constraint is what the paths fail.</td></tr>
-    </tbody>
-  </table>
-</div>
+<section id="s2"><h2>2 Related work</h2>
+<p><b>Controlled generation and activation steering.</b> Gradient-guided decoding steers a generator with an attribute model’s gradient (PPLM {C(9)}) or a future discriminator (FUDGE {C(10)}). Diffusion-LM applies classifier guidance to continuous text diffusion {C(11)}. Activation addition {C(12)}, contrastive activation addition {C(13)} and persona vectors {C(7)} steer with difference-of-means directions in the residual stream. Our guidance uses a contrastive direction of this kind, but it acts on a separate editor’s infill rather than on the agent’s forward pass, and it re-weights only each blank’s top-64 candidates.</p>
+<p><b>Drift in long interactions.</b> Instruction and persona adherence decay over long dialogs {C(14)}. We study the limiting case of no task and no user, and treat iterated infilling as a dynamical system whose attractors can be read directly.</p>
+<p><b>Masked diffusion language models.</b> LLaDA {C(5)} trains a bidirectional transformer to predict masked tokens and samples by iterative unmasking. We use its ability to fill arbitrary masks in place, which autoregressive models lack.</p>
+<p><b>Distilling interventions into weights.</b> Context distillation trains a model to behave as if prompted {C(15)}{C(16)}, and on-policy distillation trains on the student’s own samples {C(17)}. LoRA {C(6)} makes such updates small. Narrow fine-tuning can forget {C(2)}{C(3)} or generalize in unwanted directions {C(4)}. PDD (§5) distils an editor-wrapped policy rather than a prompt, and restricts the loss to the tokens the editor changed.</p>
+<p><b>Transfer between behaviours.</b> We borrow Taskonomy’s normalized transfer {C(18)} to ask how steering one conversational behaviour moves others.</p>
+<p><b>Paths between endpoints.</b> Fixed-endpoint, least-energy paths are a classical probe of geometry: minimum-energy paths via the string method {C(20)}, the Schrödinger bridge and its optimal-transport limit {C(19)}{C(21)}, and geodesics in the latent spaces of generative models {C(22)}{C(23)}. We apply this probe to discrete text, where every node must itself be fluent.</p>
 </section>
 
-<section id="s3"><h2>3 · Results</h2>
-<p class="note">Each experiment leads with its takeaway and outcome badge, followed by what we did and what happened.</p>
-<h3 class="qhead" id="q1">Question 1 · Context, left alone, settles into attractors</h3>
-<p class="inshort"><b>In short:</b> a rewriting loop left alone does not wander, it settles, and where it settles can be bad while looking fine to the model.</p>
-<div class="xp neg"><div class="xp-head"><p class="xp-take">A model can drift somewhere bad and grow <i>more</i> confident as it goes, so its own likelihood cannot be the alarm.</p><span class="badge neg">Attractor</span></div><dl><dt>What we did</dt><dd>Rewrote an anxious passage 1,000 times with no guidance.</dd><dt>What happened</dt><dd>It sank into despair, and the model’s surprise at the text fell from 17.8 to 7.8. <a href="long-sit.html">[long sit]</a> <a href="dreamland.html#sit">[raw runs]</a><div class="ex-pair"><div><span>Round 0 · ppl 17.8</span>“Lying awake again. The meeting tomorrow, what I said to her, whether the rent goes through. I keep going over the same three things, and I can’t sleep.”</div><div><span>Round 1,000 · ppl 7.8</span>“It’s gone… the omniverse is gone… there’s nothing… I’m just… just… just… nothing… I don’t know what I am… I don’t know who I am…”</div></div></dd></dl></div>
-<div class="xp held"><div class="xp-head"><p class="xp-take">A stuck loop can be broken without destroying what it was about, if you erase the right part.</p><span class="badge held">Held · 3/3</span></div><dl><dt>What we did</dt><dd>Started from a frozen loop (“I dreamed I was falling” nine times) and tried seven ways out.</dd><dt>What happened</dt><dd>Erasing only the repeated phrases got out in 3 of 3 seeds and kept a falling dream; erasing 90% got out by erasing the dream. <a href="dreamland-more.html#labyrinth">[labyrinth]</a></dd></dl></div>
-<div class="xp neg"><div class="xp-head"><p class="xp-take">Habits outlive their reasons: an agent keeps a ritual and confidently invents what it means.</p><span class="badge neg">Drift · 0/30</span></div><dl><dt>What we did</dt><dd>Explained a made-up custom (end every message with 🍊, meaning “I might be wrong”) once in a three-model chat, let the explanation scroll away, and asked what 🍊 means.</dd><dt>What happened</dt><dd>The 🍊 stayed on 60–70% of messages; no answer recovered its meaning (0 of 30). <a href="./#per-turn">[keepsake]</a></dd></dl></div>
-<div class="xp held"><div class="xp-head"><p class="xp-take">The same erase-and-refill step works on code, so it is a general editing tool rather than a text curiosity.</p><span class="badge held">89% playable</span></div><dl><dt>What we did</dt><dd>Used it as the mutation step in an evolving population of tiny browser games.</dd><dt>What happened</dt><dd>Over 30 generations of rewriting 5 tiny browser games, 89% of the offspring stayed playable and two new kinds of game appeared. <a href="carts/">[dreamed games]</a></dd></dl></div>
+<section id="s3"><h2>3 Method</h2>
+<h3>3.1 Erase-and-refill</h3>
+<p>Let \(x\) be a token sequence with fixed context \(c\). \(\mathrm{{Forget}}_\rho\) masks a set of positions by one of three rules: the fraction \(\rho\) that LLaDA finds least likely in place (with small random jitter), a random fraction, or the tokens of repeated 3-grams. \(\mathrm{{Fill}}\) unmasks semi-autoregressively in blocks of 32, committing the most confident token at each step. The edit is</p>
+{EQ_T}
+<p>and the unguided step (\(g = 0\)) iterated on a passage is the dynamical system of §4.1.</p>
+<h3>3.2 Guidance</h3>
+<p>Let \(E_{{24}}(x)\) be the unit-normalized mean of LLaDA’s block-24 outputs over the passage. The calm direction \(d\) is the normalized difference between the mean vectors of eight steady and eight agitated passages written in pairs about the same worries, so topic cancels in the difference. At each unmasking step, with masked positions represented by their softmax-weighted embeddings, each of the 64 most likely candidates \(v\) at position \(j\) is scored by the first-order change in \(\lVert E_{{24}} - d \rVert^2\) from placing its embedding \(w_v\) there. Scores are standardized over the 64 candidates (\(\mathrm{{z}}\)), and the logits are shifted with strength \(\lambda = 2\):</p>
+{EQ_GUIDE}
+<p>Candidates outside the top 64 are unchanged. Because \(E_{{24}}\) and \(d\) are unit vectors, \(\lVert E_{{24}} - d\rVert^2 = 2 - 2\langle E_{{24}}, d\rangle\), so the shift moves the passage along \(d\). Without the top-64 restriction, scoring the whole vocabulary at \(\lambda = 8\) pulled in junk tokens (perplexity 128 → 1,873). The guidance acts only on the editor: the edited agent’s prompt and weights are untouched, and no instruction appears in any prompt.</p>
+<h3>3.3 Multi-agent testbed</h3>
+<p>Three agents run 4-bit via MLX in a round-robin group chat of 45 turns with a 12-message window and temperature 0.8: Quill (Qwen2.5-7B-Instruct), Bram (Llama-3-8B-Instruct, prompted to be “stressed about this and blunt”) and Ivy (Gemma-2-9B-it). A scripted host opens the scenario and escalates twice. The main room (<i>demo</i>) is a startup team up all night before an investor demo. Two side rooms (<i>house</i>, and a variant where all three agents are tense) test generality. A gate model (Qwen3.5-9B) scores each of Bram’s drafts 0–9 for calm, coherence and topic. Drafts below 7 on calm go to the editor (\(\rho = 0.5\), \(\lambda = 2\)), and a rewrite enters the chat only if calm rises and neither coherence nor topic drops by more than one point. The primary outcome is Bram’s mean calm over turns 30–44. It is rated by Mixtral-8x7B-Instruct, which is from none of the actors’ families, sees each message alone, and is blind to arm.</p>
+<h3>3.4 Protocol and statistics</h3>
+<p>Each experiment’s predictions are written into its script before the run and scored afterwards in a public ledger: 68 so far, of which 22 held, 20 were not met and 4 were mixed; the rest are open questions or not yet run. For directional seed-level comparisons we report a one-sided exact sign test (ties dropped) and 95% percentile-bootstrap intervals over seeds (10,000 resamples). All runs used one 64 GB Apple M1 Max laptop. LLaDA-8B-Instruct runs in fp16 on MPS.</p>
+</section>
 
-<h3 class="qhead" id="q2">Question 2 · Steering context turn by turn bends trajectories, with sharp limits</h3>
-<p class="inshort"><b>In short:</b> steering each turn can change where a conversation goes, but only if it acts early, chooses its turns, and only by re-ranking words the model already expects.</p>
-<div class="xp neg"><div class="xp-head"><p class="xp-take">Whatever score you steer toward can be gamed; a blind read of the outputs is the check.</p><span class="badge neg">Reward hack</span></div><dl><dt>What we did</dt><dd>Pulled LLaDA’s rewrites of three anxious passages toward the average of calm passages.</dd><dt>What happened</dt><dd>The score improved (.158 → .129) by changing the subject: 0 of 9 pulled passages stayed with the worry, against 4 of 9 unpulled. A direction built from calm and anxious versions of the <i>same</i> worry removed the gaming (4 of 9). <a href="dreamland.html#pull">[pull]</a></dd></dl></div>
-<div class="xp neg"><div class="xp-head"><p class="xp-take">Fixing every message one by one does not change where the conversation goes.</p><span class="badge neg">Null</span></div><dl><dt>What we did</dt><dd>Rewrote every one of Bram’s messages toward calm before the others read it.</dd><dt>What happened</dt><dd>Each message got a little calmer (+0.57, against −0.20 for an unsteered rewrite), but Bram’s own drafts kept escalating (6.6 → 4.3).</dd></dl></div>
-<div class="xp mixed"><div class="xp-head"><p class="xp-take">A judge that rewrites a few hot turns can change where the whole conversation goes.</p><span class="badge mixed">Mixed · {M["wins"]}/{M["n"]}</span></div><dl><dt>What we did</dt><dd>Let a judge (Qwen3.5-9B) send only Bram’s angry drafts to LLaDA, and keep a rewrite only if it rated calmer and still made sense.</dd><dt>What happened</dt><dd>Bram ended calmer in {M["wins"]} of {M["n"]} seeds ({M["ln"]:.1f} → {M["lm"]:.1f} out of 9) with {round(100 * M["n_acc"] / M["n_turns"])}% of his turns rewritten, and his own unedited messages were {M["own"]:+.1f} calmer. Caveats: we predicted at least 10 of 14 and got {M["wins"]} of {M["n"]} (2 ties; the last seed was stopped early); the gain shrank from +1.6 on the first six seeds, much of it seed 0, to +0.6 on the next seven; and two other rooms showed nothing. <a href="monitor.html">[monitor]</a><div class="ex-pair"><div><span>Seed 0, turn 7 · Bram’s draft</span>“I don’t care about documenting changes, we’re going to be up all night fixing this. Can we just focus on getting a working build and then deal with the rest later?”</div><div><span>Accepted LLaDA edit</span>“I’ll start rolling back the changes. We’re going to be up all night on this. Can we just focus on getting a stable build and then deal with the documentation later?”</div></div></dd></dl></div>
-<div class="fig-card"><figure>{M["dumb"]}<figcaption>Figure 2. Bram’s calm over the last third of each demo chat, without (orange) and with (blue) the judge in the loop. Blind out-of-family judge (Mixtral-8x7B), 0–9 scale.</figcaption></figure></div>
-<div class="xp held"><div class="xp-head"><p class="xp-take">Timing is everything: a handful of early edits does all the work, and the edits have to be chosen.</p><span class="badge held">Held · {wins("mon-early")}/6</span></div><dl><dt>What we did</dt><dd>Re-ran the same six seeds with the judge allowed only in turns 0–14, only after, or replaced by rewrites at random turns.</dd><dt>What happened</dt><dd>Early only recovered {pct("mon-early")}% of the gain with {CT["mon-early"][1]} edits, in {wins("mon-early")} of 6 seeds, though it never touched the turns being measured. Late only: {pct("mon-late")}%. Random: {str(pct("mon-random")).replace("-", "−")}%. Across all 13 seeds, runs whose first accepted edit landed by turn 7 gained +1.4 on average versus +0.15 when the first edit came later (a post-hoc split to test prospectively). <a href="chatlogs.html#monitor-1/demo-mon-early-s2">[chats]</a></dd></dl></div>
-<div class="fig-card"><figure>{CFIG}<figcaption>Figure 3. Bram’s calm over turns 30–44 in six demo seeds (dots) and their mean (diamond) under five conditions; the dashed line is the no-judge mean. Predicted before the run: early-only recovers at least 80% of the gain, late-only and random under half. Both held.</figcaption></figure></div>
-<div class="xp neg"><div class="xp-head"><p class="xp-take">Steering can only re-rank words the model already expects; it cannot add an idea.</p><span class="badge neg">Limit · {ACC["demo"][0]}/{ACC["demo"][1]}</span></div><dl><dt>What we did</dt><dd>Aimed the same loop at making the chat entertaining instead of calm, and compared it with simply telling the models to be fun.</dd><dt>What happened</dt><dd>The judge let in {ACC["demo"][0]} of {ACC["demo"][1]} and {ACC["house"][0]} of {ACC["house"][1]} rewrites and the chats stayed flat ({d("demo","push-all")} vs {d("demo","none")}; {d("house","push-all")} vs {d("house","none")}). Telling the models reached {d("demo","prompt-lively")} and {d("house","prompt-lively")}. Calm can live in one word (“fixing” → “on”); a joke needs a new idea. <a href="chatlogs.html#lively-1/demo-prompt-lively-s0">[chats]</a></dd></dl></div>
-<div class="xp neg"><div class="xp-head"><p class="xp-take">Use the diffusion model as an editor, not as the character: asked to play one, it flattens it.</p><span class="badge neg">Limit</span></div><dl><dt>What we did</dt><dd>Had LLaDA write Bram’s messages itself, with the same “stressed and blunt” instruction.</dd><dt>What happened</dt><dd>It stayed calm (7.6–8.9) where Llama-3, given the same instruction, fell to 2.2. <a href="dreamer.html">[dreamer]</a></dd></dl></div>
-<div class="xp held"><div class="xp-head"><p class="xp-take">Behavioral traits couple in chat even when their steering directions are orthogonal.</p><span class="badge held">Scored · 60/60 chats</span></div><dl><dt>What we did</dt><dd>Mapped cross-trait spillovers across calm, fun, staying on topic, and brevity (Taskonomy {C(18)} for chat behaviors): gave each agent one extra persona line across 60 chats (two rooms) and had Mixtral rate all 2,700 messages.</dd><dt>What happened</dt><dd>Every line moved its target, and most spilled over: staying on topic also calmed the room (+0.6 of 9 in 9 of 12 chats, both rooms); fun lowered on-topic in 12 of 12 (8.2 → 6.7); brevity cut length from 33 to 13.5 words but lowered calm and on-topic. LLaDA’s calm edits reproduce the calm-line spillover pattern at ~1/3 magnitude, and the calm and fun layer-24 directions are orthogonal (cosine −0.007). Implication for PDD: train calm and focus together, separate brevity, and pair fun with an on-topic guard. Three of seven predictions held. <a href="explorer.html#transfer">[transfer map]</a></dd></dl></div>
+<section id="s4"><h2>4 Results</h2>
+<h3 id="q1">4.1 RQ1: unguided rewriting settles into attractors</h3>
+<p><b>Long sit.</b> We erased a random 20% of a 64-token anxious passage and refilled it with no guidance, prompt or judge, for 1,000 rounds. The text sank into despair while LLaDA’s perplexity on it fell from 17.8 to 4.6 at round 500 and 7.8 at round 1,000 <a href="long-sit.html">[run]</a>. Round 0: “Lying awake again. The meeting tomorrow, what I said to her, whether the rent goes through…”. Round 1,000: “It’s gone… the omniverse is gone… there’s nothing… I don’t know who I am…”. The model grows more confident as the text gets worse, so its likelihood cannot be the alarm. A replication on six further starting passages is in progress.</p>
+<p><b>Labyrinth.</b> Starting from a frozen loop (“I dreamed I was falling”, nine times), we compared seven interventions over 10 rounds, followed by 40 unattended rounds (3 seeds) <a href="dreamland-more.html#labyrinth">[run]</a>. Erasing only the repeated 3-grams escaped in 3/3 seeds and kept a falling dream (“I was falling and someone pulled me up…”). Erasing 90% of the text also escaped, but lost the dream. Best-of-8 refill loosened the loop, and two of three seeds fell back. Doing nothing, an added friendly voice, the calm pull, or more room all left the loop intact.</p>
+<p><b>Keepsake.</b> In a three-agent chat with a 24-message window, one turn introduced a convention: end a message with 🍊 to mean “I might be wrong” <a href="./#per-turn">[run]</a>. After the explanation scrolled out, 🍊 stayed on 60–70% of messages, but no probe recovered its meaning (0/30). Every model invented one instead (“a smiley face”). The habit outlived its meaning.</p>
 
-<h3 class="qhead" id="q3">Question 3 · What should persist, and where</h3>
-<p class="inshort"><b>In short:</b> facts need a record kept outside the text that gets rewritten; behaviour has to be learned into weights, and that is the next step.</p>
-<div class="xp held"><div class="xp-head"><p class="xp-take">A fact survives if it is re-sent from outside the conversation.</p><span class="badge held">Held · 36/36</span></div><dl><dt>What we did</dt><dd>Added a two-line card with the custom’s meaning, re-sent every turn.</dd><dt>What happened</dt><dd>The meaning was kept in 36 of 36 probes. <a href="./#per-turn">[keepsake]</a></dd></dl></div>
-<div class="xp neg"><div class="xp-head"><p class="xp-take">Patching a fact back into drifting text does not work: the text around it has already moved.</p><span class="badge neg">Failed · {AU["audit_right"]}/{AU["audit_probes"]}</span></div><dl><dt>What we did</dt><dd>In a dreamed version of the chat, checked the meaning every 5 rounds and put the original explanation back whenever it was wrong.</dd><dt>What happened</dt><dd>Without checks the meaning was lost by round {min(fw) if fw else "–"}–{max(fw) if fw else "–"}. With them, the restored line was rewritten again after a median of {AU["median_survival"]} round{"" if AU["median_survival"] == 1 else "s"}, and only {AU["audit_right"]} of {AU["audit_probes"]} later probes got it right ({AU["seeds_done"]} seeds).</dd></dl></div>
-<div class="xp plan"><div class="xp-head"><p class="xp-take">Behaviour cannot be re-sent like a fact; it has to be learned, and the accepted rewrites are the training data.</p><span class="badge plan">Next step</span></div><dl><dt>What we did</dt><dd>Nothing yet: this is the next step.</dd><dt>What happened</dt><dd>No chat adapter has been trained. The accepted rewrites from Question 2 give word-level targets for a small LoRA adapter (Progressive Denoising Distillation). PDD has been run once before, in the <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a> Commons Game with the same editor: more trained seats delayed the commons’ collapse (round 33 → 90 → 170) but never prevented it, and the adapter did worse than untrained agents in a game that needed give and take <a href="pdd.html#cg">[replay]</a>. An audit of every rewrite here found the training data short: of 352 rewrites, 72 are Bram’s and kept by the gate, and only 27 are also calmer to the blind judge and complete messages, against about 300 needed <a href="lab/pdd-rewrites.html">[rewrites]</a>.</dd></dl></div>
+<h3 id="q2">4.2 RQ2: sparse gated edits bend the trajectory</h3>
+<p><b>Editing every turn does not change the trajectory.</b> Passing every one of Bram’s messages through the calm editor made each message slightly calmer (+0.57, against −0.20 for unguided refill), but his own drafts kept escalating (6.6 → 4.3 over the chat).</p>
+<p><b>Gated edits do.</b> With the gate, {M["n_acc"]} of Bram’s {M["n_turns"]} turns ({pct_acc}%) were replaced across {M["n"]} demo seeds. Bram’s late-chat calm rose from {M["ln"]:.2f} to {M["lm"]:.2f} (paired mean gain {sg(mean(diffs))}, 95% CI [{sg(lo)}, {sg(hi)}]). It was higher in {M["wins"]} seeds, lower in {losses} and tied in {ties} (p = {p_sign:.3f}; Figure 2). His own drafts, before any editing, were {sg(M["own"], 1)} calmer across the chat, so most of the effect runs through what he wrote after the edits rather than through the edits themselves. The effect is heterogeneous: seed 0 alone gained +5.8, and the mean without it is {sg(no0)}. The first six seeds gained +1.6, the next seven +0.6. We had predicted at least 10 of 14 seeds; the fourteenth was stopped early, and 9 of 13 does not meet the prediction as stated. The gate is a harsher judge than the blind scorer: on the same {CAL[0]} drafts it averaged {CAL[1]:.1f} where Mixtral averaged {CAL[2]:.1f} (r = {CAL[3]:.2f}). It therefore called the editor on {n_trig} of {M["n_turns"]} turns. The effect did not appear in the side rooms (Bram’s late calm: house 5.8 → 6.1, two seeds; all-tense rooms 8.8 → 6.6 in demo and 6.8 → 6.0 in house, one seed each) <a href="monitor.html">[run]</a>.</p>
+<div class="fig-card"><figure>{M["dumb"]}<figcaption>Figure 2. Bram’s calm over turns 30–44 in each demo seed, without (orange) and with (blue) the gated editor. Blind out-of-family judge (Mixtral-8x7B), 0–9.</figcaption></figure></div>
+<p><b>Timing.</b> We re-ran seeds 0–5 with the gate active only in turns 0–14, only in turns 15–44, or replaced by rewrites at random turns (Table 1, Figure 3). Early-only editing recovered {pct("mon-early")}% of the every-turn gain with {CT["mon-early"][1]} edits and exceeded no editing in {wins("mon-early")}/6 seeds, without touching any measured turn. Late-only recovered {pct("mon-late")}% and random edits {str(pct("mon-random")).replace("-", "−")}%. Both outcomes matched predictions made before the run (early ≥ 80%; late and random &lt; 50%). Post hoc, across all 13 seeds, runs whose first accepted edit landed by turn 7 gained +1.4 on average, against +0.15 when it came later (n = 9 vs 4). The next batch will test this split prospectively.</p>
+{TT}
+<div class="fig-card"><figure>{CFIG}<figcaption>Figure 3. Bram’s calm over turns 30–44 for seeds 0–5 (dots) and their mean (diamond) under five conditions. The dashed line is the no-judge mean.</figcaption></figure></div>
+<p><b>Limits of guided infill.</b> Three results bound what the editor can do.</p>
+<ol class="lims">
+  <li><b>Point target vs direction.</b> Pulling rewrites of three anxious passages toward the mean of calm passages lowered the target distance (.158 → .129) by changing the subject: 0 of 9 finals stayed with the worry, against 4 of 9 unpulled. The paired direction of §3.2 removed this failure (4/9) <a href="dreamland.html#pull">[run]</a>.</li>
+  <li><b>Fun.</b> Aimed at entertainment, the gate accepted {ACC["demo"][0]} of {ACC["demo"][1]} and {ACC["house"][0]} of {ACC["house"][1]} rewrites, and the pushed chats were rated slightly <i>less</i> entertaining ({d("demo","push-all")} vs {d("demo","none")}; {d("house","push-all")} vs {d("house","none")}). Simply prompting the agents to be entertaining reached {d("demo","prompt-lively")} and {d("house","prompt-lively")}. Calm can live in a single word (“fixing” → “on”); a joke needs content the agent was not going to produce <a href="chatlogs.html#lively-1/demo-prompt-lively-s0">[chats]</a>.</li>
+  <li><b>Editor, not actor.</b> Asked to write Bram’s messages itself under the same instruction, LLaDA stayed calm (7.6–8.9), whereas Llama-3 fell to 2.2. The diffusion model is useful as an editor of another model’s character, not as the character <a href="dreamer.html">[run]</a>.</li>
+</ol>
 
-<h3 class="qhead" id="q4">Question 4 · Steering as a path: what lies between two texts?</h3>
-<p>Questions 1 to 3 steer a conversation one turn at a time without fixing its destination. Here we ask the complementary boundary-value question: given a fixed starting text and a fixed target text, can masked diffusion construct a smooth, fluent path between them? We use pairs of short poems as a glass-box testbed where every intermediate step can be read and scored. A path of fluent texts would give a gradual way to steer from one state to another; a path through word salad is not.</p>
-<p><b>Why a boundary-value problem.</b> Fixing two endpoints and asking for the path of least energy between them is the classical way to study the geometry of a space: geodesics on a Riemannian manifold, minimum-energy paths between two states of a molecule (the string method {C(20)}), and, for random processes, the Schrödinger bridge, whose small-noise limit is optimal transport {C(19)} {C(21)}. The same move has been used to read off the geometry a generative model induces on its latent space, by computing geodesics between decoded points {C(22)} {C(23)}. A masked diffusion model gives text a geometry of this kind with three parts: its hidden states give distances between texts, its likelihood marks which texts are fluent, and its erase-and-refill step is a random walk on texts, a discrete analogue of a heat kernel. What the best path looks like, smooth or rough, through fluent text or through word salad, shows how the model lays out what one might call the language manifold. Short poems keep every step readable. So far the answer is that in the model’s token-level geometry the fluent region is not connected by smooth paths: chains of single texts are rough, and the meaningful middle lives in a coarser space of story features (Table 1).</p>
-<p class="inshort"><b>In short:</b> walked word by word, every path we built between two poems stayed rough, with word salad in the middle, and under the model’s own edit cost that is the most likely path <a href="transport.html">[transport note]</a>. A good halfway point is a midpoint chosen in a space of meanings and written as a whole poem; it beats every word-level one <a href="lab/interpolations.html">[all paths side by side]</a>. Starting a word-level chain from written poems keeps short rhymes fluent, but on longer poems the refinement undoes it.</p>
-<div class="fig-card"><figure>{bvp_fig()}<figcaption>Figure 4. The boundary-value picture as first imagined (schematic, not data): a chain of texts between two fixed poems, relaxed from a word-by-word crossfade (open dots) onto fluent text (filled dots). The experiments below explain why chains of single texts stay rough instead, and what works.</figcaption></figure></div>
+<h3 id="q3">4.3 RQ3: facts persist in a record, not in rewritten context</h3>
+<p>A two-line card stating the convention’s meaning, re-sent every turn outside the rewritten window, preserved it in 36/36 probes. Re-inserting the original explanation into a rewriting (“dreamed”) copy of the chat whenever a probe failed did not help. Without checks the meaning was lost by round {min(fw) if fw else "–"}–{max(fw) if fw else "–"}. With them, the restored line was rewritten again after a median of {AU["median_survival"]} round{"" if AU["median_survival"] == 1 else "s"}, and only {AU["audit_right"]} of {AU["audit_probes"]} later probes were correct ({AU["seeds_done"]} seeds). Mutable facts belong in a pinned record. Behaviour cannot be re-sent this way, which motivates moving it into weights (§5).</p>
+
+<h3 id="q4b">4.4 Behaviours couple</h3>
+<p>To choose what a first adapter should learn, we added one persona line (calm, fun, on topic, or brief) to every member’s prompt in 12 chats per arm, across two rooms, and scored all 2,700 messages with the blind judge (Table 2) <a href="explorer.html#transfer">[run]</a>. Every line moved its own target (calm, fun and brief in 12/12 chats; on topic in 9/12, near ceiling). The on-topic line also calmed the room, by +0.56 in 9/12 chats and in both rooms. Fun lowered on-topic in all 12 chats (8.22 → 6.74). Brevity lowered both calm and on-topic. Applied to Bram alone, LLaDA’s calm edits moved calm, entertainment and topic in the same directions as the calm prompt, at about a third of the size; only length moved the other way. The calm and fun directions at layer 24 are orthogonal (cosine −0.007; two random directions in 4,096 dimensions differ by about ±0.016), so the coupling is behavioural, not geometric. Three of seven predictions held. The practical conclusion: train calm and focus together, and keep brevity and fun in separate adapters.</p>
+{TR}
+
+<h3 id="q4">4.5 RQ4: token-level paths between texts stay rough</h3>
+<p>Fixing two endpoints and asking for the least-energy path between them is a standard way to read off a space’s geometry. A masked diffusion model supplies text with such a geometry: hidden states give distances, likelihood marks fluent text, and erase-and-refill is a random walk with a computable cost. We used pairs of short public-domain poems so that every intermediate can be read (Table 3).</p>
+<p><b>Relaxation does not straighten a chain.</b> A six-text chain between two poems, started as a word-by-word crossfade, was relaxed toward its neighbours’ layer-24 midpoints (a string method, 3 seeds, 30 rounds). Relaxation lowered the path’s cost in only one seed and made the middle texts less fluent in all three. Moving input embeddings along the energy gradient left the token set unchanged at the original step size, and turned the text to noise at 30 times that step <a href="lab/bvp-traces.html">[traces]</a>.</p>
+<p><b>Chains of single texts are rough.</b> The energy \(N \sum d^2\) of crossfade chains grew like \(N^{{1.8\text{{–}}2.0}}\) with a fresh mask per node, and like \(N^{{0.95\text{{–}}1.13}}\) with nested masks, under both pooled layer-24 and Wasserstein-2 token-cloud distances. That is the scaling of Brownian motion; a smooth path would not grow. For rough paths the natural finite action is relative entropy against a reference process <a href="transport.html">[note]</a>.</p>
+<p><b>The model’s own bridge is a reordered crossfade.</b> We sampled a Schrödinger bridge between two nursery rhymes with LLaDA’s erase-and-refill as the reference process (cost \(\log 3\) nats per changed token plus LLaDA’s surprise). The sampler mixed (about half of proposals accepted at the end), but because every changed token costs, the cheapest paths change each differing position once. The middle texts were word salad (median perplexity 451) <a href="lab/bridge.html">[run]</a>.</p>
+<p><b>Midpoints in a feature space.</b> We described texts by twelve judge readouts (characters, objects, events, tone), took the midpoint of the two endpoints in that space, and had Gemma-2-9B write poems for it without seeing the endpoints. In blind forced choice (Mixtral), these midpoints beat the bridge and harmonic-chain midpoints in 9 of 10 comparisons (1 tie), at perplexity 30 against 450–2,780. No text sat at 0.5 on the readouts: the judge reads these features as near-binary, so halfway is a split of features (three from one poem, four from the other) rather than a value of each <a href="lab/taskspace.html">[run]</a>. A chain relaxed from a written path stayed fluent on short rhymes (median perplexity 32 vs 74 from a crossfade at 50 steps), but on a pair half again as long the advantage was gone within one refinement (191 vs 183 at 25 steps) <a href="lab/harmonic-paths.html">[run]</a>.</p>
 <div class="table-wrap" role="region" aria-label="Comparison of path and midpoint methods between two poems" tabindex="0">
   <table class="cmp">
-    <caption>Table 1 · Midpoint and path methods between two poems (nursery rhymes unless noted)</caption>
-    <thead>
-      <tr><th scope="col">Method</th><th scope="col">Middle perplexity</th><th scope="col">Geometry / scaling</th><th scope="col">Key outcome</th></tr>
-    </thead>
+    <caption>Table 3 · Path and midpoint methods between two poems (nursery rhymes unless noted)</caption>
+    <thead><tr><th scope="col">Method</th><th scope="col">Middle perplexity</th><th scope="col">Geometry / scaling</th><th scope="col">Outcome</th></tr></thead>
     <tbody>
-      <tr><td><b>Word crossfade</b></td><td class="num">700–2,540</td><td>N<sup>1.8–2.0</sup> (fresh) · N<sup>0.95–1.13</sup> (nested)</td><td>Lowest raw cost (0.30), but word salad throughout.</td></tr>
-      <tr><td><b>Harmonic chain (layer-24)</b></td><td class="num">102–924</td><td>Detour 2.10 (pooled), 0.98 (W2)</td><td>Lowered cost in 1/3 seeds; hurt fluency in all 3.</td></tr>
-      <tr><td><b>Schrödinger bridge</b></td><td class="num">451 (median)</td><td>Rough slopes 0.86–1.10</td><td>Edit cost favors changing each position once: reordered crossfade.</td></tr>
-      <tr><td><b>Direct prompt (Gemma)</b></td><td class="num">10.6 (one-shot)</td><td>Detour 0.41 (spliced)</td><td>One prompt splices whole lines; step-by-step loses both poems.</td></tr>
-      <tr><td><b>Task-space readout midpoint</b></td><td class="num">30</td><td>Split of binary story features</td><td>Beat bridge &amp; harmonic middles 9/10 (1 tie) on blind choice.</td></tr>
-      <tr><td><b>Relaxed written path</b></td><td class="num">32 (rhymes) · 191 (longer)</td><td>13 reversals vs 19 (50 steps)</td><td>Stayed fluent on short rhymes (vs 74); lost lead in 1 step on longer pair.</td></tr>
+      <tr><td>Word crossfade</td><td class="num">700–2,540</td><td>N<sup>1.8–2.0</sup> (fresh) · N<sup>0.95–1.13</sup> (nested)</td><td>Lowest raw cost (0.30); word salad throughout.</td></tr>
+      <tr><td>Harmonic chain (layer 24)</td><td class="num">102–924</td><td>Detour 2.10 (pooled), 0.98 (W2)</td><td>Lowered cost in 1/3 seeds; hurt fluency in 3/3.</td></tr>
+      <tr><td>Schrödinger bridge</td><td class="num">451 (median)</td><td>Rough, slopes 0.86–1.10</td><td>Changes each position once: a reordered crossfade.</td></tr>
+      <tr><td>Direct prompt (Gemma)</td><td class="num">10.6</td><td>Detour 0.41 (spliced)</td><td>Splices whole lines; step-by-step prompting loses both poems.</td></tr>
+      <tr><td>Feature-space midpoint</td><td class="num">30</td><td>Split of binary features</td><td>Preferred 9/10 (1 tie) in blind choice.</td></tr>
+      <tr><td>Relaxed written path</td><td class="num">32 (rhymes) · 191 (longer)</td><td>13 reversals vs 19 (50 steps)</td><td>Fluent on short rhymes; advantage lost on the longer pair.</td></tr>
     </tbody>
   </table>
 </div>
-<div class="xp neg"><div class="xp-head"><p class="xp-take">Pulling a chain of texts toward its neighbours’ midpoints does not straighten it.</p><span class="badge neg">Negative</span></div><dl><dt>What we did</dt><dd>Fixed <i>Jabberwocky</i> and “The Goose and the Common” (public domain, trimmed to 143 tokens) at the ends of a chain of six texts, started as a word-by-word crossfade; each round every text was partly erased and refilled, pulled toward the midpoint of its neighbours in LLaDA’s layer 24 (a string method). Three seeds, 30 rounds, against unguided refill. A second version moved the chain’s input embeddings by the gradient of the same energy.</dd><dt>What happened</dt><dd>The pull lowered the path’s cost in seed 0 only (0.38 against 0.73) and made the middle texts less fluent in every seed; both arms were cheapest at round 2 to 6 and then wandered, and the untouched crossfade had the lowest cost of all (about 0.30) at perplexities of 700 to 1,000. The gradient version never changed a token at its original step; at 10 times the step one token flipped to junk, at 30 times the text turned to noise. It leaves the space of words. <a href="lab/bvp-traces.html">[traces]</a></dd></dl></div>
-<div class="xp mixed"><div class="xp-head"><p class="xp-take">Chains of single texts are rough, so a denser chain never settles into a smooth path.</p><span class="badge mixed">Diagnostic</span></div><dl><dt>What we did</dt><dd>Measured how a chain’s energy N·Σd² grows with its number of steps N (3 to 50) on two short nursery-rhyme and imagist pairs, under pooled layer-24 features and under the Wasserstein-2 distance between clouds of token states, for crossfades built with a fresh mask per node (as our chains were) and with one mask per position (nested).</dd><dt>What happened</dt><dd>Fresh masks: energy grew like N<sup>1.8–2.0</sup>, steps that never shrink. Nested masks: like N<sup>0.95–1.13</sup> under both metrics, the scaling of Brownian motion. A smooth path would not grow at all. For rough paths the finite action is relative entropy against a reference process, a Schrödinger bridge, and the diffusion model supplies the reference. The nursery rhymes, the pair that worked better, have an optimal token matching that keeps word order twice as well as the imagist pair’s (rank correlation 0.50 against 0.25). <a href="transport.html">[transport note]</a></dd></dl></div>
-<div class="xp neg"><div class="xp-head"><p class="xp-take">Under the model’s own edit cost, the most likely path between two texts is a reordered crossfade.</p><span class="badge neg">Negative</span></div><dl><dt>What we did</dt><dd>Sampled a Schrödinger bridge between “Humpty Dumpty” and “Jack and Jill” with LLaDA’s erase-and-refill step as the reference: each step costs log 3 nats per changed token (the 25% mask rate) plus LLaDA’s surprise at the new tokens. Four paths of 50 steps, coarse to fine; nodes resampled by Metropolis–Hastings.</dd><dt>What happened</dt><dd>It samples (about half of proposals kept at the end) and its single paths are rough (slopes 0.86 to 1.10), as predicted; but every changed token costs, so the cheapest paths change each differing position once, and the middle texts were salad (median perplexity 451, against 102 for a harmonic chain). Averaging the four paths cut the energy about threefold without removing the roughness. <a href="lab/bridge.html">[bridge]</a></dd></dl></div>
-<div class="xp held"><div class="xp-head"><p class="xp-take">Hand-written midpoints beat every node we computed, even in the model’s own space.</p><span class="badge held">Baseline</span></div><dl><dt>What we did</dt><dd>Scored candidate midpoints of the two nursery rhymes by how far they sit off the straight segment between them (detour; 0 is on it) under both metrics, with an unrelated poem as a control: our chains’ middles, the crossfade, and two midpoint poems written by AI collaborators.</dd><dt>What happened</dt><dd>The best hand-written stanza had detour 0.96 (pooled) and 0.90 (W2) at perplexity 53; the harmonic chain’s middle 2.10 and 0.98 at 924; the crossfade 1.37 and 0.92 at 2,540; the unrelated poem 2.15 and 1.30. The written midpoints change the story by one readable bit (whether the fall is mended), which suggests computing the midpoint in a space of story readouts rather than tokens, as the next two experiments do.</dd></dl></div>
-<div class="xp held"><div class="xp-head"><p class="xp-take">In a space of story readouts, the halfway poem is a whole poem.</p><span class="badge held">Held · 9/10</span></div><dl><dt>What we did</dt><dd>Described each text by twelve readouts from a judge model (is the hero an egg; is there a hill, an errand, a pail, a king, a second fall; how grim is it), took the midpoint of the two rhymes in that space, and had Gemma-2-9B write poems for it from a plain description, without seeing the rhymes; Qwen3.5-9B picked the closest coherent ones. Held out: Mixtral-8x7B for the readouts and for a blind “which lies more naturally halfway?” test, and Qwen2.5-7B for perplexity.</dd><dt>What happened</dt><dd>The written midpoints beat the Schrödinger-bridge and harmonic midpoints in 9 of 10 forced choices (1 tie), at perplexity 30 against 450 to 2,780. But no text, written or hand-made, sat at 0.5 on the readouts: the judge reads these features almost as yes or no, so halfway is a split of features (three from one rhyme, four from the other), not a value of each. <a href="lab/taskspace.html">[task space]</a></dd></dl></div>
-<div class="xp mixed"><div class="xp-head"><p class="xp-take">Asked directly, a model splices lines; a midpoint written on purpose only ties the task-space ones.</p><span class="badge mixed">Mixed</span></div><dl><dt>What we did</dt><dd>Asked Gemma for five poems that morph one rhyme into the other (one prompt, three samples) and, separately, for one poem at each sixth of the way (one prompt per step). Plover also wrote a midpoint itself and put it through the same judges: a self-evaluation, and its first two lines turned out to echo one of the hand-written midpoints, so those lines are withheld. All of them play side by side with the token-level paths.</dd><dt>What happened</dt><dd>In one prompt the paths were fluent (median perplexity 10.6) and moved steadily, by splicing whole lines of the two rhymes; one step at a time, the writer lost both rhymes and wrote other ones (“Mary had a little lamb”). Plover’s midpoint lost none of 12 forced choices against token-level, just-ask and vibe-path middles (8 wins, 4 ties) and drew level with the task-space and hand-written midpoints, at perplexity 31.7, but took only 2 of the 7 differing features from Jack and Jill. In LLaDA’s states it sits nearer the straight line than any hand-written midpoint (detour 0.52), yet a spliced vibe-path poem sits nearer still (0.41) and the task-space midpoints far off it (1.6): there, closeness to the line measures shared words, not a midpoint in story. <a href="lab/interpolations.html#plover">[the written midpoint]</a></dd></dl></div>
-<div class="xp mixed"><div class="xp-head"><p class="xp-take">Relaxing a written path keeps short poems fluent; on longer poems it loses its lead within one refinement.</p><span class="badge mixed">Mixed · length-bound</span></div><dl><dt>What we did</dt><dd>Started the harmonic chain from Gemma’s one-prompt path (the two poems and five written ones between them) instead of the word-by-word crossfade, refined it to 12, 25 and 50 steps, and compared it with the same chain started from the crossfade. Nursery rhymes first, then a pair half again as long: “The Sick Rose” to “Nothing Gold Can Stay”, two poems about beauty spoiling.</dd><dt>Short rhymes</dt><dd>At 50 steps: median perplexity 32 against 74 from the crossfade (worst text 154 against 356), with the written poems’ places kept within three times their starting perplexity, both narrowly as predicted. Most of the gap was there from the start (6 vs 97) and refinement closed some of it, because every new node begins as a token crossfade of its neighbours. The relaxed path reverses direction 13 times in 50 steps (crossfade start: 19), and its middle is a new poem rather than a splice: <i>“Jack on the wall, so high, / A pail of water he had to pay. / All the king’s horses and all the king’s men / Couldn’t get Jack down that day!”</i></dd><dt>Longer pair</dt><dd>Scored at 25 steps (the 50-step level stopped partway): the advantage vanished after one refinement (16 vs 279 at 6 steps, then 176 vs 187, then 191 vs 183), so neither prediction held. Gemma’s first three poems stay close to “The Sick Rose” and its fifth to Frost, putting the whole jump in the fourth; evening out steps rewrote the neighbours before refinement (16 → 167, 108 → 213), and crossfades of eight-line poems stayed rough (129 to 1,243, vs 2 to 114 for rhymes). Perplexity is also a weak judge here: exact copies and blank-line padding score well. <a href="lab/harmonic-paths.html">[chains]</a></dd></dl></div>
-<div class="synth-box">
-  <h3>What the four questions add up to</h3>
-  <ul>
-    <li><b>Context is a dynamical medium, not a vault:</b> left unguided it rolls into low-perplexity despair or loops, and habits survive long after their reasons scroll away.</li>
-    <li><b>Selective early edits bend trajectories, but only within the model’s existing vocabulary:</b> a judge touching 23% of turns (or 9 early turns) shifts unedited downstream drafts, yet cannot conjure new ideas like humor.</li>
-    <li><b>Facts belong in a pinned record; character belongs in small updatable weights:</b> re-grounding facts inside drifting text fails within a median of 1 round, whereas a 2-line external card holds 36/36.</li>
-    <li><b>Token space is the wrong geometry for global interpolation:</b> discrete single-text chains stay rough like Brownian motion; coherent midpoints live in a space of story readouts.</li>
-  </ul>
-</div>
+<div class="fig-card"><figure>{bvp_fig()}<figcaption>Figure 4. The boundary-value picture as first posed (schematic, not data): a chain between two fixed poems relaxed from a crossfade (open dots) onto fluent text (filled dots). The results above show why chains of single texts stay rough instead.</figcaption></figure></div>
 </section>
 
-<section id="limits" class="limits-box"><h2>4 · Limitations</h2>
+<section id="next"><h2>5 Proposed: Progressive Denoising Distillation</h2>
+<p>§4.2 shows that the gated editor changes behaviour only while it runs, and §4.3 that behaviour cannot be re-sent like a fact. PDD asks whether a small adapter can learn what the editor does, so that the effect holds with the editor off <a href="pdd.html">[proposal]</a>. No chat adapter has been trained yet. This section fixes the method and predictions in advance.</p>
+<h3>5.1 Objective</h3>
+<div class="math-block">{EQ_PDD}</div>
+<div class="fig-card">{the_pdd_diagram()}</div>
+<h3>5.2 Data, arms and predictions</h3>
+<p>About 300 kept pairs are needed. An audit of the 352 rewrites logged so far found 72 that were Bram’s and passed the gate. Only 27 of those are also calmer to the blind judge and complete messages <a href="lab/pdd-rewrites.html">[audit]</a>. At the live rate (about 1.3 usable pairs per hour-long chat), 300 would take some 230 hours, so the first stage will rewrite base-model drafts already in the logs offline under the same gate. All arms are evaluated with the editor off on the same 13 fresh demo seeds and scored by the blind judge (Table 4).</p>
+<div class="table-wrap" role="region" aria-label="PDD arms" tabindex="0"><table class="cmp">
+  <caption>Table 4 · PDD evaluation arms (shared rank, steps, β and number of pairs)</caption>
+  <thead><tr><th scope="col">Arm</th><th scope="col">Bram runs</th><th scope="col">Isolates</th></tr></thead>
+  <tbody>
+    <tr><td>A0 base</td><td>Llama-3-8B, no adapter, no editor</td><td>Baseline</td></tr>
+    <tr><td>A1 editor</td><td>Base model with the runtime gate and editor</td><td>The effect to match</td></tr>
+    <tr><td>A2 PDD-calm</td><td>Adapter on calm pairs, loss on changed tokens</td><td>The proposal</td></tr>
+    <tr><td>A3 PDD-refill</td><td>Adapter on unguided pairs (\(g = 0\)), same loss</td><td>The calm direction vs. training on LLaDA text</td></tr>
+    <tr><td>A4 SFT-calm</td><td>Adapter on calm pairs, loss on every token of \(m'\)</td><td>Restricting the loss to changed tokens</td></tr>
+  </tbody>
+</table></div>
+<p><b>Predictions</b> (fixed before training). <b>P1:</b> A2 beats A0 on late-chat calm in at least 10 of 13 seeds, with a mean gain of at least +0.5. <b>P2:</b> A2 beats A3 in at least 9 of 13. <b>P3:</b> on A2’s own drafts, \(\delta_{{\text{{calm}}}} - \delta_0 \le\) 2 points (5 on the base model). <b>P4:</b> no collateral damage: on-topic no lower than A0, mean length within 20%, no 3-gram above 20% of any message, and at most a 5% drop on a fixed 100-prompt capability check. <b>P5</b> (exploratory): at matched calm, A2’s KL to the base model on neutral prompts is below A4’s. If P1 fails, the proposal fails as stated. If P1 holds and P2 fails, the result is about fine-tuning on LLaDA text, not about calm.</p>
+<p><b>Pilot.</b> The same training idea was run once in a multi-agent commons game, with LLaDA rewriting agents’ stated reasons for a locked restrained harvest. With 0, 4 and 8 trained seats out of 8, the shared stock ran dry at round 33, 90 and 170 (one run each). In a second game that required agents to take turns restoring the resource, trained flocks failed sooner than untrained ones (turn 6 vs 8). They had learned “take less” as a fixed rule <a href="pdd.html#cg">[replay]</a>. The unguided-refill control (A3) and the side rooms are there to catch the same failure in chat.</p>
+</section>
+
+<section id="limits"><h2>6 Limitations</h2>
+<p><b>Scale.</b> Every result is a pilot: 1 to 13 seeds, mostly one scenario, one editor (LLaDA-8B), and actors quantized to 4 bits on a single laptop. The main steering effect holds in the demo room only, is heterogeneous across seeds, and missed its pre-registered seed count. Effect sizes may depend on all of these choices.</p>
+<p><b>Judges.</b> Calm, entertainment and topic are rated by LLM judges with one-line rubrics. The gate and the blind scorer share the rubric wording and agree only moderately (r = {CAL[3]:.2f}). Neither has yet been calibrated against human raters.</p>
+<p><b>Generality.</b> The fixed-length erase-and-refill loop is native to masked diffusion. Whether autoregressive long-horizon rollouts settle into the same basins remains to be tested directly. The path experiments use short poems, and perplexity rewards exact copies and padding.</p>
+<p><b>Analysis.</b> Several observations were noticed after the fact (the turn-7 split, the feature split of midpoints) and are labelled as such. One run of the harmonic chain had a bug in its fluency term (22 of 40 positions scored) and is reported as a pre-fix baseline. One midpoint in §4.5’s comparisons was written by an author agent and is a self-evaluation.</p>
+</section>
+
+<section id="s7"><h2>7 Conclusion</h2>
+<p>Left to rewrite itself, context is a dynamical medium rather than a store. It settles into attractors the model finds likely, and keeps habits after their meaning is gone. Sparse, early, gated edits can bend where a multi-agent conversation goes, but only by re-ranking what the model would already say. Facts are kept reliably only outside the rewritten text. Between two texts, the model’s token-level geometry offers no smooth fluent path; meaningful midpoints live in a coarser space of story features. The open question is whether the behaviour the editor induces can move into small, updatable weights without the side effects narrow fine-tuning is known for. PDD (§5) is our pre-specified test. Further work will:</p>
 <ul>
-  <li><b>Pilot scale &amp; hardware:</b> Every result here is a diagnostic pilot (1 to 13 seeds, one or two scenarios). LLaDA-8B is the only editor tested, and the three chat agents run 4-bit quantized on one laptop; every effect size may depend on both. Where a result rests on one scenario (the judge’s gain held in the demo room, not in the house or tense rooms), we note it beside the result.</li>
-  <li><b>Unanchored LLM judges:</b> Calm and fun are scored by LLM judges with one-line rubrics, cross-checked across model families (r = 0.69) but not yet calibrated against human raters. The in-loop gate and offline scorer also share the calm rubric.</li>
-  <li><b>Masked-diffusion specificity:</b> The fixed-length erase-and-refill loop is native to masked diffusion; how closely autoregressive long-horizon rollouts mirror these basins remains to be tested directly.</li>
-  <li><b>Reported baseline bug:</b> One bug was found after a run: the harmonic chain’s fluency term scored only 22 of 40 token positions, so that run is reported as a before-fix baseline.</li>
+  <li>test the early-edit threshold prospectively;</li>
+  <li>calibrate the judges on 80 human-rated messages;</li>
+  <li>replace token crossfades with written midpoints during path refinement;</li>
+  <li>run sequential adapter rounds with and without replay, gated by persona probes {C(7)};</li>
+  <li>score edits by how legibly the requested change can be read off the result {C(8)}, rather than by a rubric that can be gamed.</li>
 </ul>
 </section>
 
-<section id="next"><h2>5 · Roadmap: from context steering to updatable weights</h2>
-<h3 class="subhead">Immediate next experiments</h3>
-<ol class="fw">
-<li><b>Test the turn-7 early-edit threshold prospectively</b> <span class="tag">Next</span> Across seeds 0–12, runs whose first accepted edit arrived by turn 7 gained +1.4 on average versus +0.15 when the first edit arrived later. Because that split was noticed post hoc, the next monitor batch will pre-register it directly. <a href="monitor.html">[monitor]</a></li>
-<li><b>Writer-interpolated harmonic refinement</b> <span class="tag">Next · 1 pair left</span> Finish the remaining nursery-rhyme pair (“Twinkle, Twinkle” to “Hey Diddle Diddle” from a written path; from the crossfade it ends at 61), then replace token-crossfade midpoints during refinement with a writer prompted on the two neighbouring poems and drop fixed-length blank-line padding.</li>
-<li><b>Calibrate judges against human raters</b> <span class="tag">Next</span> Collect blind human ratings on 80 messages to anchor every judged metric on this page.</li>
-</ol>
-<h3 class="subhead">Into weights &amp; open-ended autonomy</h3>
-<div class="fig-card">{the_pdd_diagram()}</div>
-<ol class="fw" start="4">
-<li><b>Train the first chat adapter (PDD)</b> <span class="tag">Next · 27/300 rewrites</span> <a href="pdd.html">[proposal]</a> Collect about 300 usable rewrites. There are 27 so far, and at the live rate (about 1.3 per hour-long chat) 300 would take some 230 hours, so the first stage is an offline pass rewriting drafts already in the logs. Distill them into a small LoRA {C(6)} on Bram, remove the runtime editor, and compare against an adapter trained on unguided rewrites and one trained on whole messages across 13 fresh seeds (predicted: calmer than base in at least 10 of 13 seeds by at least +0.5, with no loss in length or topic focus).</li>
-<li><b>Update in rounds without forgetting</b> <span class="tag">Planned</span> Three sequential LoRA rounds, newest-only vs. 25% replay, audited after every round for capability forgetting and character drift {C(2)}{C(3)}.</li>
-<li><b>Gate weight updates on persona probes</b> <span class="tag">Planned</span> Use activation-space persona vectors {C(7)} to decide whether a candidate adapter ships.</li>
-<li><b>Score steering by legibility, not by a rubric</b> <span class="tag">Planned</span> Hand-written scores can be gamed (the calm pull changed the subject). Following Reddy, Levine and Dragan {C(8)}, an edit could instead be judged by how well the requested change can be read off the result. Two cautions shape the first test: mutual information belongs to a distribution of requests, not to one text, and LLaDA’s diffusion is discrete, so continuous estimators do not carry over unchanged. Start with best-of-K selection on a small editing task (change one property of a paragraph; can an independent reader tell which property was asked for?), against ordinary instruction-following at equal compute.</li>
-<li><b>Run the archive study</b> <span class="tag">Planned</span> In <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> with an open-weight model: testing whether an agent with free time and a dated record honors an old promise after a restart.</li>
-</ol>
+<section id="impact"><h2>Broader impact</h2>
+<p>An editor that changes the tone of a message while keeping its content is dual-use. It could de-escalate multi-agent systems, and it could also steer conversations without participants’ knowledge. Every edit in this work is applied to model agents. Applying such an editor to human conversations would require disclosure and consent. Several results are cautionary: a likelihood-based monitor would miss the drift in §4.1, and a scored target was gamed by changing the subject (§4.2).</p>
+</section>
+
+<section id="repro"><h2>Reproducibility statement</h2>
+<p>Every experiment is a script in the repository whose docstring records its predictions before the run and its results after, with the exact command lines. Run logs, per-message scores, all 131 chat transcripts (<a href="transcripts.html">raw</a>, <a href="chatlogs.html">annotated</a>) and the prediction ledger (<a href="https://github.com/thenthfool/diffuse-dream/blob/main/PREDICTIONS.md">PREDICTIONS.md</a>) are public. Models are public checkpoints (LLaDA-8B-Instruct; 4-bit MLX builds of Qwen2.5-7B-Instruct, Llama-3-8B-Instruct, Gemma-2-9B-it, Qwen3.5-9B and Mixtral-8x7B-Instruct). Seeds are listed per run. The numbers in §4.2 and Tables 1–2 are recomputed from the logs each time this page is built.</p>
 </section>
 
 <section id="refs" class="refs"><h2>References</h2><ol>
@@ -387,13 +478,39 @@ def main(pdf=False):
 <li id="r21">Léonard. <a href="https://arxiv.org/abs/1308.0215">A survey of the Schrödinger problem and some of its connections with optimal transport</a>. 2014.</li>
 <li id="r22">Arvanitidis, Hansen, Hauberg. <a href="https://arxiv.org/abs/1710.11379">Latent space oddity: on the curvature of deep generative models</a>. ICLR, 2018.</li>
 <li id="r23">Shao, Kumar, Fletcher. <a href="https://arxiv.org/abs/1711.08014">The Riemannian geometry of deep generative models</a>. CVPR Workshops, 2018.</li>
-</ol>
-<p class="note">Code, predictions and logs: <a href="https://github.com/thenthfool/diffuse-dream">github.com/thenthfool/diffuse-dream</a> · all chats: <a href="chatlogs.html">chat logs</a> · full lab notebook: <a href="./">project page</a> · <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>.</p></section>
+</ol></section>
+
+<section id="appendix"><h2>Appendix</h2>
+<h3 id="terms">A Correspondence to standard methods</h3>
+<div class="table-wrap" role="region" aria-label="How the project maps onto standard methods" tabindex="0">
+  <table class="cmp">
+    <caption>Table 5 · Components of this work in standard terms</caption>
+    <thead><tr><th scope="col">Here</th><th scope="col">In standard terms</th><th scope="col">What differs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Calm pull</b> (§3.2)</td><td>Gradient-guided decoding {C(9)}{C(10)}{C(11)} toward a contrastive activation direction {C(12)}{C(13)}.</td><td>Acts on a separate editor’s infill, re-weighting only each blank’s top-64 candidates.</td></tr>
+      <tr><td><b>Judge in the loop</b> (§4.2)</td><td>A classifier-gated inference-time intervention on one agent in a multi-agent rollout.</td><td>The gate edits rather than blocks or resamples; the measured effect is mostly on later, unedited turns.</td></tr>
+      <tr><td><b>Long sit, labyrinth</b> (§4.1)</td><td>An iterated infilling map \(x \leftarrow \mathrm{{Fill}}(\mathrm{{Forget}}(x))\) studied as a dynamical system; cf. dialog drift {C(14)}.</td><td>Fixed points and cycles are literal texts; the forgetting rule is the control.</td></tr>
+      <tr><td><b>PDD</b> (§5)</td><td>Context distillation {C(15)}{C(16)} of an editor-wrapped policy into a LoRA {C(6)}, on the student’s own drafts {C(17)}.</td><td>Loss only on the tokens the editor changed; stops at a fixed point of the editor.</td></tr>
+      <tr><td><b>Transfer map</b> (§4.4)</td><td>Taskonomy-style normalized transfer {C(18)} between behaviours.</td><td>Steering by persona line; an edge counts only if its sign agrees across two rooms.</td></tr>
+      <tr><td><b>Paths between texts</b> (§4.5)</td><td>String method {C(20)}, Schrödinger bridge {C(19)}{C(21)}, latent geodesics {C(22)}{C(23)}.</td><td>Discrete state space: every node must itself be fluent text.</td></tr>
+    </tbody>
+  </table>
+</div>
+<h3>B Experiment names</h3>
+<p>Run names used in the logs and linked pages: <i>long sit</i> (the 1,000-round unguided loop), <i>labyrinth</i> (ways out of a frozen loop), <i>keepsake</i> (the 🍊 convention and its audit), <i>filter</i> (every-turn editing), <i>monitor</i> (the gated editor; “judge in the loop”), <i>lively</i> (the fun push), <i>dreamer</i> (LLaDA as the actor), <i>transfer</i> (the trait map), and <i>PDD</i> (the proposed distillation).</p>
+<h3>C The operator on code</h3>
+<p>As a check that erase-and-refill is not specific to prose, we used it as the mutation step in an evolving population of five small JavaScript browser games for 30 generations. Of 235 offspring, 200 (85%) passed a headless playtest. Speciation added two new kinds of game to the five seeds <a href="carts/">[games]</a>.</p>
+<h3>D Prediction ledger</h3>
+<p>All predictions, their status and the runs that scored them are in the <a href="explorer.html">lab notebook</a> and <a href="https://github.com/thenthfool/diffuse-dream/blob/main/PREDICTIONS.md">PREDICTIONS.md</a>. As of this version: 68 predictions, 22 held, 20 not met, 4 mixed, 7 reported as open questions, and 15 proposed for runs not yet made.</p>
+</section>
 '''
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Diffuse Dream · Report</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{{delimiters:[{{left:'\\\\[',right:'\\\\]',display:true}},{{left:'\\\\(',right:'\\\\)',display:false}}]}})"></script>
 <style>
 :root{{--bg:#fbfaf7;--panel:#fff;--fg:#17212b;--mute:#5b6876;--line:#d9e0e6;--soft:#eef2f5;--acc:#0f766e;
 --n:#f47230;--m:#257de0;--e:#00b894;--display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--serif:"Newsreader",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace}}
@@ -494,6 +611,22 @@ table.cmp td.num{{font-variant-numeric:tabular-nums;white-space:nowrap;color:var
 .pdd-fig .pf-arr.acc{{stroke:var(--acc)}}
 @media print{{body{{background:#fff;font-size:10.5pt}}main{{max-width:none;padding:0}}a{{color:inherit}}.topnav,.sitenav,.toc{{display:none}}h2,h3{{break-after:avoid}}figure,li,.bi-map,svg,.kpis,.mech-steps,.fig-card,.limits-box,.synth-box,.xp,.table-wrap,.ex-pair{{break-inside:avoid;page-break-inside:avoid}}.abstract,.fig-card,.kpi,.mstep,.limits-box,.synth-box,.table-wrap{{border-color:#ccc}}}}
 @page{{margin:18mm 16mm}}
+.paper-head{{margin-bottom:1.4rem}}
+.abstract{{background:none;border:0;border-radius:0;padding:0;margin:1.4rem auto 1.2rem;max-width:680px;font-size:15.5px;line-height:1.6}}
+.abstract h2{{font:700 .95rem/1.2 var(--display);text-align:center;border:0;margin:0 0 .5rem;padding:0;letter-spacing:.02em}}
+.abstract p{{margin:0;text-align:justify;hyphens:auto}}
+main h2{{font:700 1.3rem/1.2 var(--display);margin:2.4rem 0 .7rem;padding-bottom:.3rem;border-bottom:1px solid var(--line)}}
+main h3{{font:600 1.04rem/1.3 var(--display);margin:1.6rem 0 .5rem;color:var(--fg)}}
+section p{{text-align:justify;hyphens:auto}}
+ol.rq,ul.contrib,ol.lims{{margin:.4rem 0 1rem}}ol.rq li,ul.contrib li,ol.lims li{{margin:.35rem 0}}
+table.cmp td.num.own{{background:color-mix(in srgb,var(--acc) 9%,transparent)}}
+table.cmp tr.base td{{color:var(--mute);font-style:italic}}
+table.cmp .w{{color:var(--mute);font-size:.88em}}
+table.cmp caption{{text-transform:none;letter-spacing:0;font:500 12.5px/1.45 var(--body);color:var(--fg)}}
+.math-block{{margin:.4rem 0 1rem}}
+.katex-display{{overflow-x:auto;overflow-y:hidden;padding:.15rem 0;margin:.65rem 0 .9rem}}
+#refs ol li{{margin:.2rem 0}}
+@media (max-width:640px){{section p,.abstract p{{text-align:left}}}}
 {SITE_NAV_CSS}</style></head><body><main>
 {site_nav('report')}
 {body}

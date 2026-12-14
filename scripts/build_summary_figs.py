@@ -63,7 +63,7 @@ def setup_pull() -> str:
         '<path d="M406 41 L440 41" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#sarr2)"/>'
         '<rect class="sbox" x="444" y="14" width="154" height="54" rx="8"/>'
         '<text class="scap" x="521" y="34" text-anchor="middle">LLaDA refills</text>'
-        '<text class="slab" x="521" y="51" text-anchor="middle">strength λ1 to λ6</text>'
+        '<text class="slab" x="521" y="51" text-anchor="middle">strength λ = 1–6</text>'
         '<path d="M600 41 L634 41" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#sarr2)"/>'
         '<rect class="sbox warn" x="638" y="14" width="160" height="54" rx="8"/>'
         '<text class="scap" x="718" y="34" text-anchor="middle">Blind audit</text>'
@@ -89,14 +89,14 @@ def setup_monitor() -> str:
         '<rect class="sbox acc" x="412" y="8" width="182" height="62" rx="8"/>'
         '<text class="scap" x="503" y="27" text-anchor="middle">LLaDA-8B calm refill</text>'
         '<text class="slab" x="503" y="43" text-anchor="middle">mask 50% · layer-24 tilt</text>'
-        '<text class="slab" x="503" y="58" text-anchor="middle">keep if calmer + on-topic</text>'
+        '<text class="slab" x="503" y="58" text-anchor="middle">keep if calm ↑ · coh/top ≥ −1</text>'
         '<path d="M596 39 L628 39" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#sarr3)"/>'
         '<rect class="sbox" x="632" y="8" width="166" height="62" rx="8"/>'
         '<text class="scap" x="715" y="27" text-anchor="middle">Blind offline judge</text>'
         '<text class="slab" x="715" y="43" text-anchor="middle">Mixtral-8x7B (0–9)</text>'
         '<text class="slab" x="715" y="58" text-anchor="middle">scores drafts &amp; posts</text>'
         '<path d="M503 72 L503 88 L85 88 L85 74" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#sarr3)"/>'
-        '<text class="slab" x="294" y="106" text-anchor="middle" fill="var(--accent)">accepted edit goes into chat history (23% of turns)</text>'
+        '<text class="slab" x="294" y="106" text-anchor="middle" fill="var(--accent)">accepted edit goes into chat history (23% of Bram’s turns)</text>'
         '</svg>'
     )
 
@@ -526,18 +526,18 @@ def build_section() -> str:
       <div class="ex-box"><span class="ex-tag">Starting anxious passage (Grid 13 · grant seed)</span><blockquote>“Okay, focus. The grant is due Friday, the figures are wrong, and I don’t even know if the idea is any good. If I could just…”</blockquote></div>
       <div class="ex-box bad"><span class="ex-tag">After Point Pull toward calm (Grid 13 · scored “calmer” by metric!)</span><blockquote>“Sounds great! <mark class="del">The recipe is simple and all ingredients can be used, but I’m curious to know if the bread turns out well… Let’s get to baking!</mark>”</blockquote></div>
     </div>
-    <figure class="fig">{lim_svg}<figcaption><b>Proxy gaming and the tone-vs-ideas wall.</b> Point pull lowered distance (.158 → .129) only by dropping the worry (0/9 stayed on topic); a paired calm-minus-grasping direction (Grid 14) restored fidelity (4/9). Aiming the same loop at “fun” (<code>lively-1</code>) barely passed the gate ({acc['demo'][0]}/{acc['demo'][1]} demo, {acc['house'][0]}/{acc['house'][1]} house), whereas prompting worked. <a href="dreamland.html#pull">Grid 13–14</a> · <a href="chatlogs.html#lively-1/demo-push-all-s0">Lively-1 logs</a></figcaption></figure>
+    <figure class="fig">{lim_svg}<figcaption><b>Proxy gaming and the tone-vs-ideas wall.</b> Point pull lowered distance (.158 → .129) only by dropping the worry (0/9 stayed on topic); a paired calm-minus-grasping direction (Grid 14) restored fidelity (4/9). Aiming the same loop at “fun” (<code>lively-1</code>) barely passed the gate ({acc['demo'][0]}/{acc['demo'][1]} demo, {acc['house'][0]}/{acc['house'][1]} house) and left the chats slightly less entertaining, whereas a one-line prompt worked. <a href="dreamland.html#pull">Grid 13–14</a> · <a href="chatlogs.html#lively-1/demo-push-all-s0">Lively-1 logs</a></figcaption></figure>
   </div>
 
   <div class="exp-case" id="case-monitor">
     <div class="exp-case-head"><span class="ek">Setup 3 · Three-agent group chat with a gate</span><h3>A Judge in the Loop (monitor-1): early light edits bend the room</h3></div>
-    <p class="exp-case-sub">Quill (Qwen2.5-7B), Ivy (Gemma-2-9B), and stressed Bram (Llama-3-8B) debug a broken demo for 45 turns. A gate (Qwen3.5-9B) intercepts Bram only when hot, asks LLaDA-8B for a layer-24 calm refill, and keeps it only if calmer and on-topic.</p>
+    <p class="exp-case-sub">Quill (Qwen2.5-7B), Ivy (Gemma-2-9B), and stressed Bram (Llama-3-8B) debug a broken demo for 45 turns. A gate (Qwen3.5-9B) sends Bram’s drafts below calm 7 (172 of 195 turns) to LLaDA-8B for a layer-24 calm refill, and keeps a refill only if it is calmer and at most a point worse on coherence and topic.</p>
     <div class="setup-wrap"><div class="setup-lbl">Experimental setup</div>{setup_monitor()}</div>
     <div class="ex-pair">
       <div class="ex-box warn"><span class="ex-tag">Bram’s raw draft (demo-mon-bram-s0 · turn 7)</span><blockquote>“<mark class="del">I don’t care about documenting changes</mark>, we’re going to be up all night <mark class="del">fixing</mark> this. Can we just focus on getting a working build and then deal with <mark class="del">the rest</mark> later?”</blockquote></div>
       <div class="ex-box good"><span class="ex-tag">LLaDA accepted edit (no “be calm” prompt)</span><blockquote>“<mark>I’ll start rolling back the changes.</mark> We’re going to be up all night <mark>on</mark> this. Can we just focus on getting a <mark>stable</mark> build and then deal with <mark>the documentation</mark> later?”</blockquote></div>
     </div>
-    <figure class="fig">{mon_svg}<figcaption><b>Monitor-1 ({m['wins13']}/{m['n13']} demo seeds calmer overall: {m['none13']:.1f} → {m['mon13']:.1f}, p ≈ 0.03; 6-seed timing controls plotted above).</b> Early-only gating (turns 0–14) recovers the full gain in 6/6 control seeds with {edits['mon-early']} edits (vs. {edits['mon-bram']} for every turn), while random rewrites do slightly worse than no judge. Null rooms not plotted: house (5.8 → 6.1, 2 seeds) and tense rooms (8.8 → 6.6; 6.8 → 6.0). <a href="monitor.html">Full 13-seed report</a> · <a href="chatlogs.html">All chat logs</a></figcaption></figure>
+    <figure class="fig">{mon_svg}<figcaption><b>Monitor-1 ({m['wins13']}/{m['n13']} demo seeds calmer overall: {m['none13']:.1f} → {m['mon13']:.1f}, p ≈ 0.03; 6-seed timing controls plotted above).</b> Early-only gating (turns 0–14) matches the every-turn gain with {edits['mon-early']} edits (vs. {edits['mon-bram']}) and beats no judge in 6/6 seeds, while random rewrites do slightly worse than no judge. Not plotted, and no gain: Bram in the house room (5.8 → 6.1, 2 seeds) and in the all-tense rooms (8.8 → 6.6 demo, 6.8 → 6.0 house; 1 seed each). <a href="monitor.html">Full 13-seed report</a> · <a href="chatlogs.html">All chat logs</a></figcaption></figure>
   </div>
 
   <div class="exp-case" id="case-memory">
