@@ -502,6 +502,17 @@ Train Bram's model on the words LLaDA's accepted calm edits changed (cross-entro
 ### PDD status (2026-12-14)
 Not run. The rewrite audit (2026-12-12) found 27 usable rewrites of the 300 the design needs, at about 1.3 per hour-long chat. The transfer map (below) bears on which behaviours to train together.
 
+### PDD spec v2, preregistered 2026-12-14, before any training ([`dream/pdd.py`](dream/pdd.py))
+Fool, 2026-12-14: the point of PDD is that gradients through the diffusion process give more meaningful signals for updating the LoRA than RL against an LLM judge. The spec now has three levels of signal: hard targets (the 11 Dec loss, arm A2); soft targets, which tilt the base model by the guidance's first-order score for every candidate at every position, the closed-form optimum of KL-regularized RL (arm A5, no gate); and pathwise gradients through LLaDA (arm A8, stage B, only if A5 beats A2). A6 swaps the calm direction for a random one; A7 is RL from the judge (policy gradient on the gate's calm score). All arms get 1,800 on-policy drafts over three rounds at 600 logged contexts. A2 now uses this budget instead of 300 pairs from monitored chats; P1–P5 carry over unchanged.
+- **B0** (pre-check, measured 2026-12-14): on 780 of Bram's logged drafts, 99.4% of Llama-3 tokens cover exactly one LLaDA token's characters (`python3 -m dream.pdd bridge`). Only 53% of LLaDA's vocabulary is a single Llama-3 token.
+- **B1** (pre-check, with the model): at aligned positions, at least 80% of the guided top-64 candidate mass maps to single Llama-3 tokens.
+- **P6** The editor's dense signal beats the judge's scalar reward: at 1,800 drafts, A5 beats A7 in at least 9 of 13 seeds.
+- **P7** And needs fewer drafts: A5's mean late-chat calm after 600 drafts is no more than 0.2 below A7's after 1,800.
+- **P8** Soft targets beat hard ones: at 1,800 drafts, A5 beats A2 in at least 8 of 13 seeds.
+- **P9** The direction matters: A5 beats A6 in at least 10 of 13 seeds.
+- **P10** Gentler than RL: A5 passes P4's checks, and its KL to the base model on neutral prompts is lower than A7's.
+- If P6 fails, a judge's scalar reward did as well and the motivation fails in this setting. If A5 beats A0 but not A6, the gain comes from LLaDA's candidate sets, not from calm.
+
 ## The transport note, preregistered 2026-12-12 ([`docs/transport.html`](docs/transport.html))
 Chains of single texts are rough: path energy grows like N. A path between texts has to be a path of distributions.
 - **T1** Coupling: harmonic.py with nested refinement (the only change) ends its 50-step nursery chain with pooled energy at most half of the current run's.

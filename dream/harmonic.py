@@ -93,6 +93,37 @@ Results (2026-12-13, scored at 25 steps on Josh's call: "Score at 25 steps"). Ne
   - Both chains pad the fixed 58 tokens with blank lines, and repetition scores well (the crossfade's "In love / In
     death" nodes sit near 30), so median perplexity is a weak judge on this pair.
 
+Written midpoints during refinement (2026-12-14, before the runs; the report's roadmap: "replace token-crossfade
+midpoints during refinement with a writer prompted on the two neighbouring poems"). On the longer pair the written start's
+lead was gone after one refinement (HB3: 0.06 at 6 steps, 0.94 at 12), because every new node began as a token crossfade
+of its neighbours and the relaxation could not repair it. --refine writer makes each new node a poem instead: Gemma-2-9B-it
+(MLX, the writer of the written paths) is shown the two converged neighbours and asked for the poem halfway between them;
+it writes --writer-k candidates, those that fit the chain's L tokens are padded with newlines as before, and the one with
+the lowest node objective |E - m|^2 / s^2 + beta * V (m the neighbours' midpoint, s^2 the previous level's mean squared
+step scaled to the new spacing) is kept. If none fits, the crossfade is used and the fallback logged. Levels double
+(6, 12, 24, 48), so every new node sits exactly halfway and every old node is kept. Each candidate is logged in
+writer-s<seed>.jsonl. Two arms per pair, both from the same written paths as harm-nursery-vibes and harm-decay-vibes:
+  writer      written refinement, then the same LLaDA relaxation (sweeps 6, 8, 10, 16)
+  subdivide   written refinement and nothing else (sweeps 0): the written path recursively subdivided by the writer
+Comparisons: harm-nursery-vibes (written start, crossfade refinement; 50 steps: median perplexity 32.4) and harm-decay /
+harm-decay-vibes (25 steps: 183 from the crossfade start, 191 from the written start).
+  WR1  on the longer pair the lead survives refinement: the writer arm's median perplexity over its 23 middle texts at
+       24 steps is at most 91.7, half the crossfade start's 183 (HB1's bar, missed by crossfade refinement at 191)
+  WR2  on the nursery pair the writer arm ends more fluent than crossfade refinement did: median over its 47 middle
+       texts at 48 steps at most 21.6, two thirds of harm-nursery-vibes' 32.4
+  WR3  written chains are still rough (the transport note's claim, for a new kind of chain): in both subdivide arms N * D
+       grows by at least 1.74x from the second-to-last level to the last (slope at least 0.8 per doubling)
+  WR4  the writer does not just copy: fewer than a quarter of the kept written nodes repeat one of their two neighbours
+       word for word (Gemma's one-prompt decay path copied "The Sick Rose" into three of its five poems)
+  WR5  (a question) once the new nodes are written, does LLaDA's relaxation still help? writer against subdivide at the
+       last level, by median perplexity and by N * D
+
+  python3 -m dream.harmonic --run-id harm-decay-subdiv --pair decay --init runs/vibes-decay/paths.json:sequence:2 \
+      --refine writer --levels 6,12,24 --sweeps 0,0,0
+  python3 -m dream.harmonic --run-id harm-decay-writer --pair decay --init runs/vibes-decay/paths.json:sequence:2 \
+      --refine writer --levels 6,12,24 --sweeps 6,8,10 --batch 12
+  (nursery: --init runs/vibes-1/paths.json:sequence:3 --levels 6,12,24,48, sweeps 0,0,0,0 or 6,8,10,16)
+
 Logged every sweep: N * D (for a path of length l sampled evenly N * D -> l^2, so it is comparable across levels), the path
 length sum |dE|, the largest step, the harmonic residual sum_k |E_k - m_k|^2, the acceptance rate, the share of tokens that
 changed, and every text. Perplexity (Qwen2.5-7B, MLX) of every node at the end of each level.
@@ -119,6 +150,33 @@ from pathlib import Path
 from dream.bvp import PAIRS
 from dream.latent import Latent
 from dream.llada import MASK_ID, MODEL, find_blocks, patch_transformers
+from dream.vibes import clean as clean_poem
+
+WRITER = "mlx-community/gemma-2-9b-it-4bit"
+
+
+def writer_prompt(p, q, w):
+    """Ask for the poem w of the way from p to q (w = 0.5 with doubling levels)."""
+    n = max(len(p.splitlines()), len(q.splitlines()))
+    where = ("halfway between them" if abs(w - 0.5) < 0.01 else
+             f"about {round(100 * w)}% of the way from the first to the second")
+    return (f"Here are two short poems that sit next to each other on a path that slowly turns one poem into another.\n\n"
+            f"Poem 1:\n{p}\n\nPoem 2:\n{q}\n\nWrite the poem that sits {where}: keep what they share, and where they "
+            f"differ, go between them (take some of each, or find a line that lies between). Keep it about {n} lines long. "
+            "Reply with the poem only.")
+
+
+def pick_written(cands, fits, scores):
+    """Index of the kept candidate: the lowest score among those that fit, or None (use the crossfade)."""
+    ok = [i for i, f in enumerate(fits) if f]
+    return min(ok, key=lambda i: scores[i]) if ok else None
+
+
+def same_words(a, b):
+    """True if two texts are the same words in the same order (ignoring case, punctuation and line breaks)."""
+    import re
+    w = lambda s: re.findall(r"[a-z']+", s.lower())
+    return w(a) == w(b)
 
 
 def main(argv=None) -> int:
@@ -138,6 +196,9 @@ def main(argv=None) -> int:
     ap.add_argument("--batch", type=int, default=25)
     ap.add_argument("--runs-dir", default="runs")
     ap.add_argument("--init", default="", help="FILE:ARM:SAMPLE, a path from a dream/vibes.py paths.json to start from")
+    ap.add_argument("--refine", default="crossfade", choices=("crossfade", "writer"),
+                    help="how a new node between two old ones is made when the chain is refined")
+    ap.add_argument("--writer-k", type=int, default=4, help="candidates the writer drafts per new node")
     a = ap.parse_args(argv)
     levels = [int(s) for s in a.levels.split(",")]
     sweeps = [int(s) for s in a.sweeps.split(",")]
@@ -260,8 +321,37 @@ def main(argv=None) -> int:
             x[r, i[has]] = X0[r, i[has]]
         return [row[P:] for row in x.tolist()]
 
-    def refine(chain, n_new, gen):
-        """Resample the chain at n_new intervals; a node between two old nodes is their token-wise crossfade."""
+    writer = None
+    if a.refine == "writer":
+        from mlx_lm import generate as mlx_generate, load as mlx_load
+        from mlx_lm.sample_utils import make_sampler
+        wm, wt = mlx_load(WRITER)
+        writer = lambda msg: mlx_generate(wm, wt, prompt=wt.apply_chat_template([{"role": "user", "content": msg}],
+                                                                               add_generation_prompt=True, tokenize=False),
+                                          max_tokens=2 * L + 40, sampler=make_sampler(temp=0.8), verbose=False)
+    wlog = None
+
+    def written(p_ids, q_ids, w, Ep, Eq, s2_new, where):
+        """The writer's node between p and q: k drafts, the fitting one with the lowest node objective; None if none fits."""
+        p, q = dec(p_ids), dec(q_ids)
+        drafts = [clean_poem(writer(writer_prompt(p, q, w))) for _ in range(a.writer_k)]
+        ids = [enc(d) for d in drafts]
+        fits = [0 < len(x) <= L for x in ids]
+        rows = [x + [nl] * (L - len(x)) if f else list(p_ids) for x, f in zip(ids, fits)]
+        Ec_, Vc_ = E(rows), V(rows)
+        m = (1 - w) * Ep + w * Eq
+        scores = [float((Ec_[i] - m).pow(2).sum() / s2_new + a.beta * Vc_[i]) if fits[i] else None for i in range(len(rows))]
+        kept = pick_written(drafts, fits, scores)
+        wlog.write(json.dumps({**where, "w": round(w, 4), "drafts": drafts, "tokens": [len(x) for x in ids], "fits": fits,
+                               "scores": [round(s, 4) if s is not None else None for s in scores], "kept": kept,
+                               "copy": (same_words(drafts[kept], p) or same_words(drafts[kept], q)) if kept is not None else None},
+                              ensure_ascii=False) + "\n")
+        wlog.flush()
+        return rows[kept] if kept is not None else None
+
+    def refine(chain, n_new, gen, Eold=None, s2old=None, where=None):
+        """Resample the chain at n_new intervals; a node between two old nodes is their token-wise crossfade, or with
+        --refine writer a poem the writer drafts between them (the crossfade if no draft fits)."""
         n_old = len(chain) - 1
         if n_new == n_old:
             return [list(c) for c in chain]
@@ -273,7 +363,11 @@ def main(argv=None) -> int:
                 new.append(list(chain[i]))
                 continue
             u = torch.rand(L, generator=gen)
-            new.append([chain[i + 1][p] if u[p] < w else chain[i][p] for p in range(L)])
+            node = None
+            if writer is not None and Eold is not None:
+                node = written(chain[i], chain[i + 1], w, Eold[i], Eold[i + 1], s2old * (n_old / n_new) ** 2,
+                               {**(where or {}), "level": n_new, "node": j, "between": [i, i + 1]})
+            new.append(node if node is not None else [chain[i + 1][p] if u[p] < w else chain[i][p] for p in range(L)])
         new.append(list(chain[-1]))
         return new
 
@@ -304,17 +398,22 @@ def main(argv=None) -> int:
                 updates = sum((n - 1) * s for n, s in zip(levels, sweeps))       # same node updates as multigrid
                 plan = [(levels[-1], max(1, round(updates / (levels[-1] - 1))))]
             f = log.open("w")
+            if writer is not None:
+                import mlx.core as mx
+                mx.random.seed(seed)
+                wlog = (out / f"writer-s{seed}.jsonl").open("w")
             t0 = time.time()
             chain = [A] + init + [B] if init else [A, B]
             sweep_no = 0
+            Ec = s2 = None
             for n_int, n_sw in plan:
-                chain = refine(chain, n_int, torch.Generator().manual_seed(1000 * seed + n_int))
+                chain = refine(chain, n_int, torch.Generator().manual_seed(1000 * seed + n_int), Ec, s2, {"seed": seed, "arm": arm})
                 Ec, Vc = E(chain), V(chain)
                 s2 = float((Ec[1:] - Ec[:-1]).pow(2).sum(-1).mean())
                 texts = [dec(c) for c in chain[1:-1]]
                 row = {"seed": seed, "arm": arm, "level": n_int, "sweep": 0, "global": sweep_no, "acc": None,
                        "changed": None, **stats(Ec, Vc, s2), "texts": texts}
-                if n_int == plan[0][0]:
+                if n_int == plan[0][0] or n_sw == 0:
                     row["ppl"] = [round(judge.ppl(t), 2) for t in texts]
                 f.write(json.dumps(row, ensure_ascii=False) + "\n"); f.flush()
                 for s in range(1, n_sw + 1):
@@ -351,6 +450,8 @@ def main(argv=None) -> int:
                           f"acc={row['acc']:.2f} {time.time() - t0:.0f}s", flush=True)
             f.write(json.dumps({"final": True, "secs": round(time.time() - t0)}) + "\n")
             f.close()
+            if wlog is not None:
+                wlog.close()
     return 0
 
 

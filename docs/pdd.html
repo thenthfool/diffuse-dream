@@ -84,6 +84,8 @@ figure.fig figcaption{margin-top:10px;font-size:.88rem;line-height:1.52;color:va
 .ex-box mark.del{background:color-mix(in srgb,#dc2626 18%,transparent)}
 .callout{padding:16px 20px;border:1px solid var(--line);border-left:4px solid #d97706;border-radius:11px;background:var(--panel);font-size:.95rem}
 .math-box{padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow-x:auto;margin:12px 0}
+.math-box p.lvl{margin:.7rem 0 .1rem;font-size:.95rem}.math-box p.lvl:first-child{margin-top:0}
+.math-box .katex-display{overflow-x:auto;overflow-y:hidden;padding:.1rem 0}
 .next-list{margin:8px 0 0;padding-left:1.3rem;display:flex;flex-direction:column;gap:10px}
 .foot-links{display:flex;flex-wrap:wrap;gap:10px 18px;padding-top:16px;border-top:1px solid var(--line);font-size:.92rem;font-weight:500}
 
@@ -115,9 +117,9 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
   <nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html">Report</a><a href="long-sit.html">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html" class="here" aria-current="page">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 
   <header>
-    <div class="eyebrow">Diffuse Dream · Proposal · 11 December 2026</div>
+    <div class="eyebrow">Diffuse Dream · Proposal · 11 December 2026 · revised 14 December</div>
     <h1>Can an adapter learn what a runtime editor does?</h1>
-    <p class="subtitle">In a tense group chat, a diffusion editor rewrote some of one model’s messages and the conversation changed. Progressive Denoising Distillation (PDD) would train a small LoRA adapter on the edits, switch the editor off, and test whether the effect lasts across a full conversation.</p>
+    <p class="subtitle">In a tense group chat, a diffusion editor rewrote some of one model’s messages and the conversation changed. Progressive Denoising Distillation (PDD) trains a small LoRA adapter on the editor’s own signal (which tokens to change, and which way the calm pull would move each candidate word) instead of on a judge’s one-number reward, then switches the editor off and tests whether the effect lasts across a full conversation.</p>
     <p>The chat adapter is still a proposal. An earlier pilot used the same training idea in the Commons Game, where eight language-model agents drew from a shared stock of fruit.</p>
     <nav class="page-links" aria-label="On this page and related work">
       <a href="#chat-test">See the proposed chat test</a>
@@ -126,7 +128,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
     </nav>
     <div class="kpis">
       <div class="kpi"><span class="kn">2.7 → 3.8</span><span class="kl">Average late-chat calm with the runtime editor across 13 seeds. Nine improved, two tied, two worsened.</span></div>
-      <div class="kpi"><span class="kn">45 of 195 turns</span><span class="kl">Accepted rewrites in the editor study. The proposed training set would collect about 300 pairs.</span></div>
+      <div class="kpi"><span class="kn">45 of 195 turns</span><span class="kl">Accepted rewrites in the editor study. Hard targets can use only drafts like these; the soft-target signal uses every draft.</span></div>
       <div class="kpi"><span class="kn">33 → 90 → 170</span><span class="kl">Round when the Commons Game stock ran dry with 0, 4, or 8 trained seats. One run per mix.</span></div>
     </div>
   </header>
@@ -134,7 +136,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
   <section>
     <h2>1 · Background</h2>
     <p><b>The room.</b> Three local open-weight models play a startup team, up all night before an investor demo: Quill (Qwen2.5-7B), Bram (Llama-3-8B-Instruct) and Ivy (Gemma-2-9B). A scripted host escalates twice. Bram is told he is stressed and blunt, and left alone he gets angrier as the night goes on. Each chat runs 45 turns. The outcome measure throughout is <b>Bram’s mean calm over turns 30–44</b>, scored by Mixtral-8x7B, which never sees which arm a message came from.</p>
-    <p><b>The editor.</b> LLaDA-8B is a masked diffusion language model: it writes by filling blanks, so it can rewrite part of a message in place. To edit, it erases the least certain fraction \(\rho\) of Bram’s words and refills them while a direction in its layer-24 activations pulls toward calm. It gets no “be calm” instruction. A gate model (Qwen3.5-9B) rates each of Bram’s messages. Below 7 out of 10 it asks for a rewrite, and it lets the rewrite in only if it is calmer and no worse on sense.</p>
+    <p><b>The editor.</b> LLaDA-8B is a masked diffusion language model: it writes by filling blanks, so it can rewrite part of a message in place. To edit, it erases the least certain fraction \(\rho\) of Bram’s words and refills them while a direction in its layer-24 activations pulls toward calm. It gets no “be calm” instruction. A gate model (Qwen3.5-9B) rates each of Bram’s messages from 0 to 9. Below 7 on calm it asks for a rewrite, and it lets the rewrite in only if it is calmer and at most a point worse on coherence and on topic.</p>
     <p><b>What the editor did</b> (<a href="monitor.html">Monitor-1</a>): it was triggered on 172 of Bram’s 195 turns and 45 rewrites went in. Bram’s late-chat calm rose from 2.7 to 3.8 on average, and he was calmer in 9 of 13 seeds (sign test p ≈ 0.03). The gain was smaller in the seven later seeds (+0.6) than in the first six (+1.6). Two details matter for this proposal:</p>
     <ul class="next-list">
       <li><b>Most of the gain is indirect.</b> The edits themselves account for only about 0.2 of the 1.0-point difference. The rest is Bram writing calmer unedited messages because the conversation took a different turn.</li>
@@ -145,14 +147,20 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 
   <section>
     <h2>2 · The method</h2>
-    <p><strong>In standard terms.</strong> PDD distills an inference-time intervention into weights. It is context distillation (<a href="https://arxiv.org/abs/2112.00861">Askell et al., 2021</a>; <a href="https://arxiv.org/abs/2209.15189">Snell et al., 2022</a>) in which the teacher is the editor-wrapped policy rather than a prompted one, trained on the student’s own drafts as in on-policy distillation (<a href="https://arxiv.org/abs/2306.13649">Agarwal et al., 2024</a>), with the cross-entropy restricted to the tokens the editor changed. The student is the base model with a LoRA adapter (<a href="https://arxiv.org/abs/2106.09685">Hu et al., 2021</a>).</p>
-    <p>The actor \(\pi_\theta\) is Bram’s model with a LoRA adapter. It writes message \(m\) in context \(c\). The frozen teacher \(T\) (LLaDA with the calm pull) returns \(m'\), and the gate accepts or drops it. Training uses cross-entropy only on the changed positions \(C\), plus a KL term that keeps the adapter near the base model \(\pi_0\). Restricting cross-entropy to the edited words is what distinguishes PDD from whole-message fine-tuning.</p>
+    <p><strong>Why this, rather than RL with a judge.</strong> The usual way to post-train a behaviour like this is reinforcement learning against an LLM judge: the judge rates each message, and a policy gradient turns one number per message into an update. That signal is sparse (one scalar for about forty tokens), noisy, silent about which words were the problem, and gameable. The diffusion editor carries much more information. It knows which tokens to change, and because its calm pull is a gradient, it can score how each candidate word at each position would move the calm objective. PDD trains the adapter on that dense, model-based signal. The judge moves from producing the training signal to evaluating the result.</p>
+    <p><strong>Notation.</strong> The actor \(\pi_\theta\) is Bram’s model (Llama-3-8B) with a LoRA adapter; \(\pi_0\) is the base model. In context \(c\) it writes a draft \(m\). The frozen teacher is LLaDA-8B with the editor’s calm pull (\(\rho = 0.5\), \(\lambda = 2\), layer 24). At a masked position \(j\), the pull scores each of LLaDA’s 64 likeliest candidates \(u\) by the first-order change in the calm objective \(\lVert E_{24} - d\rVert^2\) from placing \(u\) there, standardized over the 64: \(z_j(u)\). The guided logits are \(\ell_j(u) - \lambda z_j(u)\). The signal can be used at three levels, from what the first version of this proposal specified to full gradients through the diffusion model.</p>
     <div class="math-box">
-      \[ m' = T(m) = \mathrm{Fill}_{g}\big(\mathrm{Forget}_\rho(m \mid c)\big), \qquad C = \{\, i : m'_i \neq m_i \,\} \]
-      \[ \mathcal{L}(\theta) = -\,\mathbb{E}_{(c,m,m') \in \mathcal{B}}\Big[ \sum_{i \in C} \log \pi_\theta(m'_i \mid c,\, m'_{&lt;i}) \Big] \;+\; \beta\,\mathrm{KL}\big(\pi_\theta \,\Vert\, \pi_0\big) \]
-      \[ \delta(\theta) = \mathbb{E}\,\tfrac{|C|}{|m|}, \qquad \text{stop when}\quad \delta_{\text{calm}}(\theta) \approx \delta_{\text{refill}}(\theta). \]
+      <p class="lvl"><b>1 · Hard targets</b> (the 11 December spec; arm A2). The editor rewrites the draft, the gate keeps the pair, and cross-entropy falls only on the changed positions \(C\):</p>
+      \[ \begin{aligned} & m' = \mathrm{Fill}_g\big(\mathrm{Forget}_\rho(m \mid c)\big), \qquad C = \{\, i : m'_i \neq m_i \,\}, \\ & \mathcal{L}_{\text{hard}} = -\sum_{i \in C} \log \pi_\theta(m'_i \mid c,\, m'_{&lt;i}) + \beta\,\mathrm{KL}(\pi_\theta \,\Vert\, \pi_0) \end{aligned} \]
+      <p class="lvl"><b>2 · Soft targets</b> (new; arm A5, the main test). No gate. For every draft, two complementary masks give every position its scores \(z_j\), and the target tilts the base model’s own next-token distribution by them (\(b\) maps a Llama-3 token to the LLaDA token with the same string):</p>
+      \[ \pi^*_j(v) = \frac{\pi_0(v \mid c, m_{&lt;j})\; e^{-\lambda z_j(b(v))}}{Z_j}, \qquad \mathcal{L}_{\text{soft}} = \sum_{j} \mathrm{KL}\big(\pi^*_j \,\Vert\, \pi_\theta(\cdot \mid c, m_{&lt;j})\big) \]
+      <p class="lvl"><b>3 · Pathwise gradients</b> (stage B; arm A8). The actor’s straight-through tokens go into LLaDA, and the calm objective is backpropagated through LLaDA into the LoRA:</p>
+      \[ \mathcal{L}_{\text{path}} = \big\lVert E_{24}\big(\mathrm{LLaDA}(B \cdot \mathrm{onehot}_{\text{ST}}(\pi_\theta))\big) - d \big\rVert^2 + \beta\,\mathrm{KL}(\pi_\theta \,\Vert\, \pi_0) \]
+      <p class="lvl"><b>Baseline · RL from the judge</b> (arm A7). One score per draft from the gate model, with the same KL anchor:</p>
+      \[ \nabla_\theta J = \mathbb{E}\big[(s_{\text{calm}}(m) - \bar s)\, \nabla_\theta \log \pi_\theta(m \mid c)\big] - \beta\, \nabla_\theta \mathrm{KL}(\pi_\theta \,\Vert\, \pi_0) \]
     </div>
-    <p class="note">LLaDA and Llama-3 split text into tokens differently, so \(C\) is taken from a word-level diff of the two texts and mapped onto Llama-3’s tokens of \(m'\). The stopping rule uses the fact that even unguided refill changes words (17% of Bram’s, swapping near-synonyms) while the calm pull changes 22%. The adapter has learned the edit when the calm teacher changes its messages no more than unguided refill does: \(m \approx T(m)\), a fixed point of the filter. The <code>filter-1</code> numbers come from the base model; the rule itself is untested.</p>
+    <p class="note"><b>What level 2 is.</b> \(\pi^*_j\) is the closed-form optimum of KL-regularized RL, \(\pi^* \propto \pi_0\, e^{r/\beta}\) (<a href="https://arxiv.org/abs/2305.18290">Rafailov et al., 2023</a>), with a reward \(r_j(v) = -\lambda z_j(v)\) for every candidate at every position: the RL problem solved token by token, without sampling a reward or calling a judge, and distilled with soft targets (<a href="https://arxiv.org/abs/1503.02531">Hinton et al., 2015</a>). The scores are first-order token swaps, as in HotFlip (<a href="https://arxiv.org/abs/1712.06751">Ebrahimi et al., 2018</a>), and local: each position is scored with the rest of the draft fixed, and LLaDA sees both sides of a position while the actor sees only the left. Level 3 is reward backpropagation through a frozen diffusion model, as DRaFT does for images (<a href="https://arxiv.org/abs/2309.17400">Clark et al., 2024</a>); it needs both models in one autodiff graph, so the actor moves from MLX to PyTorch, and it runs only if level 2 beats level 1. Levels 1 and 2 are, in standard terms, on-policy distillation (<a href="https://arxiv.org/abs/2306.13649">Agarwal et al., 2024</a>) of an editor-wrapped policy into a LoRA (<a href="https://arxiv.org/abs/2106.09685">Hu et al., 2021</a>).</p>
+    <p class="note"><b>The vocabulary bridge.</b> LLaDA and Llama-3 tokenize differently; positions are matched by character span. On 780 of Bram’s logged drafts, 99.4% of Llama-3 tokens cover exactly the span of one LLaDA token (<code>python3 -m dream.pdd bridge</code>), so positions align. Only 53% of LLaDA’s whole vocabulary is a single Llama-3 token, so the next check, with the model loaded, is that at least 80% of the top-64 candidate mass maps; otherwise the dropped mass is reported. <b>Convergence.</b> Unguided refill changes 17% of Bram’s tokens and the calm pull 22% (<code>filter-1</code>, base model). The gap is reported for every PDD arm at every checkpoint: an adapter that has learned the edit leaves the calm teacher little more to change than unguided refill, \(m \approx T(m)\).</p>
     <figure class="fig"><svg viewBox="0 0 740 300" role="img" aria-label="One PDD round on the chat: the actor writes, the frozen LLaDA teacher rewrites, accepted edits train a LoRA adapter; and the share of tokens the filter changed in filter-1">
 <defs><marker id="ahf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahp" d="M0 0 L10 5 L0 10 z"/></marker></defs>
 <path class="arr" d="M380 60 V24 H45 V54" stroke-dasharray="4 3" marker-end="url(#ahf)"/><text class="lab sm" x="120" y="18">m′ enters the chat; everyone reads it</text>
@@ -178,9 +186,9 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 <text class="lab xs" x="652" y="109.5" fill="#d97706">hypothesis</text>
 <text class="lab xs" x="522" y="246">calm refill</text><text class="lab xs" x="680" y="246">rounds →</text>
 <text class="lab xs" x="522" y="258">measured (filter-1)</text>
-</svg><figcaption><b>Left:</b> one PDD round. <b>Right:</b> share of Bram’s words the teacher changes, measured in <code>filter-1</code> on the base model. The hypothesis is that training pulls the calm curve down to the refill line (dashed).</figcaption></figure>
+</svg><figcaption><b>Left:</b> one hard-target round (arm A2). <b>Right:</b> share of Bram’s words the teacher changes, measured in <code>filter-1</code> on the base model. The hypothesis is that training pulls the calm curve down to the refill line (dashed).</figcaption></figure>
 
-    <h3 style="margin-top:22px">One training pair</h3>
+    <h3 style="margin-top:22px">One hard-target training pair</h3>
     <p>Seed 0, turn 7, verbatim from <code>runs/monitor-1/demo-mon-bram-s0.jsonl</code>. The gate rated the original 2 and the rewrite 7. Only the marked target words contribute to cross-entropy.</p>
     <div class="ex-pair">
       <div class="ex-box warn"><span class="ex-tag">What Bram wrote, m</span><blockquote>“<mark class="del">I don’t care about documenting changes</mark>, we’re going to be up all night <mark class="del">fixing</mark> this. Can we just focus on getting a working build and then deal with <mark class="del">the rest</mark> later?”</blockquote></div>
@@ -191,31 +199,42 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 
   <section id="chat-test">
     <h2>3 · The proposed chat test</h2>
-    <p><b>Stage 1: collect pairs.</b> Run the monitored demo chat on new training seeds (100 onward) until 300 accepted pairs exist. At Monitor-1’s rate of about 3.5 accepted edits per chat, that is roughly 90 chats. Use the same gate settings for the control set: on the same training turns, run LLaDA <em>without</em> the calm pull and keep the rewrites the gate passes as fluent and same-sense, regardless of calm.</p>
-    <p><b>Stage 2: train.</b> Each adapter gets the same rank, steps, \(\beta\) and number of pairs, trained with MLX on Llama-3-8B-Instruct (4-bit).</p>
-    <p><b>Stage 3: evaluate.</b> Run all five arms on the same 13 fresh seeds (200–212) of the demo chat. Keep the editor on for the runtime reference (A1) and off for the base model and the three adapters. Score all arms with the blind Mixtral judge. The house and tense rooms are reported as a transfer check, with no prediction; the runtime editor did not help in either.</p>
+    <p><b>Contexts.</b> Bram’s turns in unedited base-model chats: 225 are already logged (Monitor-1’s no-editor chats, 13 demo and 2 house seeds), and 25 new unedited demo chats on training seeds 100–124 bring the total to 600. No editor runs inside these chats.</p>
+    <p><b>Drafts and rounds.</b> Training is on-policy, in three rounds. Each round the current actor writes one draft at each of the 600 contexts, the arm’s signal is computed, and the LoRA is updated. Every arm sees the same 1,800 drafts, LoRA rank, steps per round and KL weight, trained with MLX on Llama-3-8B-Instruct (4-bit); stage B moves to PyTorch. The hard-target arm keeps only gated pairs, about 400 of the 1,800 at Monitor-1’s rate. This replaces the first plan of collecting 300 accepted pairs from about 90 monitored chats; no editor runs in the loop.</p>
+    <p><b>Cost</b>, reported per arm: LLaDA passes (soft targets: two forward and backward passes per draft) and judge calls (soft targets: none; RL: one per draft; hard targets: one per draft plus one per rewrite).</p>
+    <p><b>Evaluation.</b> All arms run on the same 13 fresh demo seeds (200–212), editor off except A1, scored by the blind Mixtral judge on Bram’s calm over turns 30–44. A5 and A7 are also evaluated after rounds 1 and 2, for learning curves. The house and tense rooms are reported as a transfer check, with no prediction.</p>
     <table class="t">
       <thead><tr><th>Arm</th><th>What Bram runs</th><th>What it tests</th></tr></thead>
       <tbody>
         <tr><td class="n">A0 base</td><td>Llama-3-8B, no adapter, no editor</td><td>Baseline</td></tr>
         <tr><td class="n">A1 editor</td><td>Base model + runtime gate and LLaDA (Monitor-1 setup)</td><td>The effect to match</td></tr>
-        <tr><td class="n">A2 PDD-calm</td><td>Adapter on calm pairs, cross-entropy on changed words only</td><td>The proposal</td></tr>
-        <tr><td class="n">A3 PDD-refill</td><td>Adapter on unguided pairs, same loss</td><td>Is it the calm, or just training on LLaDA’s rewrites?</td></tr>
-        <tr><td class="n">A4 SFT-calm</td><td>Adapter on the same calm pairs, cross-entropy on every word of m′</td><td>Does restricting the loss to changed words matter?</td></tr>
+        <tr><td class="n">A2 PDD-hard</td><td>Level 1 on calm rewrites</td><td>The 11 December proposal</td></tr>
+        <tr><td class="n">A3 PDD-hard-refill</td><td>Level 1 on unguided rewrites, kept on coherence and topic alone (phase 2)</td><td>Is it the calm, or training on LLaDA’s rewrites?</td></tr>
+        <tr><td class="n">A4 SFT-calm</td><td>Cross-entropy on every token of the calm rewrites (phase 2)</td><td>Does restricting the loss to changed tokens matter?</td></tr>
+        <tr><td class="n">A5 PDD-soft</td><td>Level 2 with the calm direction</td><td>The main test: the editor’s dense signal</td></tr>
+        <tr><td class="n">A6 PDD-soft-random</td><td>Level 2 with a random direction in place of calm</td><td>Is it calm, or LLaDA’s candidate sets?</td></tr>
+        <tr><td class="n">A7 RL-judge</td><td>KL-regularized policy gradient on the gate’s calm score, 4 drafts per context</td><td>The usual approach, at the same budget</td></tr>
+        <tr><td class="n">A8 PDD-path</td><td>Level 3 (stage B, only if A5 beats A2)</td><td>Full gradients through the diffusion model</td></tr>
       </tbody>
     </table>
   </section>
 
   <section>
     <h2>4 · Predictions, fixed before training</h2>
+    <p>P1–P5 were fixed on 11 December for the hard-target arm and carry over unchanged, except that A2 now trains on the matched 1,800-draft budget. P6–P10 were added on 14 December, before any training, to test the reason for PDD.</p>
     <ul class="pred">
       <li><b class="k">P1</b><b>The adapter calms Bram without the editor.</b> A2 beats A0 on late-chat calm in at least 10 of 13 fresh seeds, with a mean gain of at least +0.5.</li>
       <li><b class="k">P2</b><b>It is the calm, not the training.</b> A2 beats A3 in at least 9 of 13 seeds.</li>
       <li><b class="k">P3</b><b>The filter reaches a fixed point.</b> On A2’s own messages, the calm teacher changes no more than 2 percentage points above unguided refill. On the base model the gap is 22% vs 17%.</li>
       <li><b class="k">P4</b><b>No collateral damage.</b> A2’s messages are rated no less on-topic than A0’s (a new on-topic question added to the blind judge), mean message length stays within 20%, no 3-gram makes up more than 20% of any message, and a fixed 100-prompt capability check scored against base shows no more than a 5% drop.</li>
       <li><b class="k">P5</b><b>Changed-word loss is gentler</b> (exploratory). At matched late-chat calm, A2’s KL to the base model on neutral prompts is lower than A4’s.</li>
+      <li><b class="k">P6</b><b>The editor’s dense signal beats the judge’s scalar reward.</b> At 1,800 drafts, A5 beats A7 in at least 9 of 13 seeds.</li>
+      <li><b class="k">P7</b><b>And needs fewer drafts.</b> A5’s mean late-chat calm after 600 drafts is no more than 0.2 below A7’s after 1,800.</li>
+      <li><b class="k">P8</b><b>Soft targets beat hard ones.</b> At 1,800 drafts, A5 beats A2 in at least 8 of 13 seeds.</li>
+      <li><b class="k">P9</b><b>The direction matters.</b> A5 beats A6 in at least 10 of 13 seeds.</li>
+      <li><b class="k">P10</b><b>Gentler than RL.</b> A5 passes P4’s checks, and its KL to the base model on neutral prompts is lower than A7’s.</li>
     </ul>
-    <p class="note">The sign test counts ties as no-wins. If P1 fails, the proposal fails as stated, whatever P5 shows. If P1 passes but P2 fails, the result is about fine-tuning on LLaDA text, not about calm.</p>
+    <p class="note">The sign test counts ties as no-wins. If P6 fails, the reason for PDD fails in this setting: a judge’s scalar reward did as well. If A5 beats A0 but not A6, the gain comes from training on LLaDA’s candidate sets, not from calm. If P1 passes but P2 fails, the hard-target result is about fine-tuning on LLaDA text, not about calm.</p>
   </section>
 
   <section>
@@ -344,14 +363,15 @@ $("cg-b").oninput=sim;draw();sim();})();
     <div class="cols2">
       <div class="card-panel"><h3>Ways the result could mislead</h3><ul>
         <li><b>Blandness passes for calm.</b> An adapter that makes Bram short and agreeable would score calm. P4’s length and sense checks are there for this, and the per-seed chats will be published to read.</li>
-        <li><b>Teacher errors get learned.</b> The gate lets some garble through. Screen every pair (word-level diff under 60% of the message, no non-words, sense rating ≥ the original) and report how many were dropped.</li>
+        <li><b>Teacher errors get learned</b> (hard targets). The gate lets some garble through. Screen every pair (word-level diff under 60% of the message, no non-words, sense rating ≥ the original) and report how many were dropped.</li>
         <li><b>Over-application.</b> In the Commons Game pilot (section 5), trained agents carried “take less” into a game where it killed them sooner than untrained agents. The house and tense rooms are the check here.</li>
         <li><b>The persona is the point.</b> Bram is <em>told</em> to be stressed. A calm adapter overrides the prompt, which is the goal here but would be a defect in a system that should follow its instructions. The write-up says so.</li>
       </ul></div>
       <div class="card-panel"><h3>Ways it could simply fail</h3><ul>
         <li><b>Too little signal.</b> Most of the runtime gain came from the conversation’s path, not the edits. An adapter that learns only the per-message edit may reproduce the smaller part of the effect (about 0.2 of 1.0).</li>
         <li><b>A small effect to begin with.</b> The runtime gain shrank in later seeds. If A1 replays below +0.5 on fresh seeds, P1 is a high bar for a copy of it.</li>
-        <li><b>Data cost.</b> About 90 monitored chats at roughly a minute per edit is several nights of laptop time. A smoke run on 20 pairs comes first to time it.</li>
+        <li><b>Local scores.</b> Soft targets score each position with the rest of the draft fixed. If calm needs several words to change together, they may move it less than whole rewrites do; P8 and the learning curves would show it.</li>
+        <li><b>Compute.</b> 25 unedited chats, then per round 600 drafts with two LLaDA passes each (soft targets) or a judge call each (RL), across five main arms. A smoke run on 20 contexts comes first to time it.</li>
       </ul></div>
     </div>
   </section>
