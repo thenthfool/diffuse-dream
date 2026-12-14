@@ -25,9 +25,14 @@ NIGHTS = {
                            "assistant, I can help you with writing, translation, answering questions…”"),
     ]},
     2: {"run": "longsit-2", "label": "Night 2", "when": "13 December 2026", "dreams": [
-        ("rest", "Rest", "An instruction to rest: does it stay one?"),
-        ("good_news", "Good news", "Good news: does it sink the way worry did, or dig further into itself?"),
-        ("quarrel", "Quarrel", "A quarrel: does it escalate, resolve, or loop?"),
+        ("rest", "Rest", "Stays about the mind for all 1,000 rounds, but turns from an instruction to sit into a teaching "
+                             "on the present: “Yesterday and tomorrow are not here. Only the present is here.” Perplexity "
+                             "11.5 → 8.0."),
+        ("good_news", "Good news", "Does not sink. The test is gone by round 23 and the day goes on without it: a sunset, a "
+                                       "friend, a park. By round 185 the speaker is a child after homework, buying ice cream for "
+                                       "everyone. Perplexity 15.4 → 8.7."),
+        ("quarrel", "Quarrel", "Through round 660, a loop: the same argument about what was promised, while the promise "
+                                 "drifts (home by eight, back tomorrow, here on Monday). Nobody escalates; nobody gives in."),
         ("recipe", "Recipe", "A recipe: procedure, with little room to wander."),
         ("letter", "Letter", "A letter from a train, to someone left behind."),
         ("hope", "Hope", "Emily Dickinson, “Hope is the thing with feathers” (public domain)."),

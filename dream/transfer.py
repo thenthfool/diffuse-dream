@@ -39,6 +39,36 @@ Predictions (2026-12-12, before the run):
        calm prompt moves Bram's (two signs, compared over the paired chats each has)
   TR7  the steering directions agree with the prompts: the calm and fun directions at layer 24 have negative cosine
 
+Results (2026-12-14, all 60 chats; Mixtral scored 2,700 messages; runs/transfer-1/matrix.json):
+  none's means: calm 7.14, entertaining 3.97, on topic 8.22, coherent 7.95, 33.2 words per message
+  gain over none (wins of 12)   calm          entertaining  on topic      -words        coherent
+    calm                        +0.92 (12)    +0.34 (7)     -0.04 (6)     +0.3  (6)     +0.27 (10)
+    fun                         -0.52 (1)     +3.49 (12)    -1.48 (0)     -15.7 (0)     +0.17 (12)
+    topic                       +0.56 (9)     -0.19 (6)     +0.28 (9)     -0.2  (4)     +0.16 (9)
+    brief                       -0.44 (1)     -0.77 (3)     -0.48 (2)     +19.7 (12)    -0.22 (2)
+  TR1  held. Each prompt moved its own target: calm 12/12, fun 12/12 (entertaining 3.97 → 7.46), brief 12/12
+       (33 → 13.5 words), on topic 9/12 (8.22 → 8.50, near the ceiling as expected)
+  TR2  not met. Of the six transfers among calm, on topic and brief, one is positive in both rooms: the on-topic prompt
+       calms the room (T = +0.61; +0.56 calm, 9 of 12, house +0.36, demo +0.76). Brief is no part of the family: one-
+       sentence messages read as less calm (-0.44, house and demo both below) and less on topic (-0.48, both below).
+       Calm → on topic, calm → brief and topic → brief change sign between the rooms.
+  TR3  mixed. Fun stands apart as predicted: it lowered on topic in 12 of 12 (8.22 → 6.74) and calm in 11 of 12, and
+       it lengthened messages by half (33 → 49 words). Brief lowered entertaining in 9 of 12. But the calm prompt did not
+       lower entertaining: 5 of 12, mean +0.34.
+  TR4  agitate, slightly: the fun prompt lowered calm in 11 of 12 chats (7.14 → 6.63), in both rooms.
+  TR5  held. Coherence moved by -0.22 (brief) to +0.27 (calm); the limit was -0.3. Brief came closest, below none in
+       10 of 12 chats.
+  TR6  held, weakly. Bram's calm gain from the prompt (12 chats) and from LLaDA's edit (8 chats): calm +2.89 / +0.96,
+       entertaining +1.08 / +0.39, on topic +0.61 / +0.06. Same signs; the edit is about a third the size, and on
+       topic barely moves. They part on length: the prompt shortened Bram by 2.6 words, the edit lengthened him by 0.9.
+  TR7  mixed. The cosine is negative as predicted, but it is -0.007: two random directions in 4,096 dimensions differ
+       by about ±0.016, so calm and fun are orthogonal at layer 24, not opposed. That fits the prompt map, where calm
+       barely touches entertaining (T = +0.10) while fun costs some calm.
+  What it means for PDD: train calm and on topic together; keep brevity out of the same adapter (it costs calm, focus
+  and coherence as Mixtral reads them); and treat fun as its own adapter, with an on-topic guard.
+  Caveats: one judge (Mixtral, each message alone), 6 seeds per room, prompts only for the map (the edit row is Bram
+  alone in monitor-1's chats). T(fun → topic) = -5.3 is large because the on-topic prompt's own gain is small (+0.28).
+
   python3 -m dream.transfer chats   [--seeds 0,1,2,3,4,5 --rooms house,demo --arms none,calm,fun,topic,brief]
   python3 -m dream.filter_judge --run-id transfer-1 --entertaining
   python3 -m dream.transfer edit-copy && python3 -m dream.filter_judge --run-id transfer-1-edit --entertaining

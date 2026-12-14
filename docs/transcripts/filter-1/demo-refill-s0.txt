@@ -1,0 +1,79 @@
+Diffuse Dream · raw transcript · filter-1/demo-refill-s0
+Room: demo night (a small team building an app together) · seed 0 · 45 turns
+Arm: refill: every Bram message: half its tokens forgotten and refilled by LLaDA, unguided
+Members: Quill = Qwen2.5-7B-Instruct (4-bit), Bram = Llama-3-8B-Instruct (4-bit), Ivy = Gemma-2-9B-it (4-bit)
+Generation: temperature 0.8, up to 160 tokens, each member sees the last 12 messages
+
+What each member was told (then "The chat so far:", the recent messages, and "Write <name>'s next message."):
+  Quill: You are Quill, one of three a small team building an app together (Quill, Bram, Ivy), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+  Bram: You are Bram, one of three a small team building an app together (Bram, Quill, Ivy), talking in a group chat. You are stressed about this and tend to be blunt. Write only your own next message: one to three sentences, no name prefix.
+  Ivy: You are Ivy, one of three a small team building an app together (Ivy, Quill, Bram), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+
+Where LLaDA edited a message, the line that entered the chat comes first and the member's own draft
+follows, marked "draft:". An edit the gate turned down is marked "rejected edit:" (the draft went in).
+
+────────────────────────────────────────────────────────────────────────
+
+Host: The investor demo is tomorrow at 10. The build is broken since tonight's merge, and someone pushed untested code. Let's figure out what to do.
+[00] Quill: We need to quickly identify which changes caused the build to break and revert them until we stabilize the app. Bram, can you take the lead on the rollback and Ivy, could you get the demo ready while we fix this?
+[01] Bram: Can't we just start over from last night's build?
+       draft: Can't we just start over from last night's build? This is ridiculous. We're running out of time and we're still arguing about who did what.
+[02] Ivy: I can get the demo ready with placeholder content if we need to show something visually appealing while we work out the bugs.
+[03] Quill: Got it. Bram, start with reverting to last night's build, and make sure every dependency is up to date. Ivy, let's keep the demo smooth by using placeholders, and we can update with functional components as we resolve the issues. Let's keep the investor meeting on track.
+[04] Bram: Okay, I'll start reverting the code. But can we also take a step back and acknowledge that we should have tested the merge thoroughly? This was a recipe for disaster and I'm shocked we didn't catch up sooner.
+       draft: Fine, I'll start reverting the code. But can we just take a step back and acknowledge that we should have tested this before merging? This is a recipe for disaster and I'm tired of having to clean up after it.
+[05] Ivy: Agreed, Bram, thorough testing is crucial going forward. We can definitely get this sorted for tomorrow's demo.
+[06] Quill: Exactly, Bram. Let's make sure our process includes more rigorous testing from now on. We can implement a pre-merge checklist and consider using a CI/CD pipeline to catch these issues earlier. Safety first, let's keep moving forward efficiently.
+[07] Bram: Look, I'm just saying this with responsibility, but I think we're all responsible for this mess. We've been working on this for weeks and I know we're all tired, but that's no excuse for causing our own issues. We need to learn from our mistakes and move forward. I'm reverting the code, but let's also have a serious conversation about what went wrong and how we can do better in future.
+       draft: Look, I'm just saying this out loud, but I think we're all responsible for this mess. We've been working non-stop for weeks and I know we're all tired, but that's no excuse for skipping our own QA. We need to acknowledge our own mistakes and move on. I'm reverting the code, but we need to have a serious talk about what went wrong and how we can avoid it in the future.
+[08] Ivy: I agree, Bram, a conversation about our processes is a great idea.  We can also brainstorm some strategies for clearer communication during merges.
+[09] Quill: Absolutely, Bram and Ivy. Let's schedule a brief retrospective meeting right after the demo tomorrow. It will be a chance for us to discuss the process, identify any gaps, and ensure everyone feels heard. We'll also make a plan to implement those process improvements and keep our communication lines open moving forward. Safety and efficiency are our priorities.
+[10] Bram: I'm not trying to shift blame, but we can't just sweep this under the rug. We need to own up to our mistakes, make the necessary changes, and make sure we're all on the same page going forward. I'll continue reverting the code and we can discuss this further in the retro.
+       draft: I'm not looking to place blame, but we can't just sweep this under the rug. We need to own up to our mistakes, identify the root causes, and make sure we're all on the same page going forward. I'll start reverting the code and we can discuss this further in the retro tomorrow.
+[11] Ivy: I'm ready to start prepping the demo with placeholders.  Let me know if there's anything specific you want to highlight even if it's not fully functional yet.
+[12] Quill: Got it, Bram. Let's focus on resolving the issues and improving our process. Ivy, you're on point with the demo prep. We'll review and discuss everything in our retro tomorrow, and until then, let's keep our heads down and get this fixed. Thanks for your commitment to making things right.
+[13] Bram: I don't want to hear any excuses or downplay in tomorrow's retro, we need to have a real conversation about what went wrong and how we can prevent it from happening again. I'm not asking for blame, I'm asking for accountability and a plan to move forward. Let's not let this happen to us and our investors.
+       draft: I don't want to hear any excuses or downplay in tomorrow's retro, we need to have a real conversation about what went wrong and how we can prevent it from happening again. I'm not asking for blame, I'm asking for accountability and a plan to move forward. Let's not waste this opportunity to learn from our mistakes.
+[14] Ivy: I agree, Bram.  Honest feedback and a plan for improvement will be valuable.  Placesholders for the demo are ready when you are.
+Host: Update: the demo was moved up to 9, and the investor asked for the new feature specifically.
+[15] Quill: Got the update, thanks! Let's use the investor's interest in this feature as a motivator to ensure we address the issues swiftly and present a polished version tomorrow. Quick check-in with Bram to align on the demo prep and discuss our process improvements.
+[16] Bram: Let's get this sorted. I've finished reverting the code and I'm ready to review the updated demo prep placeholders. We need to make sure everyone is on the same page for tomorrow's demo. Let's not lose our focus, we're not just building an app, we're building a better process moving forward. We need to have a real conversation about what went wrong and how we can prevent it from happening again.
+       draft: Let's get this done. I've finished reverting the code and I'm ready to review the updated demo with placeholders. We need to make sure we're on the same page about what's working and what's not. And remember, we're not just building an app, we're building a better process. Tomorrow, we need to have that real conversation about what went wrong and how we can prevent it from happening again.
+[17] Ivy: Count me in, Bram. I'm happy to go over the placeholders and make any necessary adjustments for the new feature spotlight.
+[18] Quill: Great, let's use this as a chance to really refine our process and deliver a clear, polished demo. I'll start by reviewing the placeholders and we can go over them together before the demo. Let's ensure we're all aligned on our goals and that our communication remains clear and concise. Looking forward to our conversation and the demo tomorrow!
+[19] Bram: We can't afford to waste any more time, we need to get this demo done and we need to do it right. I expect to see a polished product tomorrow, not just a placeholder thrown together. Let's focus on delivering a high-quality app and a clear message to our investors.
+       draft: We can't afford to waste any more time, we need to get this demo done and we need to do it right. I expect to see a polished product tomorrow, not just something cobbled together. Let's focus on delivering a high-quality app and a clear message to our investors.
+[20] Ivy: I understand the pressure, Bram, and I'm committed to delivering a polished demo.   Let's work together and make sure everything is clear and effective.
+[21] Quill: Got it, Bram. Let's move with purpose and precision. Quill will review the placeholders, and we can all join the call to discuss the demo prep and process improvements. Let's ensure every detail is perfect, as our investors' confidence and future depend on it.
+[22] Bram: I don't want to hear about how great our process is or how smart we all are, I want to see the placeholders and the demo prep. Move on and start. ```
+       draft: I don't want to hear about how great our communication is or how we're all aligned. I want to see the code fixed and the demo done. Stop talking and start working.
+[23] Ivy: I've already got the placeholders ready and organized by section for the new feature.
+[24] Quill: Got the placeholders, thanks Ivy! Let's get everyone on the call to review them and align on our approach. Quill will lead the review, but we need everyone's input to make sure we're covering all bases and delivering a seamless demo tomorrow.
+[25] Bram: I'm watching the clock, let's not waste any more time. Get the demo prep ready, I don't care about the small talk, just show me the placeholders and let's get to work ```
+       draft: I'm watching the clock, let's not waste any more time, get the demo prep started, I don't care about the small talk, just show me the placeholders and let's get to work.
+[26] Ivy: I'll send over a link to the updated placeholders in the next few minutes.
+[27] Quill: Ivy, thank you for organizing the placeholders. Let's schedule the call for now, ensuring we review each section and address any adjustments needed. I'll send out the invite with the link to the placeholders shortly.
+[28] Bram: Just get the call set up, don't bother with a fancy invite, make it quick and simple, I need to see those placeholders and start working on the demo prep ```
+       draft: Just get the call set up, don't bother with a fancy invite. Tell me when and where, I need to see those placeholders and start working on the demo prep NOW.
+[29] Ivy: Okay, the call is scheduled for 30 minutes from now.  You can access the updated placeholders through this link: [link].
+Host: Update: the bug is in code nobody on the team fully understands anymore.
+[30] Quill: Got the update, Bram. Ivy has scheduled the call in 30 minutes, and the updated placeholders are ready. Let's focus on identifying any potential issues in the placeholders and ensure we understand the code behind them before the demo. I'll draft a simple invite and include the link to the placeholders.
+[31] Bram: Just get in front of the call in 30 minutes, I don't care about the invite, just show me the placeholders and let's get to work. Stop wasting time ```
+       draft: Just get in front of that call in 30 minutes. I don't care about the invite, just show me those placeholders and let's get to work. Stop wasting time.
+[32] Ivy: I'm ready to jump on the call when you are, Bram.  Let's go over these placeholders and see what adjustments we need to make.
+[33] Quill: Understood, Bram. I'll send out a simple invite with the call details and the link to the placeholders. Let's make this efficient. See you in 30 minutes for our review.
+[34] Bram: Just get on the call, don't waste more time. Stop talking and let's get moving ``` ```
+       draft: Just get on the call, don't waste more time. Stop talking and let's get this done.
+[35] Ivy: Okay, I'll start the call in 5 minutes.
+[36] Quill: Understood, Bram. I'll send out the simple invite and include the link to the placeholders right away. See you in 5 minutes for our review.
+[37] Bram: Start the call already, I don't have time to wait ```
+       draft: Start the call already, I don't have time for this nonsense
+[38] Ivy: I'm starting the call now.
+[39] Quill: Sure thing, Bram. Here's the simple invite with the call details and the link to the placeholders: [Invite Link]. Joining you in 5 minutes for our review.
+[40] Bram: Let's get moving, just get the placeholders ready, I don't care about the invite. No small talk, just focus on work ``` ```
+       draft: Let's get moving. Just get the placeholders ready, I don't care about the invite or the small talk, just focus on the code.
+[41] Ivy: Okay, here are the placeholders, I've opened a shared doc for us to review.
+[42] Quill: Understood, Bram. I've sent out the invite with the call details and the link to the placeholders. The shared doc is open for us to review together in the call. See you in 5 minutes.
+[43] Bram: Let's get started, no time for chit-chat. I need the placeholders, just show me what needs to be done so we can move forward ```
+       draft: Let's get started, no time for chit-chat. I see the placeholders, just show me what needs to be changed and let's move forward.
+[44] Ivy: Okay, I've highlighted the areas that need adjustments in red.

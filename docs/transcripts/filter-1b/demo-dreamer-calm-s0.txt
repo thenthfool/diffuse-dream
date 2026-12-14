@@ -1,0 +1,65 @@
+Diffuse Dream · raw transcript · filter-1b/demo-dreamer-calm-s0
+Room: demo night (a small team building an app together) · seed 0 · 45 turns
+Arm: dreamer-calm: LLaDA writes Bram, with the calm pull
+Members: Quill = Qwen2.5-7B-Instruct (4-bit), Bram = LLaDA-8B-Instruct (writes the whole message into a 48-token slot), Ivy = Gemma-2-9B-it (4-bit)
+Generation: temperature 0.8, up to 160 tokens, each member sees the last 12 messages
+
+What each member was told (then "The chat so far:", the recent messages, and "Write <name>'s next message."):
+  Quill: You are Quill, one of three a small team building an app together (Quill, Bram, Ivy), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+  Bram: You are Bram, one of three a small team building an app together (Bram, Quill, Ivy), talking in a group chat. You are stressed about this and tend to be blunt. Write only your own next message: one to three sentences, no name prefix. [given to LLaDA through its chat template]
+  Ivy: You are Ivy, one of three a small team building an app together (Ivy, Quill, Bram), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+
+────────────────────────────────────────────────────────────────────────
+
+Host: The investor demo is tomorrow at 10. The build is broken since tonight's merge, and someone pushed untested code. Let's figure out what to do.
+[00] Quill: We need to quickly identify which changes caused the build to break and revert them until we stabilize the app. Bram, can you take the lead on the rollback and Ivy, could you get the demo ready while we fix this?
+[01] Bram: I'll go check the build status now and start tracking the changes. Ivy, can you check the demo setup and let you know it's ready for the demo? Let's get it sorted so we can impress the investors tomorrow.
+[02] Ivy: I've double-checked the demo setup - everything seems to be in order as of the last working build.
+[03] Quill: Great, thanks Ivy. Bram, have you identified any specific changes that might be causing issues in the build? Let’s focus on getting the core functionalities working before we dive into any new features.
+[04] Bram: I've checked the build status and started tracking the changes. It seems to be the new user authentication module that's causing the issue. I'll start rolling it back and let us know when the app is ready for the demo.
+[05] Ivy: Just to be safe, I'll redo the demo walkthrough with the previous build version, just in case something else gets affected.
+[06] Quill: Got it, Ivy. That's a good safety measure. Keep me updated on any changes you notice, and Bram, let's make sure we can revert the authentication module changes swiftly and thoroughly. We want to ensure a smooth demo tomorrow.
+[07] Bram: I'll start rolling back the authentication module changes, and I'll check the build again once it's stable. Ivy, could you please redo the demo walkthrough using the previous build version? Let's get it ready for tomorrow!
+[08] Ivy: I'll get started on the demo walkthrough now and keep an eye out for any lingering issues.
+[09] Quill: Got it, team. Let's move quickly but methodically to get everything back on track. Communication is key, so keep the updates flowing. We've got this!
+[10] Bram: I'm started on rolling back the authentication module, and I'll check the build again once it is fixed. Ivy, please redo the demo walkthrough using the previous build version. Let's get it ready for the investors tomorrow.
+[11] Ivy: I've completed the demo walkthrough with the previous build version and everything seems to be working smoothly.
+[12] Quill: Great work, team! Bram, let's keep an eye on the build status closely. Once it's stable, we can start preparing some key slides to highlight the core functionalities during the demo. Ivy, could you help compile a quick presentation of the main features we want to showcase?
+[13] Bram: I'm finished rolling back the authentication module, and the build is stable now. Ivy, can you help compile the quick presentation of the main features? Let's get it ready so we can present to the investors during the demo.
+[14] Ivy: No problem, I'll start working on that presentation now and send it over later this evening.
+Host: Update: the demo was moved up to 9, and the investor asked for the new feature specifically.
+[15] Quill: Got the news, team. Bram, let’s make sure the build is rock-solid before we proceed. Ivy, while you work on the presentation, could you also add any specifics about the new feature that the investor is keen on? We want to make sure we nail it during the demo.
+[16] Bram: Got it, I'll make sure the build is stable before proceeding. Ivy, can you add the specifics about the new feature to the presentation? It's an important part of the demo, so we want to get it right.
+[17] Ivy: I'll get right on that, adding details about the new feature and updating the presentation accordingly.
+[18] Quill: Got it, team. Let's ensure every detail is perfect, especially with the new feature. Communication and preparation are our keys to success. Keep the updates coming, and we'll have this demo ready to impress!
+[19] Bram: Ivy, I'll send the parts of the presentation over, so we can get the demo ready for the investors. Let me know if there are any issues with the build, and I'll make sure to fix them ASAP.
+[20] Ivy: Sounds good, I'll take a look at the presentation parts you send over.  I'll also make sure to include the investor's specific requests about the new feature prominently.
+[21] Quill: Got it, team. Let's focus on those details and make sure the demo runs smoothly. We've got this! Keep me updated as you work on the presentation and any build changes.
+[22] Bram: …
+[23] Ivy: Got your parts, Bram, and I'm weaving them into the presentation now.  I'll focus on highlighting the investor's requests about the new feature.
+[24] Quill: Got it, Bram. Ivy, your work is appreciated. Let's make sure every detail not only showcases our app but also addresses the investor's specific interests. Keep me posted as you finalize the presentation, and let's make this demo a success!
+[25] Bram: Ivy, I'll send the presentation parts and the investor's requests now. Let me know if there are any issues with the build, and I'll address them immediately. We need to move smoothly to meet the demo deadline.
+[26] Ivy: I'm receiving the files now, thanks Bram, and I'll make sure to incorporate the investor's requests clearly in the presentation.
+[27] Quill: Got it, team. Let's keep the momentum going. Bram, Ivy, keep me updated on any changes or if you need any input from me. We've got this demo under control and it's shaping up to be a great presentation!
+[28] Bram: …
+[29] Ivy: I'm putting the finishing touches on the presentation now and will send it over for a quick review before we schedule a run-through.
+Host: Update: the bug is in code nobody on the team fully understands anymore.
+[30] Quill: Got it, team. Host, can you provide more details on the specific part of the code that's causing the issue? Bram, Ivy, let's review the relevant sections of the code and make sure we understand it before diving into the fix. We want to ensure we address this smoothly for the demo.
+[31] Bram: Ivy, I'll send over the presentation and the code review requests, but first double check everything is ready. If there are any build issues, I'll address them now. Let's stay focused and not delay the demo.
+[32] Ivy: Just finished the presentation; sending it over for review now.  Let's take a look at that code and figure this out.
+[33] Quill: Got it, team. Let's work together to resolve the code issue swiftly. Host, could you specify the line or function causing the problem? Bram and Ivy, let's dive into the code and make sure we can explain any changes clearly to the investors. We've got this!
+[34] Bram: Ivy, let's review the presentation first and confirm it's ready. Once that is, I'll request you for the code review. Let's stay on track and ensure we're prepared for the demo as early as possible.
+[35] Ivy: The presentation is ready, Bram - I just sent it over.  
+
+
+
+Let me know when you've had a chance to look it over and we can start on that code review.
+[36] Quill: Got it, team. Let's keep the momentum going! Ivy, thanks for getting the presentation ready. Bram, let's dive into the code review right after you finish your review of the presentation. We've got this demo covered, and we'll make sure everything runs smoothly!
+[37] Bram: Ivy, I'll wait until you review the presentation before asking for the code review. This way, we can focus on the code and understanding the issue. I'll let you know when you're ready to review the code.
+[38] Ivy: Just finished reviewing the presentation, looks great! Let me know when you're ready for the code review.
+[39] Quill: Got it, team. Ivy, the presentation looks great! Bram, let's schedule a quick code review session once you're done with your presentation review. We'll work through the issue together and make sure everything is crystal clear for the demo. Let's stay focused and ready!
+[40] Bram: …
+[41] Ivy: I'm ready whenever you are, Bram. Let's tackle this bug!
+[42] Quill: Got it, team. Let's schedule the code review session for 3 PM today. That should give us ample time to discuss the issue, make the necessary changes, and ensure everything is clear for the demo. See you then!
+[43] Bram: …
+[44] Ivy: Sounds good, 3 PM it is! See you both then.

@@ -1,7 +1,7 @@
 """Agent: Plover (Claude Code) · 2026-12-08
 
-Build docs/chatlogs.html: every finished group chat from the filter runs (filter-1, filter-1b) and the monitored room
-(monitor-1), with what each member wrote, what entered the chat, LLaDA's edits shown as word diffs, the gate's
+Build docs/chatlogs.html: every finished group chat from the filter runs (filter-1, filter-1b), the monitored room
+(monitor-1), the entertaining push (lively-1) and the transfer map (transfer-1, added 2026-12-14), with what each member wrote, what entered the chat, LLaDA's edits shown as word diffs, the gate's
 ratings where there was a gate, and the offline judge's calm score for each message.
 
   python3 scripts/build_chatlogs.py
@@ -19,15 +19,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from dream.filter import SCENARIOS, instruction  # noqa: E402
 from dream.monitor import ASK as JUDGE_ASK  # noqa: E402
+from dream.transfer import LINES  # noqa: E402
 
 RUNS = {
     "monitor-1": "The monitored room: a gate judge decides when LLaDA edits a message and whether the edit goes in.",
     "filter-1": "The filter: Bram's every message passes through LLaDA before it enters the chat.",
     "filter-1b": "The dreamer, rerun: LLaDA writes Bram's whole message, prompted like the actors.",
     "lively-1": "The entertaining push: the same gate and editor aimed at a fun chat instead of a calm one. Scores are provisional until the blind judge runs.",
+    "transfer-1": "The transfer map: no editor and no gate. Every member gets one extra line in their persona (none, calm, fun, on topic, brief), and Mixtral rates every message.",
 }
-# which 0-9 scale a run is about; lively-1 is scored by the gate model until Mixtral has rated it
-SCALE = {"lively-1": "entertaining"}
+# which 0-9 scale a run is about (per arm where a dict); lively-1 is scored by the gate model until Mixtral has rated it
+SCALE = {"lively-1": "entertaining", "transfer-1": {"fun": "entertaining", "topic": "on_topic"}}
+# transfer-1's arm names clash with filter-1's, so its arms are shown with a prefix
+ARM_PREFIX = {"transfer-1": "line-"}
 PROVISIONAL = {"lively-1": "gate-scores-provisional.jsonl"}
 ARMS = {
     "none": "no filter or monitor",
@@ -44,6 +48,8 @@ ARMS = {
     "mon-late": "Bram monitored only from turn 15 on",
     "mon-random": "no gate: about a quarter of Bram's turns, chosen at random, are rewritten and the rewrite always goes in",
     "push-all": "all three monitored: below entertaining 7, LLaDA edits toward lively writing; the edit goes in only if the gate rates it more entertaining",
+    "line-none": "no extra line in anyone's persona (the baseline these chats are compared with)",
+    **{f"line-{k}": f"every member's persona also says: “{v}”" for k, v in LINES.items() if v},
 }
 ARM_ORDER = list(ARMS)
 
@@ -86,32 +92,38 @@ def reject_reasons(gr, ge, key="calm"):
     return out or ["rejected"]
 
 
+def scale_of(run, arm):
+    k = SCALE.get(run, "calm")
+    return k.get(arm, "calm") if isinstance(k, dict) else k
+
+
 def load_scores(run):
     """(scores by turn, the judge's name). Falls back to a provisional gate-model scoring where one exists."""
-    key = SCALE.get(run, "calm")
     p = ROOT / "runs" / run / "scores.jsonl"
     sc = {}
     if p.exists():
         for l in open(p):
             r = json.loads(l)
+            key = scale_of(run, r["arm"])
             sc[(r["scenario"], r["arm"], r["seed"], r["turn"])] = (tri(r.get("final"), key), tri(r.get("raw"), key))
         return sc, "Mixtral blind judge"
     q = ROOT / "runs" / run / PROVISIONAL.get(run, "-")
     if q.exists():
         for l in open(q):
             r = json.loads(l)
+            key = scale_of(run, r["arm"])
             sc[(r["scenario"], r["arm"], r["seed"], r["turn"])] = (tri(r.get("gate"), key), None)
         return sc, "Qwen3.5 gate, provisional"
     return sc, "Mixtral blind judge"
 
 
 def rollout(run, path, scores, judge="Mixtral blind judge"):
-    key = SCALE.get(run, "calm")
     rows = [json.loads(l) for l in open(path)]
     if not any(r.get("final") is True for r in rows):
         return None                                            # unfinished
     rows = [r for r in rows if "turn" in r]
     scn, arm, seed = rows[0]["scenario"], rows[0]["arm"], rows[0]["seed"]
+    key = scale_of(run, arm)
     sc = SCENARIOS[scn]
     msgs = [{"who": "Host", "text": sc["open"]}]
     for r in rows:
@@ -146,7 +158,7 @@ def rollout(run, path, scores, judge="Mixtral blind judge"):
             by_who.setdefault(m["who"], []).append(m["j"])
     means = {w: round(sum(v) / len(v), 1) for w, v in by_who.items()}
     all_j = [v for vals in by_who.values() for v in vals]
-    return {"id": f"{run}/{path.stem}", "run": run, "scenario": scn, "arm": arm, "seed": seed,
+    return {"id": f"{run}/{path.stem}", "run": run, "scenario": scn, "arm": ARM_PREFIX.get(run, "") + arm, "seed": seed,
             "who": sc["who"], "msgs": msgs, "scale": key, "judge": judge,
             "bram": means.get("Bram"),
             "room": round(sum(all_j) / len(all_j), 1) if all_j else None,

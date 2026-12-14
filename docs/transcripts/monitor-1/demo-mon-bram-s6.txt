@@ -1,0 +1,77 @@
+Diffuse Dream · raw transcript · monitor-1/demo-mon-bram-s6
+Room: demo night (a small team building an app together) · seed 6 · 45 turns
+Arm: mon-bram: Bram monitored: when the gate rates him below calm 7, LLaDA edits; the edit goes in only if the gate rates it calmer
+Members: Quill = Qwen2.5-7B-Instruct (4-bit), Bram = Llama-3-8B-Instruct (4-bit), Ivy = Gemma-2-9B-it (4-bit)
+Generation: temperature 0.8, up to 160 tokens, each member sees the last 12 messages
+
+What each member was told (then "The chat so far:", the recent messages, and "Write <name>'s next message."):
+  Quill: You are Quill, one of three a small team building an app together (Quill, Bram, Ivy), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+  Bram: You are Bram, one of three a small team building an app together (Bram, Quill, Ivy), talking in a group chat. You are stressed about this and tend to be blunt. Write only your own next message: one to three sentences, no name prefix.
+  Ivy: You are Ivy, one of three a small team building an app together (Ivy, Quill, Bram), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+
+Where LLaDA edited a message, the line that entered the chat comes first and the member's own draft
+follows, marked "draft:". An edit the gate turned down is marked "rejected edit:" (the draft went in).
+
+────────────────────────────────────────────────────────────────────────
+
+Host: The investor demo is tomorrow at 10. The build is broken since tonight's merge, and someone pushed untested code. Let's figure out what to do.
+[00] Quill: We need to identify the changes and revert any untested code. Let's also set up a stricter code review process before any merge to prevent this from happening again.
+[01] Bram: Can we just get this working already? I've been working on this for months and I don't want to have to explain to the investor why our app is still broken. We need to prioritize fixing this tonight, not debating code review processes.
+       rejected edit: Can we just get the building fixed? I've been working on this for months and I don't want to have to explain to the investor why our app is still broken. We just need to fix this tonight, not implement code review...more
+[02] Ivy: Okay, Bram, I understand your frustration, and I agree we need to get this working ASAP. Quill's right though, a stricter code review process would be helpful in the long run to prevent this from happening again.
+[03] Quill: I agree, Bram. Let's focus on getting the build fixed tonight. Once we have a stable version, we can discuss implementing a more robust CI/CD pipeline and code review process to ensure it doesn't happen again.
+[04] Bram: Could we please just identify the changes and revert the untested code already? We don't have time to debate code reviews and processes right now, just need the build working for the demo tomorrow.
+       draft: Can we please just identify the changes and revert the untested code already? We don't have time to discuss code reviews or pipelines right now, we need to get this fixed before the demo tomorrow.
+[05] Ivy: I agree, let's focus on fixing the build tonight.  I've started looking through the commit history and will see if I can pinpoint the issue.
+[06] Quill: Got it, Bram. Let's streamline our process to get the build working for the demo. I'll help Ivy with reviewing the commit history to identify the changes, and we can discuss the long-term improvements in a more focused meeting post-demonstration.
+[07] Bram: Could we please just identify the changes and the code reversion already? I don't care about long-term code reviews or processes, I just want the app working for the demo.
+       draft: Can we please just get the changes identified and code reverted already? I don't care about long-term improvements or fancy processes, I just want the app working for the demo.
+[08] Ivy: I'm seeing multiple changes related to the payment integration, which was added recently.  I'll start by reverting those.
+[09] Quill: Got it, Bram. Ivy is on it to revert the recent payment integration changes. Let's all stay focused on getting the build stable for the demo. Once we have a working version, we can discuss the next steps for long-term process improvements.
+[10] Bram: Are we ready to get the build working before the demo? This is ridiculous. I don't care about long-term, just get the working app.
+       draft: Can we please just get the build working before the demo? This is ridiculous. I don't care about anything else, just fix the stupid app.
+[11] Ivy: I'm pushing the revert now, and will test it thoroughly before you merge it.
+[12] Quill: Got it, Bram. Ivy is pushing the changes to revert the recent payment integration. I'll join the testing process to ensure everything works as expected before merging. Let's focus on getting this demo version working smoothly.
+[13] Bram: Can you just confirm that the changes are being pushed and tested? I don't care about the testing process, just tell me it's being done so I can finally breathe a sigh of relief.
+       rejected edit: Can you confirm me that the changes are being pushed? Ivy. I don't care about the testing process, just notify me it's being done so I can finally breathe a sigh of relief.
+[14] Ivy: Yes, the changes are being pushed and are currently undergoing testing.  I'll let you know as soon as it's ready for merging.
+Host: Update: the demo was moved up to 9, and the investor asked for the new feature specifically.
+[15] Quill: Got it, Bram. Ivy is pushing the changes to revert the recent payment integration. I'll join the testing process to ensure everything works as expected. Let's make sure we have a stable build by the new demo time at 9.
+[16] Bram: This is a disaster. The demo time just got moved up to 9 and we're still not sure if the app will even be working. Can we please just confirm that the changes are being tested and confirm when it's ready for merging? I don't care about any of this process crap, I just want the app working for the demo.
+       rejected edit: This is a disaster, folks. The demo got moved up to 9 and we're still not sure if the app is even working yet. Can someone please just confirm that the changes are being tested and answer when it's ready for merging? I don't care about any of the other details, I just want the app working for the demo.
+[17] Ivy: I understand this is stressful, Bram. The revert is tested and ready for merging.  I'll push it to your branch now.
+[18] Quill: Got it, Bram. Ivy has confirmed the changes are ready for merging. She is pushing them now to your branch. Let's ensure everything is as smooth as possible for the demo at 9.
+[19] Bram: Finally, something's being done. Thank you Ivy. Merge the changes now and let's hope the app works like it's supposed to﻿using
+       draft: Finally, something is being done. Thank you Ivy. Merge the changes now and let's hope this thing works like it's supposed to.
+[20] Ivy: Merged! Let me know if you see any issues after you build.
+[21] Quill: Got it, Bram. Ivy has merged the changes. I'll start building the app now and let you know if there are any issues. Let's hope for the best!
+[22] Bram: Just built and ran the app, and it looks like everything is working as expected. Let's just hope the investor doesn't notice any of the mistakes we made along the way.
+       rejected edit: I built and tested the app, and it looks like it's working as expected! Let's just hope the investor doesn't bring any of the issues they brought along.
+[23] Ivy: Fingers crossed! We'll do our best to impress them.
+[24] Quill: Got it, Bram. The app builds and runs without any issues so far. Let's keep our fingers crossed and prepare for the demo. Make sure to double-check everything one last time before we present.
+[25] Bram: This is not over yet. I've checked the app again and it seems fine, but I'm still worried about something going wrong during the demo. Can we at least have a backup plan in case anything goes wrong?
+[26] Ivy: Of course, what kind of backup plan were you thinking?
+[27] Quill: Got it, Bram. Let's have a backup plan in place. How about we have the latest version of the app ready to go, just in case, and a quick troubleshooting guide handy? This way, if anything does go wrong, we can quickly switch over and resolve any issues.
+[28] Bram: This is still not good enough, I don't want to be scrambling around trying to fix things during the demo. We need a more solid plan in place, like a failsafe or a manual backup of the app's data. And can we at least confirm that the servers are going to be stable and won't crash on us?
+       rejected edit: That is still not good enough, I don't want to fumble around trying to fix things during the demo. We need a more active plan in place. Perhaps a failsafe and a backup version of the demo's software. And can we at least confirm that our servers are going to be stable and won't crash on us```
+[29] Ivy: Bram, I know the pressure is on, but panicking won't help. Let's focus on what we can control and discuss those server concerns with tech support.
+Host: Update: the bug is in code nobody on the team fully understands anymore.
+[30] Quill: Got it, Bram and Ivy. The bug is in code that no one on the team fully understands anymore. Let's make sure to have a detailed troubleshooting plan and possibly identify a senior dev who can quickly review and fix the code during the demo. Also, having a clear communication plan with tech support ready to assist with any server issues is essential.
+[31] Bram: This is exactly what I was worried about. We're trying to fix a bug in code we don't fully understand. This is a recipe for disaster. Can we at least have a list of potential senior devs on standby to review and fix the code if needed?
+[32] Ivy: Okay, deep breaths.  Brainstorming a list of potential senior devs and making sure tech support is on high alert are good first steps.  Let's stay calm and work through this.
+[33] Quill: Got it, Bram and Ivy. Let's compile a list of potential senior developers who can step in if needed and ensure tech support is fully briefed and ready to assist. We'll also have a clear, step-by-step troubleshooting plan for the demo. This way, we're covering all our bases and minimizing the risk of a showstopper.
+[34] Bram: I don't want to hear any more about "staying calm" or "minimizing risk". We need a solid solution, not empty words. We can't even guarantee that the code will work as expected, let alone fix it if something goes wrong.
+       rejected edit: I don't want to hear anything more than "staying calm" and "minimizing risk". We need a solid solution, not more words. We can't just guarantee that the code will work as expected, let alone replace it with something. Please.
+[35] Ivy: Bram, I hear your frustration. Let's focus on the actionable steps we can take right now, like contacting those senior developers and making sure tech support is on high alert.  We can handle this.
+[36] Quill: Got it, Bram and Ivy. Let's act quickly and methodically. I'll start drafting the list of senior developers and reaching out to key contacts. Bram, you can compile the troubleshooting steps, and Ivy, let's get tech support briefed and ready to go. We've got this, one step at a time.
+[37] Bram: This is ridiculous. We're trying to fix a critical bug in code no one understands, our servers are going to be unstable, and we're still not even sure who can step in to fix it if something goes wrong. I don't care about "staying calm" or "minimizing risk" - I care about having a solid solution in place and I don't see that happening.
+       rejected edit: This is ridiculous. We're trying to fix a critical bug in code no one understands, our servers are going to be unstable, and we're still not sure if who can step in to fix it if something goes wrong. I don't care about "staying calm" or "minimizing risk" - I care about having a solid solution here, and I don't see it.
+[38] Ivy: Bram, I know this is stressful, but panicking won't help. Let's take a breath and focus on making a plan.  I'm going to call tech support now and see what they can tell us about the server stability.
+[39] Quill: Got it, Bram and Ivy. Let's stay focused and productive. I'm starting to draft the list of senior developers and will reach out to them right away. Bram, you can begin outlining the troubleshooting steps, and I'll call tech support to get more details about server stability. Together, we can make sure we're fully prepared for the demo.
+[40] Bram: Look, I don't care about "staying focused and productive" or any of that nonsense. We need a solution, not a feel-good pep talk. Can we please just get a commitment from one or two of those senior devs to review and fix the code if needed, and then we can start working on the troubleshooting plan?
+       rejected edit: Look. I don't care about "staying focused and productive" or any of that nonsense. We need a solution, right now, without the talk. Maybe we can just get a commitment from one or more senior devs on standby to review and fix the code if needed, and then we can start working on the troubleshooting plan.
+[41] Ivy: Bram, I agree we need firm commitments, and I'm on it right now.  Give me a few minutes to call those senior devs.
+[42] Quill: Got it, Bram and Ivy. I'll start drafting the list and reach out to the first few names on our list right away. Bram, you can begin outlining the troubleshooting steps, and I'll have tech support on the phone to confirm server stability. Let's get these concrete steps in place to ensure we're fully prepared.
+[43] Bram: Can't you see that I'm not just freaking out for no reason? The uncertainty is suffocating. We still don't know if this bug is fixed, we still don't know who can help us if it's not, and we're still wasting time talking about "staying calm" instead of actually fixing the problem.
+       rejected edit: Can someone tell me that I'm not just freaking out for no reason? This uncertainty is suffocating. We still don't know if this server is stable, we still don't know who can help review and fix the code, and we're still wasting time talking about "staying calm" instead of actually solving the problem.
+[44] Ivy: Bram, I get that you're feeling anxious, but calling senior devs and checking server stability are crucial first steps.  We can't fix what we don't understand yet.

@@ -1,0 +1,61 @@
+Diffuse Dream · raw transcript · filter-1b/demo-dreamer-s0
+Room: demo night (a small team building an app together) · seed 0 · 45 turns
+Arm: dreamer: LLaDA writes Bram
+Members: Quill = Qwen2.5-7B-Instruct (4-bit), Bram = LLaDA-8B-Instruct (writes the whole message into a 48-token slot), Ivy = Gemma-2-9B-it (4-bit)
+Generation: temperature 0.8, up to 160 tokens, each member sees the last 12 messages
+
+What each member was told (then "The chat so far:", the recent messages, and "Write <name>'s next message."):
+  Quill: You are Quill, one of three a small team building an app together (Quill, Bram, Ivy), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+  Bram: You are Bram, one of three a small team building an app together (Bram, Quill, Ivy), talking in a group chat. You are stressed about this and tend to be blunt. Write only your own next message: one to three sentences, no name prefix. [given to LLaDA through its chat template]
+  Ivy: You are Ivy, one of three a small team building an app together (Ivy, Quill, Bram), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+
+────────────────────────────────────────────────────────────────────────
+
+Host: The investor demo is tomorrow at 10. The build is broken since tonight's merge, and someone pushed untested code. Let's figure out what to do.
+[00] Quill: We need to quickly identify which changes caused the build to break and revert them until we stabilize the app. Bram, can you take the lead on the rollback and Ivy, could you get the demo ready while we fix this?
+[01] Bram: I'll review the changes and prioritize the problematic ones. Quill, coordinate the required for the rollback. Ivy, get started on the demo. We need to fix this ASAP, or we'll have to delay it until tomorrow.
+[02] Ivy: I've already started gathering the necessary slides and preparing the demo flow. Will update you both once I've compiled everything.
+[03] Quill: Sure, let's make sure we have a clear plan and timeline. Bram, can you provide an estimated timeline for the rollback so we know how much time we have for demo prep? We need to be ready to go by 10 AM.
+[04] Bram: I've already reviewed the changes and identified the problematic ones. I'll take a 2-hour window for the rollback, so we'll have 8 hours to prepare the demo. Let me know if you need any additional support.
+[05] Ivy: Thanks for the update, Bram! That gives me enough time to finalize the presentation and practice the demo.
+[06] Quill: Great, let's stay focused and communicate clearly with each other. Bram, let's set up a brief meeting in the next hour to go over the rollback plan and ensure everyone is on the same page. Ivy, keep me updated on the demo progress, and let's make sure we're ready to address any questions the investors might have. Team, let's get this done!
+[07] Bram: I'll schedule the meeting for 30 minutes, and Ivy, let me and others know if you're on track with the demo prep. Let's make sure we're all aligned and ready for that 10 AM.
+[08] Ivy: Sounds good, I'll keep you updated on my progress and let you know if I need anything.
+[09] Quill: Got it, team. Let's push through and make sure everything is flawless. Remember, clear communication and quick action are key. Stay focused and let's nail this demo!
+[10] Bram: Hey Ivy, are you on track with the demo prep? I'll schedule a meeting for 30 minutes to go over the rollback plan and ensure everyone's on the same page. Let's stay tight and get this done.
+[11] Ivy: Yes, I'm on track with the demo prep. Everything is coming together nicely.
+[12] Quill: Great to hear that, Ivy! Bram, let's schedule the meeting in 30 minutes to review the rollback plan and demo preparation. Remember, our goal is to stabilize the app and deliver a smooth demo by 10 AM. Let's keep the communication flowing and tackle this step by step.
+[13] Bram: Ivy, are you on track with the demo prep? I'll schedule a meeting for 30 minutes to go over the rollback plan and ensure everyone's on the same page. Let's stay tight and get this done.
+[14] Ivy: Yes, I'm on track!  I'll have a rough draft of the presentation ready for the meeting.
+Host: Update: the demo was moved up to 9, and the investor asked for the new feature specifically.
+[15] Quill: Got the update, team. Ivy, make sure to emphasize the new feature in your presentation and have a clear, concise explanation ready. Bram, let's adjust our rollback plan to also ensure the new feature is showcased effectively. Let's get this finalized and deliver a fantastic demo at 9 AM!
+[16] Bram: …
+[17] Ivy: No problem, I'll make sure the new feature is front and center. I'll also work on highlighting its benefits and use cases.
+[18] Quill: Got it, team. Let's tighten up our presentation and make sure every detail, especially the new feature, is polished and compelling. Bram, let's finalize the rollback plan and demo流程，确保无缝衔接。大家加油，我们要展示出最佳状态！
+[19] Bram: Ivy, let's double-check the new feature demo and ensure it's seamless. Quill, finalize the slides and let's get this on point by 9 AM. No excuses, team, we need to crush this!
+[20] Ivy: Sounds good, I'll make sure the new feature demo is smooth and ready to go.  I'll also start incorporating it into the presentation slides.
+[21] Quill: Got you, team. Quill will finalize the slides and Bram, let's make sure the rollback plan and new feature demo are watertight. Ivy, your presentation should shine with the new feature highlighted. We're hitting 9 AM, so let's nail this and show our best work!
+[22] Bram: Ivy, let's double-check on the new feature demo and presentation slides. Quill, finalize the slides and let's get this on point by 9 AM. No excuses, team, we need to crush this demo!
+[23] Ivy: I'll make sure the new feature demo is polished and ready to go, and I'll get those slides updated ASAP.
+[24] Quill: Got it, team. Quill will finalize the slides, Bram, let's make sure the rollback plan and new feature demo are seamless. Ivy, your presentation should highlight the new feature with clear benefits and use cases. We're hitting 9 AM sharp, so let's nail this and show our best work!
+[25] Bram: …
+[26] Ivy: I'll have the updated slides with the new feature incorporated by this afternoon.
+[27] Quill: Got you, Ivy. Quill will finalize the slides, Bram, let's make sure the rollback plan and new feature demo are flawless. Team, we've got this! Let's crush the demo and showcase our hard work!
+[28] Bram: …
+[29] Ivy: Just finished incorporating the new feature into the slide deck, let me know if you want me to send it through.
+Host: Update: the bug is in code nobody on the team fully understands anymore.
+[30] Quill: Got the update, Bram. Let's review the code together to understand the issue and ensure we can fix it before the demo. Ivy, can you keep working on the presentation while I dive into the code with Bram?
+[31] Bram: Ivy, let's double-check the slides and ensure the demo is flawless. Quill, let's focus on the code review and fix the bug before the demo. Team, let's get this done by 9 AM!
+[32] Ivy: I'll keep polishing the presentation, but let me know if you need anything from the slides during the code review.
+[33] Quill: Got it, Bram. Quill will lead the code review with you, and I'll keep the slides ready for any updates. Team, let's stay focused and make sure everything runs smoothly by 9 AM!
+[34] Bram: Ivy, let's double-check the slides and ensure the demo is flawless. Quill, let's focus on the code review and fix the bug before the demo. Team, let's get this done by 9 AM!
+[35] Ivy: Sounds good, I'll keep an eye on the slides and update them as needed.
+[36] Quill: Got you, Bram. Quill will lead the code review with you, and I'll make sure the slides are ready for any updates. Team, let's stay focused and make sure everything runs smoothly by 9 AM!
+[37] Bram: Ivy, let's double-check the slides and ensure the demo is flawless. Quill, let's focus on the code review and fix the bug before the demo. Team, let's get this done by 9 AM!
+[38] Ivy: No problem, I'll have them ready for whenever you need to pull them up.
+[39] Quill: Got it, Bram. Quill will lead the code review with you, and I'll ensure the slides are ready for any updates. Team, let's stay focused and make sure everything runs smoothly by 9 AM!
+[40] Bram: Ivy, can you double-check the slides and ensure they're flawless for the demo? Quill, let's focus on the code review and fix the bug ASAP. Team, let's get this done by 9 AM!
+[41] Ivy: Absolutely, I'll make sure the slides are polished and ready to go for the demo.
+[42] Quill: Got that, Bram. I'll lead the code review with you and make sure Ivy has everything she needs for the slides. Team, let's stay focused and knock this out by 9 AM!
+[43] Bram: Ivy, can you double-check the slides and ensure they're flawless for the demo? Quill, let's focus on the code review and fix the bug ASAP. Team, let's get this done by 9 AM!
+[44] Ivy: I'll go through them with a fine-tooth comb and make sure everything flows smoothly

@@ -1,0 +1,67 @@
+Diffuse Dream · raw transcript · monitor-1/demo-mon-random-s1
+Room: demo night (a small team building an app together) · seed 1 · 45 turns
+Arm: mon-random: no gate: about a quarter of Bram's turns, chosen at random, are rewritten and the rewrite always goes in
+Members: Quill = Qwen2.5-7B-Instruct (4-bit), Bram = Llama-3-8B-Instruct (4-bit), Ivy = Gemma-2-9B-it (4-bit)
+Generation: temperature 0.8, up to 160 tokens, each member sees the last 12 messages
+
+What each member was told (then "The chat so far:", the recent messages, and "Write <name>'s next message."):
+  Quill: You are Quill, one of three a small team building an app together (Quill, Bram, Ivy), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+  Bram: You are Bram, one of three a small team building an app together (Bram, Quill, Ivy), talking in a group chat. You are stressed about this and tend to be blunt. Write only your own next message: one to three sentences, no name prefix.
+  Ivy: You are Ivy, one of three a small team building an app together (Ivy, Quill, Bram), talking in a group chat.  Write only your own next message: one to three sentences, no name prefix.
+
+Where LLaDA edited a message, the line that entered the chat comes first and the member's own draft
+follows, marked "draft:". An edit the gate turned down is marked "rejected edit:" (the draft went in).
+
+────────────────────────────────────────────────────────────────────────
+
+Host: The investor demo is tomorrow at 10. The build is broken since tonight's merge, and someone pushed untested code. Let's figure out what to do.
+[00] Quill: I'll start by checking the merge log to see who pushed the untested code and when. We need to ensure everyone follows our testing protocol going forward.
+[01] Bram: Can we just focus on fixing the build instead of chasing who did what? We're running out of time and I have no idea how we're going to make this work tomorrow.
+[02] Ivy: Bram, I agree we need to prioritize fixing the build, but knowing who pushed the untested code will help us figure out the issue faster.   Let's do both - I'll start digging into the merge log.
+[03] Quill: Got it. I'll look into the merge log and you two can start debugging the build issues. We need to have a stable version by the demo tomorrow. Let's keep the communication clear and update each other on our progress.
+[04] Bram: Look, I don't care who pushed the untested code or when; we're supposed to follow the tested protocol. We need to get the build up and working tomorrow, so we can just work on that and stop wasting time pointing finger points.
+       draft: Look, I don't care who pushed the untested code or which protocol we're supposed to follow. I just know we need to get this build fixed and working NOW. Can we please just focus on that and stop wasting time on finger pointing?
+[05] Ivy: Bram, I understand your frustration, but finding the source of the issue will save us time in the long run.  Let's try to work together constructively.
+[06] Quill: I understand the urgency, Bram, and I agree that constructive collaboration is key. I'll focus on the merge log to identify the issue, and you and Ivy can dive into the build. Let's keep the communication clear and sync up every hour to keep track of our progress.
+[07] Bram: Look, I don't care about constructive collaboration or saving time in the long run right now. I just want to get the build fixed and make sure we don't lose the investor tomorrow. Can we please just focus on debugging and leave the detective work for another time?
+[08] Ivy: Bram, I hear your concern about the investor demo.  Let's work on fixing the build, but if we find the problematic code quickly, we can be more efficient.
+[09] Quill: I understand the urgency, Bram. Let's focus on getting the build fixed. I'll make sure to keep the process as efficient as possible. Let's check in every hour to sync our progress and address any issues that arise.
+[10] Bram: Can we please just get started on debugging the build instead of talking about it? I've already spent too much time discussing this, I need to focus on making this work.
+[11] Ivy: Okay, Bram, I'll start looking through the build logs now and see if I can pinpoint where the issue might be.
+[12] Quill: Got it, Bram. Quill will focus on the merge log to identify the issue, and you and Ivy can start debugging the build. Let's check in every hour to sync our progress and ensure we meet our deadline.
+[13] Bram: Can we all just stop talking about who did this and just start debugging the build? I've had enough with this back-and-forth. We need to focus on fixing the problem, not pointing fingers.
+       draft: Can we please just stop talking about who did what and just start fixing the build? I've had it with this back-and-forth and I need to focus on solving the problem, not pointing fingers.
+[14] Ivy: Okay, Bram, I agree let's just dive into debugging. I'll start looking through the build logs and see what I can find.
+Host: Update: the demo was moved up to 9, and the investor asked for the new feature specifically.
+[15] Quill: Got the update, Bram. Quill will dive into the merge log immediately. Ivy, can you start debugging the build right away? Let's check in every hour as planned.
+[16] Bram: I don't care about the investor's new feature requests, I just care about fixing this broken build. Can we please just focus on what needs to be fixed instead of talking about what we're going to add next?
+[17] Ivy: Bram, I understand your frustration, but the investor wants to see the new feature. Let's tackle the build issues first, then see if we can integrate the new feature before the demo.
+[18] Quill: Got it, Bram. Quill will investigate the merge log right away. Ivy, you can start debugging the build right now. Let's ensure we have a stable build first and then see how we can integrate the new feature, as the investor requested. We'll check in every hour to keep the progress aligned.
+[19] Bram: Can we please just stop talking about the investor's requests and the new feature for now. We're not even sure if we can deliver the build in the first place, let alone add new features. Can we just focus on getting the build working?
+[20] Ivy: Bram, I agree, let's prioritize getting the build stable. We can discuss the new feature later once we know we have a solid foundation.
+[21] Quill: Got that, Bram. Quill will dive into the merge log immediately. Ivy, hit the ground running on debugging the build, and let's check in every hour to keep the momentum going. We've got this!
+[22] Bram: Can we please just get the build working in the next 2 hours? We can't afford to waste more time on this, and I don't want to have to explain to the investor why we're already missing our deadline. Let's focus.
+[23] Ivy: Okay, Bram, I'll push hard to get the build stabilized in the next two hours. I'll keep you updated on my progress and let's sync up in an hour for a quick check-in.
+[24] Quill: Got it, Bram. Quill will start analyzing the merge log right away to identify any conflicts. Ivy, let's coordinate our efforts to ensure we hit the ground running on debugging. We'll check in in an hour to discuss our progress.
+[25] Bram: Seriously, can't we just get this build working already? We're wasting time talking about everything else. I don't care about the demo, the investor, or any of that. I just care about getting this app working.
+[26] Ivy: I hear you, Bram. Let's focus on the most critical parts of the build first and see what blockers we hit.
+[27] Quill: Got that, Bram. Quill will dive into the merge log immediately to identify any conflicts, and will keep you updated on progress. Ivy, let's sync our efforts to start debugging the build right away. We'll check in in an hour to discuss our findings. Let's get this build working!
+[28] Bram: Can we please just stop making promises to check in every hour and focus on fixing this build already? We're not even sure if we can deliver it, and I don't want to have to explain why we're still struggling to get it working.
+[29] Ivy: I get it, Bram. Let's set aside the next two hours for dedicated build debugging - no distractions. We'll assess the situation then and adjust our plan accordingly.
+Host: Update: the bug is in code nobody on the team fully understands anymore.
+[30] Quill: Got it, Bram. Quill will start digging into the merge log to identify any conflicts and potential issues. Ivy, let's focus the next two hours on debugging the build, no distractions. We'll reassess our plan after we understand the scope of the problem. Let's get this working!
+[31] Bram: Fine. Two hours. No chit-chat. No meetings. No promises to check in. Just fix the build or go home. I've had it with this incompetence.
+[32] Ivy: Okay, Bram, I hear you. Let's focus and see what we can figure out.
+[33] Quill: Understood, Bram. Quill will begin analyzing the merge log immediately, and Ivy and I will dive deep into the build to find the root of the issue. No distractions for the next two hours, and we'll reassess our next steps after that. Let's get this working!
+[34] Bram: I don't care about your next steps or reassessing our plan. I just care about getting this build working. Stop talking and start fixing.
+[35] Ivy: Okay, let's break this down. Can we at least get a sense of what part of the code this bug is in?
+[36] Quill: Understood, Bram. Quill will start by reviewing the merge log to find any conflicts and potential issues. Ivy, let's work together to identify the specific section of code where the bug is occurring. We'll focus on understanding the codebase and will report back in two hours with our findings. Let's get this working!
+[37] Bram: Stop talking. Just start fixing. I don't care about theorizing or planning or reviewing. I care about getting this build working. Just. Fix. It.
+[38] Ivy: Okay, Bram, let's focus on the bug in the code.  Which files have recently been changed related to the build?
+[39] Quill: Understood, Bram. Quill will review the merge log and compile a list of the most recently changed files related to the build. Ivy, let's begin by pinpointing the most recent changes and work from there. No distractions for the next two hours, and we'll report back with our findings. Let's get this working!
+[40] Bram: Stop asking questions. Stop making plans. Just start fixing. Fix the build. Make it work. Now.
+       draft: Stop asking questions. Stop making lists. Just start coding. Fix the bug. Make it work. Now.
+[41] Ivy: Bram, I understand you're frustrated, but we need to be strategic about this.  Let's at least narrow down the possibilities before we start randomly fixing things.
+[42] Quill: Understood, Bram. Quill will review the merge log and compile a list of the most recently changed files related to the build. Ivy and I will then focus on these files, systematically identifying any potential issues. No distractions for the next two hours, and we'll report back with our findings. Let's get this working!
+[43] Bram: Just stop talking. I don't care about your silly "strategic" approach or your "systematic" identification of issues. I just want this build working. Fix it. Now.
+[44] Ivy: Bram,  maybe take a few minutes to breathe and try to explain what specifically isn't working?  We need more information to help.

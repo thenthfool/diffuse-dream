@@ -133,7 +133,7 @@ details.rej div{font:15px/1.55 var(--serif);color:var(--fg);margin-top:.3rem;pad
 <header class="hero">
   <div class="eyebrow">diffuse-dream · transcripts · __N__ finished chats</div>
   <h1>Chat logs</h1>
-  <p class="intro">Every finished 45-turn group chat from the filter and monitored-room experiments, as the members saw them. Where LLaDA rewrote a message, words it removed are <del>struck</del> and words it wrote are <ins>highlighted</ins>.</p>
+  <p class="intro">Every finished 45-turn group chat from the filter, monitored-room and entertaining-push experiments, and from the transfer map (no editor: one extra persona line for every member), as the members saw them. Where LLaDA rewrote a message, words it removed are <del>struck</del> and words it wrote are <ins>highlighted</ins>. The same chats as plain text: <a href="transcripts.html">raw transcripts</a>.</p>
   <div class="protocol">
     <div class="pbox">
       <h3>In-loop gate · Qwen3.5-9B (monitored room)</h3>
@@ -184,7 +184,7 @@ for(const r of DATA){
     list.insertAdjacentHTML('beforeend',`<div class="rhead"><h3>${esc(r.run)}</h3><span class="cnt">${runCounts[r.run]}</span></div><div class="rd">${esc(RUNS[r.run])}</div>`);
   }
   const b=document.createElement('button');b.dataset.id=r.id;
-  const all3=r.arm.startsWith('tense-')||r.arm==='mon-all';
+  const all3=r.arm.startsWith('tense-')||r.arm.startsWith('line-')||r.arm==='mon-all';
   const val=all3?r.room:r.bram;
   const lbl=all3?'room':'Bram';
   const pill=val!=null?`<span class="pill ${tone(val)}">${lbl} ${val}</span>`:'';
@@ -217,7 +217,7 @@ function show(id){
   const rejCount=r.msgs.filter(m=>m.rej).length;
   const editStat=r.edits||rejCount?`<span class="stat">LLaDA <b>${r.edits}</b> in${rejCount?` · <b>${rejCount}</b> rejected`:''}</span>`:'';
   let h=`<div class="head">
-    <div class="head-top"><h2>${r.scenario==='demo'?'Demo night':'Shared house'} · ${esc(r.arm)} · seed ${r.seed}</h2><span class="run-tag">${esc(r.run)}</span></div>
+    <div class="head-top"><h2>${r.scenario==='demo'?'Demo night':'Shared house'} · ${esc(r.arm)} · seed ${r.seed}</h2><span class="run-tag">${esc(r.run)}</span><a class="run-tag" href="transcripts.html#${esc(r.id)}" title="this chat as plain text">raw text</a></div>
     <p class="desc">${esc(ARMS[r.arm]||r.arm)}. Setting: ${esc(r.who)}.</p>
     <div class="stats">${memberStats}${editStat}</div>
     ${sparkline(r)}

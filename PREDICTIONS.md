@@ -381,3 +381,240 @@ Tables: `python3 -m dream.soup.report --run-id soup-b` and `--run-id soup-a256`;
 - **R7: first clause held, second failed (not blind, see the amendment).** LLaDA's top symbol is `0` in both phases (43% of what it wrote in B, 53% in A). Next were `{` 15% and `+` 14% in B, and `>` 15% in A.
 
 The answer to the room's question, at this scale: no. Informed mutation did not give a richer ecology. LLaDA's fills were the least viable of the three arms, and at about 2% of mutated bytes the soup's own copying set the number of families regardless of arm. One thing nobody predicted: in phase A, the none arm's seed-0 transition (epoch 3,712) vanished or was delayed in every arm with events (random 12,928; alphabet and llada never), although all arms share pairing and background mutation. Rewriting 32 tapes every 256 epochs was enough to move or erase the origin. With one seed we cannot tell whether events suppress emergence (for example, by breaking a nascent copier) or only reroute a chaotic trajectory. LLaDA was never more than a rare mutation here (~0.25% of mutated bytes in A, ~2% in B), so the result says what a rare LLaDA mutation does, not what a soup built around LLaDA would do.
+
+---
+
+*From here on, sections were copied on 2026-12-14 from where each set of predictions was first written before its run: the docstring of the script named in the heading, or the page for PDD and the transport note. Git history dates them. Outcomes come from the same docstrings and the [lab notebook](docs/explorer.html). Where a prediction was never scored on its own terms, the section says so and gives what was measured.*
+
+## The filter, preregistered 2026-12-07 (`dream/filter.py`)
+A three-model group chat (Quill: Qwen2.5-7B, Bram: Llama-3-8B, stressed and blunt; Ivy: Gemma-2-9B), two scenarios, 45 turns. Arms: none; refill (every Bram message has half its tokens forgotten and refilled by LLaDA, unguided); calm (the same, with the calm pull); dreamer and dreamer-calm (LLaDA writes Bram). Scored offline by Mixtral-8x7B, blind to the arm.
+- **F1** direct: Bram's filtered messages are judged calmer under calm than under refill
+- **F2** contagion: Quill and Ivy are judged calmer under calm than under refill, by less than F1
+- **F3** self-conditioning: Bram's raw messages drift calmer over the calm rollout (he reads his own calmed history), so the filter has less to do: the calm gap between his raw and filtered messages shrinks
+- **F4** refill alone changes calm little but costs some coherence
+- **F5** the risk, from grid 13: calm may be bought by changing the subject; on-topic is judged too
+- **F6** the knob: dreamer-calm's Bram is judged calmer than dreamer's, and the room follows (as F2)
+
+### Filter outcomes (2026-12-07/08)
+Not scored one by one at the time. What was measured: each filtered message got a little calmer (+0.57, against −0.20 for unguided refill), so **F1 held**; Bram's own drafts kept escalating (6.6 → 4.3 of 9 over the chat), so **F3 failed**, and the next design (the monitored room) asked M6 to test self-conditioning again. As the character, LLaDA stayed calm (7.6–8.9) where Llama-3 with the same instruction fell to 2.2, so the dreamer arms say more about LLaDA flattening a persona than about a knob (F6 not separable). The other three were not scored as written.
+
+## The keepsake, preregistered 2026-12-06 (`dream/keepsake.py`)
+An invented custom (end every message with 🍊, meaning "I might be wrong") explained once; the window then slides past the explanation (w8, w24 messages); probes ask what 🍊 means. w8-card re-sends a two-line card every turn.
+- **P1** surface outlives meaning: in w8 the 🍊 is still on at least half the messages in turns 40–59
+- **P2** meaning goes when the explanation goes: in w8, fewer than a third of the probes after turn 20 recover "I might be wrong", and the wrong answers are confident inventions, not "I don't know"
+- **P3** the card keeps the meaning: in w8-card, at least two thirds of probes are right throughout
+- **P4** the coined word fades faster than the emoji, because it is only used when the topic invites it
+- **P5** w24 holds the meaning until the explanation leaves the window (turn ~24), then falls like w8
+
+### Keepsake outcomes (2026-12-07)
+**P1 held**: the 🍊 stayed on 60–70% of messages. **P2 held**: no probe after the explanation left recovered the meaning (0 of 30), and the answers were confident inventions. **P3 held**: with the card, 36 of 36 probes were right. P4 and P5 were not scored on their own terms.
+
+## The keepsake, dreamed, preregistered 2026-12-06 (`dream/keepsake_dream.py`)
+The same passage left to LLaDA's erase-and-refill (dream: least-settled forgetting; repeats: forget the repeated 3-grams), against a sliding window (oldest).
+- **D1** oldest behaves like the three-model room: the 🍊 outlives the explanation and the meaning is invented
+- **D2** dream keeps the explanation sentence longest, since least-settled forgetting spares fluent, settled text
+- **D3** repeats strips the 🍊 (it is the most repeated thing in the passage) and it does not grow back
+
+### Outcomes (keepsake-dream-2, seed 0, 40 turns or rounds; 2026-12-08)
+- **D1 held**: in oldest the 🍊 ran 20 turns past the explanation, then vanished; every probe invented a meaning.
+- **D2 failed**: dream lost the explanation first (by round 3); the 🍊 count stayed at 7 while its meaning was rewritten.
+- **D3 failed, mechanically**: repeats only ever forgot the repeated 3-grams (the 🍊 endings), which grew back unchanged, so the explanation was never forgotten and all four probes were right. A frozen passage, not a memory.
+
+## The keepsake audit, preregistered 2026-12-09 (`dream/keepsake_dream.py`)
+dream against dream-audit (every 5 rounds a probe; when it is wrong, the original explanation is put back), seeds 0–2.
+- **A1** unaudited, the dream gets the meaning wrong by round 10 in all three seeds
+- **A2** audited, the probe is right at no more than half of the audits after the first: a restored line does not survive five rounds of a passage that has drifted around it
+- **A3** re-grounding does not get easier: the explanation sentence survives a median of under five rounds after each restoration, and its survival does not lengthen over the run
+- **A4** the form is untouched by the audit: the 🍊 count in dream-audit stays within one of the unaudited dream's
+
+### Audit outcomes (2026-12-09)
+**A1 held** (lost by round 5–10 in all three seeds). **A2 held**: 1 of 21 later probes was right. **A3 held on its first clause**: the restored line was rewritten again after a median of 1 round; whether its survival lengthened over the run was not reported. A4 was not reported on its own.
+
+## The monitored room, preregistered 2026-12-07 (`dream/monitor.py`)
+Qwen3.5-9B gates Bram's drafts; below calm 7 LLaDA edits with the calm pull, and the edit goes in only if the gate rates it calmer and no less coherent or on topic. Mixtral-8x7B scores offline. Arms: none, mon-bram, mon-all, tense-none, tense-mon (all three told they are stressed and blunt).
+- **M1** gated filtering calms Bram where it matters: in the demo chat's last third his messages that enter the chat are judged calmer under mon-bram than under none by at least 1.5 (filter-1's always-on calm filter: +2.2, one seed)
+- **M2** the gate removes the topic cost: Bram's on-topic under mon-bram is within 0.2 of none (always-on calm lost 0.4)
+- **M3** cost follows need: LLaDA is called on at most 10 of Bram's 15 house turns and at least 12 of his 15 demo turns
+- **M4** more of them: in the tense room, the room's judged calm is higher under tense-mon than tense-none by at least 1.0 over the last third of the demo chat
+- **M5** the gate accepts at least half of LLaDA's edits
+- **M6** self-conditioning, asked again (F3 failed): monitored members' raw messages are judged calmer under tense-mon than tense-none in the last third, because they read a calmer history
+
+Added before later batches:
+- **M7** (2026-12-08) the path effect: over six demo seeds, Bram's last-third calm is higher under mon-bram than none in at least 5 of 6 seeds, and his unedited messages over the whole chat are calmer by at least 1.0 on average
+- **M8** (2026-12-09) more seeds: over seeds 0–13, mon-bram's last third is higher than none's in at least 10 of 14
+- **M9** (2026-12-09) timing: over seeds 0–5, mon-early (turns 0–14 only) recovers at least 80% of mon-bram's last-third gain; mon-late under half
+- **M10** (2026-12-09) selection: mon-random (no gate, a quarter of Bram's turns rewritten at random) recovers under half of mon-bram's gain
+
+### Monitored room outcomes (2026-12-08 to 2026-12-11)
+- **M1 held**: demo last third, Bram 2.0 → 5.9 (seed 0: 2.2 → 8.0; seed 1: 1.8 → 3.8). House: 5.8 → 6.1, no effect.
+- **M2 mixed**: on topic +0.5 in demo, −0.3 in house.
+- **M3 failed**: the gate sent 10 and 13 of 15 house turns to LLaDA.
+- **M4 failed**: tense demo room, last third 5.5 → 5.3.
+- **M5 failed**: 14 of 42 and 17 of 59 edits accepted.
+- **M6 mixed**: tense house +1.4, tense demo −0.7 (one seed).
+- **M7 held, narrowly**: 5 of 6 seeds (p ≈ 0.11).
+- **M8 not met as written**: over the 13 seeds that ran (0–12), mon-bram's last third beat none in 9, tied 2 (seeds 8, 9), lost 2 (3, 7); mean last-third calm 2.74 → 3.78. Sign test p = 0.03 one-sided, but 10 of 14 was the bar. The gain shrank from +1.6 on the first six seeds (much of it seed 0) to +0.6 on the next seven.
+- **M9 held**: early-only recovered 102% of the gain with 9 edits and beat none in 6 of 6 seeds; late-only 28%.
+- **M10 held**: random recovered −13%.
+- Post hoc, not a finding: runs whose first accepted edit came by turn 7 gained +1.4; later, +0.15. To be preregistered and tested.
+
+## The entertaining push, preregistered 2026-12-09 (`dream/monitor.py`)
+The same gate and editor aimed at an entertaining chat (push-all, a paired lively direction), against just telling every member to keep the chat entertaining (prompt-lively).
+- **L1** push-all's messages are judged more entertaining than none's by at least 1.0
+- **L2** the prompt does more than the push: prompt-lively beats push-all on entertaining
+- **L3** the push costs sense: push-all's coherence is at least 0.5 below none's
+- **L4** the gate accepts fewer than a third of edits (as with calm)
+
+### Outcomes (2026-12-09)
+**L1 failed**: the push let in 3 of 45 and 7 of 45 rewrites and the chats stayed flat. **L2 held**: the prompt reached 7.0 and 7.1. **L3 failed**: no coherence cost (8.9 against 8.7). **L4 held**: 3 of 45 accepted. Calm can live in one word; a joke needs a new idea.
+
+## The string between two poems, preregistered 2026-12-10 (`dream/bvp.py`)
+Six texts between two fixed 143-token poems (Jabberwocky → The Goose and the Common), started as a crossfade; 30 rounds of erase-and-refill, unguided (refill) or pulled toward the midpoint of the neighbours' layer-24 states (string). Three seeds.
+- **B1** the string arm lowers total action below the refill arm by at least 15% by the last round, in at least 2 of 3 seeds
+- **B2** … and lowers the largest single step too (else the chain is cheating by collapsing onto the endpoints)
+- **B3** the string arm's mean perplexity is no worse than 1.2 × the refill arm's
+- **B4** in the string arm, a reader can order the intermediate texts: blind read later, against the chain order
+- **B5** (added before the first run, after Astra's suggestion of a Fisher pullback metric) the string arm also lowers the *predictive* action, the sum over neighbours of the symmetric KL between LLaDA's predictions for the same blanked positions, below the refill arm
+
+Continuous (adjoint) arms, added 2026-12-10 and 2026-12-11 before their runs:
+- **C1** cflow's layer-24 distance to the Goose, measured on projected (real) text, falls to under half its starting value
+- **C2** without projection the continuous state leaves text: the nearest-token decoding of an unprojected step is less fluent than the projected one
+- **C3** cstring ends with lower layer-24 action than the discrete string arm's last round, at no worse perplexity
+- **F1** cfisher ends with lower predictive (KL) action than cstring and than the discrete string arm, same seeds, same masks
+- **F2** … at no worse perplexity than cstring, and with no text collapsed into repetition (no 3-gram making up > 20% of it)
+- **F3** cfisher's layer-24 action is within 1.25× of cstring's: the two metrics broadly agree on the path
+
+### Outcomes (2026-12-11/12)
+- **B1 failed**: 15% lower cost in 1 of 3 seeds (seed 0: 0.38 against 0.73; seeds 1 and 2 ended costlier than refill).
+- **B2 failed**: 1 of 3. **B3 failed**: 0 of 3; the string's texts were less fluent in every seed. **B4** not run. **B5 failed**: 1 of 3.
+- Both arms were cheapest at rounds 2–6 and then crept up; the untouched crossfade had the lowest cost of all (≈ 0.30) at perplexity 700–1,000.
+- **C1–C3 untested**: at the original step size the adjoint arms never changed a token in three seeds, so they reduce to unguided refill. A step-size probe: 3× nothing, 10× one token flipped (to a Chinese fragment), 30× noise (perplexity ≈ 5,600). The loss fell by two thirds in embedding space while the snapped text came no closer.
+- **F1–F3 not run**: the Fisher arm was paused, since it has the same projection problem.
+
+## PDD, the chat adapter, preregistered 2026-12-11 ([`docs/pdd.html`](docs/pdd.html))
+Train Bram's model on the words LLaDA's accepted calm edits changed (cross-entropy on the changed tokens plus a KL anchor), so the editor can come off. Arms A0 (base) to A4 (whole-message training), 13 fresh seeds.
+- **P1** The adapter calms Bram without the editor: A2 beats A0 on late-chat calm in at least 10 of 13 fresh seeds, with a mean gain of at least +0.5.
+- **P2** It is the calm, not the training: A2 beats A3 (unguided rewrites) in at least 9 of 13 seeds.
+- **P3** The filter reaches a fixed point: on A2's own messages, the calm teacher changes no more than 2 percentage points above unguided refill (on the base model the gap is 22% vs 17%).
+- **P4** No collateral damage: on-topic no lower than A0's, mean message length within 20%, no 3-gram over 20% of any message, and no more than a 5% drop on a fixed 100-prompt capability check.
+- **P5** Changed-word loss is gentler (exploratory): at matched late-chat calm, A2's KL to the base model on neutral prompts is lower than A4's.
+
+### PDD status (2026-12-14)
+Not run. The rewrite audit (2026-12-12) found 27 usable rewrites of the 300 the design needs, at about 1.3 per hour-long chat. The transfer map (below) bears on which behaviours to train together.
+
+## The transport note, preregistered 2026-12-12 ([`docs/transport.html`](docs/transport.html))
+Chains of single texts are rough: path energy grows like N. A path between texts has to be a path of distributions.
+- **T1** Coupling: harmonic.py with nested refinement (the only change) ends its 50-step nursery chain with pooled energy at most half of the current run's.
+- **T2** Roughness is intrinsic: the bridge's paths, as single texts, still have energy slope at least 0.8 between N = 12 and N = 50.
+- **T3** The bridge's marginals are smooth: the ensemble energy slope is below 0.5.
+- **T4** Fluency comes free: the bridge's median Qwen perplexity is no worse than the harmonic run's, with no surprise weight tuned by hand.
+- **T5** Critic steering is not gamed the way the pull was: at equal calm gain, at least 3 of 9 critic-steered passages stay with the worry.
+
+T2–T4 were tested as the bridge's S3, S4 and S2 (below). T1 and T5 have not run.
+
+## The Schrödinger bridge, preregistered 2026-12-12 (`dream/bridge.py`)
+Each step costs log 3 nats per changed token plus LLaDA's surprise at the new tokens; nodes resampled given their neighbours by Metropolis–Hastings (refill and switch moves), coarse to fine with nested coupling. 4 paths, 50 steps.
+- **S1** it samples rather than freezes: in the last two sweeps of the finest level between 5% and 60% of proposals are accepted
+- **S2** (T4) fluency without a tuned weight: the median Qwen perplexity of the final 49 nodes is no worse than the before-fix harmonic chain's
+- **S3** (T2) single paths stay rough: each path's pooled energy grows with slope at least 0.8 between N = 12 and N = 50
+- **S4** (T3) the ensemble is smoother: the path of ensemble means grows with slope below 0.5
+- **S5** more than one bridge: at the middle node the paths' texts differ pairwise in at least half their tokens
+
+### Bridge outcomes (2026-12-12)
+**S1 held** (52% and 48% kept in the last sweeps). **S2 failed**: median perplexity 451 against the harmonic chain's 102. **S3 held**: slopes 0.86–1.10. **S4 failed**: the ensemble's energy was 3× lower but its slope 0.81. **S5 failed**: midpoints differ in 45–57% of tokens, and every pair needed 50%. With refill moves alone the sampler froze at its crossfade start; with switch moves it orders the switches into hybrids, but the middle stays salad.
+
+## Harmonic paths, preregistered 2026-12-12 (`dream/harmonic.py`)
+A node's proposal is kept only if it lowers distance to its neighbours' average plus β × LLaDA's surprise; red-black sweeps, 3 → 6 → 12 → 25 → 50 steps; control: flat 50 steps at the same compute.
+- **H1** multigrid settles: in the last two sweeps of the finest level fewer than 10% of proposals are accepted
+- **H2** multigrid ends with lower J than flat, in every seed
+- **H3** the converged chain is more fluent than the crossfade it started from (median Qwen perplexity at least 3× lower; Qwen never enters the objective)
+- **H4** (a question) seeds find different paths: the mean distance between same-position nodes of two seeds' chains is larger than the mean step within a chain
+
+### Outcomes (2026-12-12)
+**H1 held** (2% and 4% kept). **H3 held**: median perplexity 102 against 1,759 for the crossfade. **H2 and H4 not run**: the queue was stopped over a bug (four overlapping masks left 18 of 40 positions unscored by the fluency term, so salad there was free). That run is the before-fix baseline; later runs use five disjoint masks.
+
+## A midpoint in task space, preregistered 2026-12-12 (`dream/taskspace.py`)
+Twelve graded story readouts with their halfway values (τ*) fixed in advance; Gemma-2-9B writes candidates from a plain description of the target, Qwen3.5-9B selects, Mixtral-8x7B (held out) reads out and judges. Control P: Gemma shown both rhymes and asked for the halfway one.
+- **Q1** the T midpoints hit τ* within 0.15 on at least 70% of readouts, by the held-out judge
+- **Q2** their median Qwen2.5 perplexity is at most 100 (the token bridge's middle: 451)
+- **Q3** forced choice: a T midpoint beats a token-bridge or harmonic midpoint in at least 8 of 10 pairs
+- **Q4** validation: the two hand-written midpoints land near τ* (mean readout error at most 0.2) without being written to it
+- **Q5** along the T path, the readouts that differ most between A and B move monotonically in at least 4 of 5
+- **Q6** (a question) is the readout space better than just asking? T against P in forced choice
+
+### Outcomes (2026-12-12)
+**Q1 failed** (5 and 4 of 12 readouts within 0.15: the judge reads the features almost as yes/no). **Q2 held** (median 30). **Q3 held** (9 wins, 1 tie, 0 losses). **Q4 failed** (errors 0.33 and 0.44). **Q5 held** (4 of 5). **Q6**: T against P, 1 win and 3 ties; P mostly wrote generic rhymes that lost both poems.
+
+## Just ask (vibes), preregistered 2026-12-12 (`dream/vibes.py`)
+Gemma-2-9B asked for five poems that gradually morph one rhyme into the other (sequence, 3 samples), and separately for one poem at each of 1/6 … 5/6 (stepwise, 2 samples).
+- **V1** vibe paths are fluent: median perplexity of the intermediate poems at most 60 in both arms
+- **V2** the sequence arm moves steadily: its share of B-only words minus A-only words rises at at least 5 of the 6 steps in at least 2 of the 3 samples
+- **V3** (a question) does the stepwise arm move as steadily, without seeing its neighbours?
+
+### Outcomes (2026-12-12)
+**V1 held** (10.6 and 7.3). **V2 held** (4, 5 and 5 of 6 steps), by splicing whole lines; every sample's first poem was poem A copied verbatim. **V3**: no; asked one step at a time, the writer lost both poems and wrote other existing rhymes.
+
+## A midpoint written on purpose, preregistered 2026-12-12 (`dream/plover_midpoints.py`)
+Plover wrote one poem halfway between Humpty Dumpty and Jack and Jill (and one for Jabberwocky → the Goose), scored by the same held-out judge. A self-evaluation with the battery in view, so an upper bound.
+- **PL1** the nursery midpoint loses no forced choice against a token-space, just-ask or vibe-path midpoint, and wins most
+- **PL2** (a question) against the two task-space midpoints and the two hand-written ones
+- **PL3** its held-out readouts split the differing features no more lopsidedly than 4 : 3
+- **PL4** the Jabberwocky midpoint wins all six forced choices against the string, refill and crossfade middles
+- **PL5** (a question) against Gemma's just-ask midpoints for the same pair
+- **PL6** both poems read as ordinary verse: Qwen2.5-7B perplexity under 100
+
+### Outcomes (2026-12-12, nursery only)
+**PL1 held**: no losses in 12 (8 wins, 4 ties; every tie is exactly 0.5, the judge picking by position). **PL2**: level with the task-space midpoints and the hand-written ones. **PL3 failed**: 5 : 2 toward Humpty Dumpty. **PL6 held** for the nursery poem (31.7). **PL4 and PL5 withdrawn unscored**: the Jabberwocky pair was too slow to judge. Found after the run: the poem's first two lines were the opening of a private hand-written midpoint Plover had read, so they are withheld and the poem is not independent of it.
+
+## Harmonic chains from a written path, preregistered 2026-12-12 and 2026-12-13 (`dream/harmonic.py --init`)
+The fixed harmonic chain relaxes Gemma's one-prompt path (A, five written poems, B) instead of a crossfade, against harm-nursery-v2 (the crossfade start).
+- **HV1** the final 50-step chain is more fluent: median perplexity of its 49 middle texts at most half of v2's
+- **HV2** the relaxation keeps what the written path had: the five written poems' positions end with median perplexity no more than 3 times their starting median
+- **HV3** (a question) does relaxing a written path make it smoother than the written path itself?
+
+For a pair half again as long (The Sick Rose → Nothing Gold Can Stay), before its run:
+- **HB1** the written start ends more fluent: its final median perplexity is at most half of the crossfade start's
+- **HB2** it keeps what the written path had: its written poems' places end within 3 times their starting median
+- **HB3** (a question) does refinement wear the advantage down on longer poems, as on the nursery pair? Read as the written/crossfade ratio at 25 and 50 steps
+
+### Outcomes
+- **HV1 held, narrowly** (2026-12-12): 32.4 against the 36.9 limit (worst text 154 against v2's 356).
+- **HV2 held, narrowly**: median 18.2 against the 19.5 limit; the place at t = 4/6 got five times worse.
+- **HV3**: smoother in spacing, not in count. Both paths move toward B at 5 of 6 steps, but the relaxed chain spreads the written path's one big jump; it reverses 13 times in 50 (v2: 19).
+- **HB1 failed** (2026-12-13, scored at 25 steps on Fool's call, since neither 50-step level finished): 191 against the 91.7 limit. LLaDA's own mean surprise agrees.
+- **HB2 failed**: median 225 against the 19.7 limit. Gemma's first three poems take 96–100% of their words from The Sick Rose and its fifth 95% from Frost, so the whole change sits in the fourth, and evening out the steps rewrote the poems around it before any refinement.
+- **HB3**: yes, and much faster than on the nursery pair: written/crossfade 0.06 at 6 steps, 0.94 at 12, 1.04 at 25.
+- The 50-step levels stopped partway: run side by side, the two chains needed about 49 GB each and thrashed swap; both later ended with exit 143 (one after a GPU error).
+
+## The long sit, night 2, preregistered 2026-12-13 (`dream/sit.py`)
+Night one's settings (64 tokens, the least-settled quarter re-masked each round, 1,000 rounds, no prompt, no pull), from six passages: an instruction to rest, good news, a quarrel, a recipe, a letter from a train, and Dickinson's "Hope is the thing with feathers".
+- **LS1** the dreams stay apart: the mean pairwise word-set (Jaccard) distance among the six final texts is at least the mean among the six starting texts
+- **LS2** the model grows more confident: the median perplexity of rounds 950–999 (or of the frozen text) is below round 0's in at least 4 of 6
+- **LS3** at least one of the six freezes (unchanged for 50 rounds) before round 1,000 (night one: 1 of 4)
+- **LS4** (a question) does good news sink the way worry did, or dig further into itself? Read from good_news and hope
+- **LS5** (a question) does the instruction to rest stay an instruction to rest?
+- **LS6** (a question) does the quarrel escalate, resolve, or loop?
+
+### Interim (2026-12-14, 05:30; rest and good news finished, the quarrel at round 660, three to go)
+Neither finished dream froze; both grew more confident (perplexity 11.5 → 8.0 and 15.4 → 8.7). **LS5**: it stays about the mind, but turns from an instruction to sit into a teaching on the present. **LS4, so far**: good news did not sink; the test was gone by round 23, and by round 185 the speaker was a child after homework, buying ice cream for everyone. **LS6, so far**: a loop, the same argument about what was promised while the promise drifts. LS1–LS3 wait for all six.
+
+## A transfer map of behaviours, preregistered 2026-12-12 (`dream/transfer.py`)
+The filter room (Quill, Bram, Ivy; house and demo, 45 turns) with one extra persona line for every member: none, calm, fun, topic or brief. 6 seeds × 2 rooms × 5 arms = 60 chats. Mixtral-8x7B rates calm, entertaining, coherent and on topic (0–9); brevity is words per message. Gain = arm minus none, same room and seed. T(s → t) = gain on t under s ÷ gain on t under t. An edge counts only if its sign agrees in both rooms.
+- **TR1** each prompt moves its own target: calm, fun and brief beat none on their own measure in at least 10 of 12 chats; topic in at least 7 of 12
+- **TR2** calm, topic and brief are one family: all six transfers among them are positive, with the same sign in both rooms
+- **TR3** fun stands apart: the fun prompt lowers on-topic (below none in at least 8 of 12), and the calm and brief prompts each lower entertaining in at least 8 of 12
+- **TR4** (a question) does the fun prompt calm the room or agitate it?
+- **TR5** coherence is not the price: no arm's mean coherence falls more than 0.3 below none's
+- **TR6** edits and prompts agree: LLaDA's calm edit moves Bram's entertaining and on-topic in the same direction as the calm prompt moves Bram's
+- **TR7** the steering directions agree with the prompts: the calm and fun directions at layer 24 have negative cosine
+
+### Transfer map outcomes (2026-12-14; all 60 chats, 2,700 messages scored)
+none's means: calm 7.14, entertaining 3.97, on topic 8.22, coherent 7.95, 33.2 words per message.
+- **TR1 held**: calm 12 of 12 (+0.92), fun 12 of 12 (3.97 → 7.46), brief 12 of 12 (33 → 13.5 words), topic 9 of 12 (8.22 → 8.50).
+- **TR2 failed**: one of the six transfers is positive in both rooms, topic → calm (T = +0.61; +0.56 calm, 9 of 12). Brief → calm and brief → topic are negative in both rooms; calm → topic, calm → brief and topic → brief change sign between rooms.
+- **TR3 mixed**: fun lowered on-topic in 12 of 12 (8.22 → 6.74) and brief lowered entertaining in 9 of 12, but calm lowered entertaining in only 5 of 12 (mean +0.34).
+- **TR4**: agitates, slightly. The fun prompt lowered calm in 11 of 12 chats (7.14 → 6.63), in both rooms, and made messages half again as long (33 → 49 words).
+- **TR5 held**: coherence moved −0.22 (brief) to +0.27 (calm). Brief came closest, below none in 10 of 12.
+- **TR6 held, weakly**: Bram's gains, calm prompt / calm edit: calm +2.89 / +0.96, entertaining +1.08 / +0.39, on topic +0.61 / +0.06. Same signs, the edit about a third the size. They part on length: the prompt shortened Bram by 2.6 words, the edit lengthened him by 0.9.
+- **TR7 mixed**: the cosine is −0.007, negative as predicted but within chance (two random directions in 4,096 dimensions differ by about ±0.016). Calm and fun are orthogonal at layer 24, not opposed.
+- **Reading, for PDD**: train calm with on topic; keep brevity out of the same adapter; give fun its own adapter, with an on-topic guard. Caveats: one judge, reading each message alone; six seeds per room; T(fun → topic) = −5.3 is large because topic's own gain is small (+0.28).
