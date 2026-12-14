@@ -82,7 +82,27 @@ code{font-family:var(--mono)}
 .edit-example dt{font-weight:600}
 .edit-example dd{margin:0}
 .edit-example mark,.edit-example code{background:var(--mask);color:var(--fg);padding:0 .18em;border-radius:2px}
-.math-box{max-width:780px;margin:16px 0 18px;padding:16px 18px 8px;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;background:var(--panel)}
+.math-box{max-width:860px;margin:16px 0 18px;padding:16px 18px 8px;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;background:var(--panel)}
+.pdd-fig{max-width:860px;margin:16px 0 20px;padding:16px 18px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.pdd-fig svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--body)}
+.pdd-fig figcaption{font-size:.86rem;line-height:1.52;color:var(--muted);margin-top:10px;max-width:78ch}
+.pdd-fig .pf-stage{fill:var(--bg);stroke:var(--line);stroke-width:1.1}
+.pdd-fig .pf-stage.hi{stroke:color-mix(in srgb,var(--accent) 55%,var(--line));stroke-width:1.4}
+.pdd-fig .pf-ey{font:600 10.5px var(--mono);letter-spacing:.06em;fill:var(--muted)}
+.pdd-fig .pf-ey.acc{fill:var(--accent)}
+.pdd-fig .pf-box{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+.pdd-fig .pf-box.acc{stroke:var(--accent);stroke-width:1.5;fill:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.pdd-fig .pf-box.warn{stroke:#d97706;stroke-width:1.4;fill:color-mix(in srgb,#d97706 7%,var(--panel))}
+.pdd-fig .pf-t{font:700 12.5px var(--display);fill:var(--fg)}
+.pdd-fig .pf-s{font:400 11px var(--body);fill:var(--muted)}
+.pdd-fig .pf-m{font:600 10.5px var(--mono);fill:var(--fg)}
+.pdd-fig .pf-del{fill:color-mix(in srgb,#d97706 18%,var(--panel));stroke:#d97706;stroke-width:1.1}
+.pdd-fig .pf-add{fill:color-mix(in srgb,var(--accent) 18%,var(--panel));stroke:var(--accent);stroke-width:1.3}
+.pdd-fig .pf-keep{fill:var(--panel);stroke:color-mix(in srgb,var(--muted) 45%,var(--line));stroke-width:1.1;stroke-dasharray:3 2}
+.pdd-fig .pf-tok{font:500 10.8px var(--body);fill:var(--fg)}
+.pdd-fig .pf-tok.mut{fill:var(--muted)}
+.pdd-fig .pf-arr{fill:none;stroke:var(--muted);stroke-width:1.6}
+.pdd-fig .pf-arr.acc{stroke:var(--accent)}
 .math-box h3{margin-bottom:8px}
 .math-box p{max-width:72ch}
 .math-box .katex-display{overflow-x:auto;overflow-y:hidden;padding:.15rem 0;margin:.6rem 0 .9rem}
@@ -123,10 +143,11 @@ code{font-family:var(--mono)}
   <!-- The experiment-page builder addresses the embedded SVGs by position. -->
   <svg class="motif" width="206" height="175" viewBox="0 0 330 280" aria-hidden="true"><polyline points="304.6,169.1 302.1,173.6 299.3,177.9 296.3,182.1 293.0,186.1 289.5,190.0 285.8,193.8 281.9,197.3 277.8,200.7 273.6,203.8 269.1,206.8 264.5,209.6 259.8,212.2 255.0,214.5 250.0,216.7 245.0,218.6 239.8,220.3 234.6,221.8 229.4,223.1 224.1,224.1 218.8,224.9 213.4,225.5 208.1,225.9 202.7,226.1 197.4,226.0 192.2,225.7 187.0,225.3 181.8,224.6 176.7,223.7 171.8,222.5 166.9,221.3 162.1,219.8 157.5,218.1 153.0,216.2 148.6,214.2 144.4,212.0 140.3,209.7 136.4,207.2 132.7,204.6 129.2,201.8 125.8,198.9 122.7,195.9 119.8,192.8 117.0,189.5 114.5,186.2 112.2,182.8 110.2,179.4 108.3,175.9 106.7,172.3 105.3,168.7 104.1,165.0 103.2,161.4 102.5,157.7 102.0,154.0 101.7,150.3 101.7,146.7 101.9,143.0 102.3,139.4 102.9,135.8 103.8,132.3 104.8,128.8 106.1,125.4 107.5,122.1 109.1,118.9 111.0,115.7 113.0,112.7 115.1,109.7 117.5,106.9 120.0,104.1 122.6,101.5 125.4,99.0 128.3,96.7 131.4,94.5 134.5,92.4 137.8,90.4 141.1,88.6 144.6,87.0 148.1,85.5 151.7,84.2 155.3,83.0 159.0,81.9 162.8,81.1 166.5,80.4 170.3,79.8 174.1,79.4 177.8,79.2 181.6,79.1 185.4,79.1 189.1,79.4 192.8,79.7 196.4,80.2 200.0,80.9 203.5,81.7 206.9,82.7 210.3,83.7 213.6,84.9 216.8,86.3 219.8,87.7 222.8,89.3 225.6,91.0 228.4,92.8 231.0,94.6 233.5,96.6 235.8,98.7 238.0,100.8 240.0,103.0 242.0,105.3 243.7,107.7 245.3,110.1 246.7,112.5 248.0,115.0 249.2,117.6 250.1,120.1 250.9,122.7 251.5,125.3 252.0,127.9 252.3,130.5 252.5,133.1 252.5,135.7 252.3,138.3 252.0,140.9 251.5,143.4 250.9,145.9 250.2,148.3 249.3,150.7 248.2,153.0 247.0,155.3 245.7,157.6 244.3,159.7 242.7,161.8 241.0,163.8 239.3,165.7 237.4,167.5 235.4,169.3 233.3,170.9 231.1,172.5 228.9,174.0 226.6,175.3 224.2,176.6 221.7,177.7 219.2,178.7 216.7,179.7 214.1,180.5 211.5,181.2 208.8,181.8 206.2,182.3 203.5,182.7 200.8,182.9 198.2,183.1 195.5,183.1 192.8,183.1 190.2,182.9 187.6,182.6 185.0,182.2 182.5,181.7 180.0,181.1 177.6,180.5 175.2,179.7 172.9,178.8 170.7,177.9 168.5,176.8 166.4,175.7 164.4,174.5 162.5,173.2 160.7,171.9 159.0,170.5 157.3,169.0 155.8,167.5 154.3,165.9 153.0,164.3 151.8,162.6 150.7,160.9 149.7,159.1 148.8,157.4 148.0,155.6 147.3,153.8 146.8,151.9 146.4,150.1 146.1,148.2 145.8,146.4 145.8,144.6 145.8,142.7 145.9,140.9 146.2,139.1 146.5,137.3 147.0,135.6 147.5,133.8 148.2,132.1 148.9,130.5 149.8,128.9 150.7,127.3 151.8,125.8 152.9,124.3 154.1,122.9 155.4,121.6 156.7,120.3 158.1,119.1 159.6,117.9 161.2,116.8 162.8,115.8 164.4,114.9 166.1,114.0 167.8,113.2 169.6,112.5 171.4,111.8 173.3,111.2 175.1,110.8 177.0,110.3 178.9,110.0 180.8,109.8 182.7,109.6 184.5,109.5 186.4,109.5 188.3,109.5 190.2,109.7 192.0,109.9 193.8,110.2 195.6,110.5 197.3,111.0 199.1,111.4 200.7,112.0 202.4,112.6 203.9,113.3 205.5,114.1 206.9,114.9 208.3,115.7 209.7,116.6 211.0,117.6 212.2,118.6 213.3,119.7 214.4,120.7 215.4,121.9 216.3,123.0 217.2,124.2 218.0,125.4 218.7,126.7 219.3,127.9 219.8,129.2 220.3,130.5 220.6,131.8 220.9,133.1 221.1,134.4 221.3,135.7 221.3,137.0 221.3,138.3 221.2,139.6 221.0,140.9 220.7,142.1 220.4,143.4 220.0,144.6 219.5,145.8 219.0,146.9 218.4,148.1 217.7,149.2 216.9,150.2 216.1,151.3 215.3,152.2 214.4,153.2 213.4,154.1 212.4,155.0" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-opacity=".55" stroke-linecap="round"/><circle cx="304.6" cy="169.1" r="2.6" fill="var(--accent)" fill-opacity=".7"/><polyline points="186.9,226.1 181.7,225.4 176.6,224.4 171.6,223.3 166.7,222.0 161.8,220.5 157.2,218.8 152.6,217.0 148.2,214.9 143.9,212.7 139.8,210.3 135.9,207.8 132.2,205.2 128.6,202.4 125.2,199.4 122.1,196.4 119.1,193.3 116.3,190.0 113.8,186.7 111.5,183.3 109.4,179.8 107.5,176.2 105.9,172.6 104.5,169.0 103.3,165.3 102.4,161.6 101.6,157.9 101.1,154.1 100.9,150.4 100.9,146.7 101.0,143.0 101.5,139.4 102.1,135.8 102.9,132.2 104.0,128.7 105.3,125.3 106.7,122.0 108.4,118.7 110.2,115.5 112.2,112.4 114.4,109.4 116.8,106.5 119.3,103.8 122.0,101.2 124.8,98.6 127.7,96.3 130.8,94.0 134.0,91.9 137.3,90.0 140.7,88.1 144.2,86.5 147.7,85.0 151.3,83.6 155.0,82.4 158.7,81.4 162.5,80.5 166.3,79.8 170.1,79.2 173.9,78.8 177.7,78.6 181.5,78.5 185.3,78.6 189.1,78.8 192.8,79.2 196.5,79.7 200.1,80.3 203.6,81.2 207.1,82.1 210.5,83.2 213.8,84.4 217.0,85.8 220.1,87.2 223.1,88.8 226.0,90.5 228.7,92.3 231.4,94.2 233.9,96.2 236.2,98.3 238.5,100.4 240.5,102.7 242.4,105.0 244.2,107.4 245.8,109.8 247.3,112.3 248.6,114.8 249.7,117.4 250.7,119.9 251.5,122.5 252.1,125.2 252.6,127.8 252.9,130.4 253.1,133.1 253.1,135.7 252.9,138.3 252.6,140.9 252.1,143.4 251.5,145.9 250.7,148.4 249.8,150.8 248.8,153.2 247.6,155.5 246.2,157.7 244.8,159.9 243.2,162.0 241.5,164.0 239.7,165.9 237.8,167.8 235.8,169.6 233.7,171.2 231.5,172.8 229.3,174.3 226.9,175.6 224.5,176.9 222.0,178.1 219.5,179.1 216.9,180.1 214.3,180.9 211.7,181.6 209.0,182.2 206.3,182.7 203.6,183.1 200.9,183.3 198.2,183.5 195.5,183.5 192.9,183.5 190.2,183.3 187.6,183.0 185.0,182.6 182.4,182.1 179.9,181.5 177.5,180.9 175.1,180.1 172.8,179.2 170.5,178.2 168.3,177.2 166.2,176.0 164.2,174.8 162.3,173.5 160.4,172.2 158.7,170.8 157.0,169.3 155.5,167.7 154.0,166.1 152.7,164.5 151.4,162.8 150.3,161.1 149.3,159.3 148.4,157.5 147.6,155.7 146.9,153.9 146.4,152.0 146.0,150.2 145.6,148.3 145.4,146.5 145.3,144.6 145.4,142.7 145.5,140.9 145.7,139.1 146.1,137.3 146.6,135.5 147.1,133.8 147.8,132.1 148.5,130.4 149.4,128.8 150.4,127.2 151.4,125.7 152.5,124.2 153.7,122.8 155.0,121.4 156.4,120.1 157.8,118.9 159.3,117.7 160.9,116.6 162.5,115.6 164.2,114.6 165.9,113.7 167.6,112.9 169.4,112.2 171.2,111.5 173.1,111.0 175.0,110.5 176.9,110.1 178.8,109.7 180.7,109.5 182.6,109.3 184.5,109.2 186.4,109.2 188.3,109.2 190.2,109.4 192.0,109.6 193.8,109.9 195.6,110.2 197.4,110.7 199.1,111.2 200.8,111.7 202.5,112.4 204.1,113.1 205.6,113.8 207.1,114.6 208.5,115.5 209.9,116.4 211.2,117.4 212.4,118.4 213.5,119.5 214.6,120.6 215.6,121.7 216.6,122.9 217.4,124.1 218.2,125.3 218.9,126.5 219.5,127.8 220.1,129.1 220.5,130.4 220.9,131.7 221.2,133.0 221.4,134.3 221.6,135.7 221.6,137.0 221.6,138.3 221.5,139.6 221.3,140.9 221.0,142.1 220.7,143.4 220.3,144.6 219.8,145.8 219.2,147.0 218.6,148.1 217.9,149.2 217.2,150.3 216.4,151.4 215.5,152.4 214.6,153.3 213.6,154.2 212.6,155.1 211.5,155.9 210.4,156.7 209.3,157.4 208.1,158.1 206.9,158.7 205.6,159.3 204.4,159.8 203.1,160.2 201.7,160.6 200.4,160.9 199.1,161.2 197.7,161.5 196.4,161.6 195.0,161.7 193.7,161.8 192.3,161.8 191.0,161.8 189.7,161.6 188.4,161.5 187.1,161.3 185.8,161.0 184.5,160.7 183.3,160.3 182.1,159.9 181.0,159.5 179.9,159.0" fill="none" stroke="var(--s4)" stroke-width="1.4" stroke-opacity=".55" stroke-linecap="round"/><circle cx="186.9" cy="226.1" r="2.6" fill="var(--s4)" fill-opacity=".7"/><polyline points="63.8,165.5 63.1,160.2 62.7,154.9 62.7,149.6 62.9,144.3 63.5,139.1 64.4,134.0 65.6,128.9 67.2,123.9 69.0,119.0 71.0,114.2 73.4,109.5 76.0,105.0 78.9,100.6 82.1,96.3 85.4,92.2 89.0,88.3 92.8,84.5 96.9,80.9 101.1,77.5 105.5,74.3 110.0,71.3 114.7,68.5 119.5,65.9 124.5,63.6 129.6,61.4 134.8,59.5 140.0,57.8 145.3,56.3 150.7,55.0 156.1,54.0 161.6,53.2 167.0,52.6 172.5,52.3 177.9,52.1 183.3,52.2 188.7,52.6 194.0,53.1 199.2,53.8 204.4,54.8 209.5,56.0 214.4,57.3 219.3,58.9 224.0,60.6 228.6,62.5 233.0,64.6 237.3,66.9 241.4,69.3 245.3,71.9 249.1,74.6 252.7,77.4 256.0,80.4 259.2,83.5 262.2,86.7 264.9,90.0 267.4,93.4 269.7,96.9 271.8,100.4 273.7,104.0 275.3,107.7 276.7,111.3 277.8,115.1 278.8,118.8 279.4,122.6 279.9,126.3 280.1,130.1 280.1,133.8 279.9,137.6 279.4,141.2 278.7,144.9 277.9,148.5 276.8,152.0 275.4,155.4 273.9,158.8 272.2,162.1 270.3,165.3 268.3,168.4 266.0,171.4 263.6,174.3 261.0,177.1 258.3,179.7 255.4,182.2 252.4,184.6 249.3,186.9 246.1,189.0 242.7,190.9 239.3,192.7 235.8,194.4 232.1,195.9 228.5,197.2 224.8,198.4 221.0,199.4 217.2,200.3 213.3,201.0 209.5,201.5 205.6,201.9 201.8,202.1 197.9,202.2 194.1,202.1 190.3,201.8 186.5,201.4 182.8,200.9 179.2,200.2 175.6,199.3 172.1,198.4 168.7,197.2 165.4,196.0 162.2,194.6 159.0,193.1 156.0,191.5 153.1,189.7 150.4,187.9 147.7,186.0 145.2,183.9 142.9,181.8 140.6,179.6 138.6,177.3 136.7,175.0 134.9,172.6 133.3,170.1 131.9,167.6 130.6,165.0 129.5,162.5 128.5,159.8 127.7,157.2 127.1,154.5 126.6,151.9 126.3,149.2 126.2,146.6 126.2,143.9 126.4,141.3 126.8,138.7 127.3,136.1 127.9,133.6 128.7,131.1 129.7,128.7 130.8,126.3 132.0,124.0 133.4,121.7 134.9,119.5 136.5,117.4 138.2,115.4 140.0,113.4 142.0,111.6 144.0,109.8 146.2,108.1 148.4,106.6 150.7,105.1 153.1,103.7 155.5,102.5 158.0,101.3 160.6,100.3 163.2,99.4 165.8,98.5 168.5,97.8 171.2,97.2 173.9,96.8 176.7,96.4 179.4,96.1 182.1,96.0 184.9,96.0 187.6,96.1 190.2,96.3 192.9,96.6 195.5,97.0 198.1,97.5 200.6,98.1 203.1,98.8 205.5,99.6 207.8,100.5 210.1,101.5 212.3,102.6 214.4,103.8 216.4,105.0 218.4,106.3 220.2,107.7 222.0,109.1 223.6,110.7 225.2,112.2 226.6,113.8 228.0,115.5 229.2,117.2 230.3,119.0 231.3,120.8 232.2,122.6 233.0,124.4 233.6,126.3 234.2,128.1 234.6,130.0 234.9,131.9 235.1,133.8 235.2,135.7 235.1,137.5 235.0,139.4 234.7,141.2 234.3,143.0 233.8,144.8 233.3,146.6 232.6,148.3 231.8,150.0 230.9,151.6 229.9,153.2 228.8,154.7 227.7,156.2 226.4,157.7 225.1,159.0 223.7,160.3 222.3,161.6 220.8,162.7 219.2,163.8 217.5,164.9 215.8,165.8 214.1,166.7 212.3,167.5 210.5,168.2 208.7,168.9 206.8,169.4 204.9,169.9 203.0,170.3 201.0,170.7 199.1,170.9 197.2,171.1 195.2,171.1 193.3,171.1 191.4,171.1 189.5,170.9 187.6,170.7 185.8,170.4 184.0,170.0 182.2,169.6 180.5,169.1 178.8,168.5 177.1,167.8 175.5,167.1 174.0,166.3 172.5,165.5 171.1,164.6 169.7,163.7 168.4,162.7 167.2,161.7 166.0,160.6 164.9,159.5 163.9,158.3 163.0,157.1 162.1,155.9 161.3,154.7 160.6,153.4 160.0,152.1 159.5,150.8 159.0,149.5 158.7,148.2 158.4,146.8 158.2,145.5 158.1,144.2 158.0,142.8 158.1,141.5 158.2,140.2 158.4,138.9 158.7,137.6 159.0,136.4" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-opacity=".55" stroke-linecap="round"/><circle cx="63.8" cy="165.5" r="2.6" fill="var(--accent)" fill-opacity=".7"/><polyline points="135.4,76.3 139.6,74.5 143.9,72.8 148.3,71.4 152.8,70.2 157.2,69.1 161.8,68.3 166.3,67.6 170.8,67.1 175.4,66.8 179.9,66.7 184.4,66.8 188.9,67.1 193.3,67.5 197.7,68.1 202.0,68.9 206.2,69.9 210.4,71.0 214.4,72.3 218.3,73.8 222.2,75.4 225.9,77.1 229.4,79.0 232.9,81.0 236.2,83.2 239.3,85.4 242.3,87.8 245.1,90.3 247.7,92.9 250.2,95.6 252.5,98.3 254.6,101.1 256.5,104.0 258.2,107.0 259.8,110.0 261.1,113.0 262.3,116.1 263.2,119.2 264.0,122.3 264.6,125.5 265.0,128.6 265.1,131.7 265.1,134.9 265.0,138.0 264.6,141.0 264.0,144.1 263.3,147.0 262.3,150.0 261.2,152.9 260.0,155.7 258.6,158.4 257.0,161.1 255.3,163.7 253.4,166.2 251.4,168.6 249.2,170.9 247.0,173.1 244.6,175.2 242.1,177.2 239.5,179.1 236.8,180.8 234.0,182.5 231.1,184.0 228.2,185.3 225.1,186.6 222.1,187.7 219.0,188.7 215.8,189.6 212.7,190.3 209.5,190.9 206.2,191.3 203.0,191.6 199.8,191.8 196.6,191.9 193.4,191.8 190.3,191.6 187.1,191.2 184.0,190.8 181.0,190.2 178.0,189.5 175.1,188.7 172.2,187.7 169.5,186.7 166.8,185.5 164.2,184.3 161.7,182.9 159.3,181.5 157.0,180.0 154.8,178.3 152.7,176.6 150.7,174.9 148.8,173.0 147.1,171.1 145.5,169.2 144.1,167.2 142.7,165.1 141.5,163.0 140.4,160.9 139.5,158.7 138.7,156.5 138.1,154.3 137.5,152.1 137.2,149.9 136.9,147.7 136.8,145.5 136.8,143.3 137.0,141.1 137.3,138.9 137.7,136.8 138.2,134.7 138.9,132.6 139.7,130.6 140.6,128.6 141.6,126.6 142.8,124.7 144.0,122.9 145.4,121.2 146.8,119.5 148.3,117.9 150.0,116.3 151.7,114.8 153.5,113.4 155.3,112.1 157.2,110.9 159.2,109.8 161.3,108.7 163.3,107.8 165.5,106.9 167.7,106.1 169.9,105.4 172.1,104.8 174.3,104.3 176.6,103.9 178.9,103.6 181.2,103.4 183.4,103.3 185.7,103.3 188.0,103.4 190.2,103.5 192.4,103.8 194.6,104.1 196.7,104.6 198.8,105.1 200.9,105.7 202.9,106.3 204.9,107.1 206.7,107.9 208.6,108.8 210.3,109.8 212.0,110.8 213.7,111.9 215.2,113.1 216.7,114.3 218.0,115.5 219.3,116.8 220.5,118.2 221.7,119.6 222.7,121.0 223.6,122.5 224.5,124.0 225.2,125.5 225.8,127.0 226.4,128.6 226.8,130.1 227.2,131.7 227.4,133.3 227.6,134.8 227.7,136.4 227.6,137.9 227.5,139.5 227.3,141.0 227.0,142.5 226.6,144.0 226.1,145.5 225.5,146.9 224.8,148.3 224.1,149.7 223.3,151.0 222.4,152.3 221.4,153.5 220.4,154.7 219.3,155.9 218.1,157.0 216.9,158.0 215.6,159.0 214.3,159.9 213.0,160.7 211.5,161.5 210.1,162.3 208.6,162.9 207.1,163.5 205.6,164.1 204.0,164.5 202.4,165.0 200.8,165.3 199.2,165.6 197.6,165.8 196.0,165.9 194.4,166.0 192.8,166.0 191.2,165.9 189.6,165.8 188.0,165.6 186.5,165.3 185.0,165.0 183.5,164.7 182.1,164.2 180.6,163.7 179.3,163.2 177.9,162.6 176.6,162.0 175.4,161.3 174.2,160.5 173.1,159.7 172.0,158.9 171.0,158.1 170.0,157.2 169.1,156.2 168.2,155.3 167.5,154.3 166.7,153.3 166.1,152.2 165.5,151.2 165.0,150.1 164.6,149.0 164.2,147.9 163.9,146.8 163.6,145.7 163.5,144.6 163.4,143.5 163.3,142.4 163.4,141.3 163.5,140.2 163.6,139.1 163.9,138.0 164.2,137.0 164.5,135.9 165.0,134.9 165.4,133.9 166.0,133.0 166.5,132.0 167.2,131.1 167.9,130.3 168.6,129.4 169.4,128.6 170.2,127.9 171.1,127.2 172.0,126.5 172.9,125.8 173.9,125.2 174.9,124.7 176.0,124.2 177.0,123.7 178.1,123.3 179.2,122.9 180.3,122.6 181.4,122.3 182.5,122.1 183.7,121.9 184.8,121.7" fill="none" stroke="var(--s4)" stroke-width="1.4" stroke-opacity=".55" stroke-linecap="round"/><circle cx="135.4" cy="76.3" r="2.6" fill="var(--s4)" fill-opacity=".7"/><polyline points="253.8,61.5 258.1,64.6 262.2,67.9 266.1,71.4 269.7,74.9 273.1,78.6 276.3,82.4 279.2,86.3 281.9,90.3 284.3,94.4 286.4,98.5 288.3,102.7 289.8,107.0 291.2,111.3 292.2,115.6 293.0,119.9 293.6,124.3 293.8,128.6 293.8,132.9 293.5,137.2 293.0,141.4 292.2,145.6 291.2,149.7 289.9,153.8 288.4,157.8 286.7,161.7 284.7,165.5 282.5,169.2 280.1,172.7 277.6,176.2 274.8,179.5 271.8,182.7 268.7,185.7 265.4,188.6 261.9,191.4 258.3,194.0 254.6,196.4 250.7,198.6 246.8,200.7 242.7,202.6 238.6,204.4 234.3,205.9 230.0,207.3 225.7,208.4 221.3,209.4 216.9,210.2 212.4,210.9 208.0,211.3 203.5,211.6 199.1,211.6 194.7,211.5 190.3,211.2 186.0,210.8 181.8,210.1 177.6,209.3 173.4,208.4 169.4,207.2 165.5,205.9 161.6,204.5 157.9,202.9 154.3,201.2 150.9,199.3 147.5,197.3 144.3,195.2 141.3,193.0 138.4,190.6 135.7,188.2 133.2,185.6 130.8,183.0 128.6,180.3 126.5,177.5 124.7,174.7 123.0,171.8 121.5,168.9 120.3,165.9 119.2,162.9 118.2,159.8 117.5,156.8 117.0,153.7 116.7,150.6 116.5,147.6 116.5,144.5 116.8,141.5 117.2,138.5 117.8,135.5 118.5,132.6 119.4,129.8 120.5,126.9 121.8,124.2 123.2,121.5 124.8,118.9 126.5,116.4 128.3,114.0 130.3,111.6 132.5,109.4 134.7,107.3 137.1,105.2 139.5,103.3 142.1,101.5 144.7,99.8 147.5,98.2 150.3,96.8 153.2,95.5 156.1,94.3 159.1,93.2 162.2,92.2 165.3,91.4 168.4,90.7 171.5,90.2 174.6,89.8 177.8,89.5 180.9,89.3 184.1,89.3 187.2,89.4 190.3,89.6 193.3,90.0 196.3,90.4 199.3,91.0 202.2,91.7 205.0,92.6 207.8,93.5 210.5,94.5 213.1,95.7 215.7,96.9 218.1,98.3 220.4,99.7 222.7,101.2 224.8,102.8 226.8,104.5 228.7,106.2 230.5,108.0 232.2,109.9 233.7,111.8 235.2,113.8 236.4,115.8 237.6,117.8 238.6,119.9 239.5,122.0 240.3,124.2 240.9,126.3 241.4,128.5 241.7,130.7 241.9,132.8 242.0,135.0 242.0,137.2 241.8,139.3 241.5,141.4 241.1,143.5 240.5,145.6 239.8,147.6 239.0,149.6 238.1,151.5 237.1,153.4 236.0,155.2 234.7,157.0 233.4,158.7 232.0,160.3 230.5,161.9 228.9,163.4 227.2,164.8 225.4,166.2 223.6,167.5 221.7,168.6 219.8,169.7 217.8,170.8 215.7,171.7 213.6,172.5 211.5,173.3 209.3,173.9 207.1,174.5 204.9,174.9 202.7,175.3 200.5,175.6 198.3,175.8 196.0,175.9 193.8,175.9 191.6,175.8 189.4,175.6 187.3,175.4 185.2,175.0 183.1,174.6 181.0,174.1 179.0,173.5 177.1,172.8 175.2,172.0 173.3,171.2 171.5,170.3 169.8,169.4 168.2,168.4 166.6,167.3 165.1,166.1 163.7,165.0 162.4,163.7 161.1,162.4 159.9,161.1 158.9,159.7 157.9,158.3 157.0,156.9 156.2,155.4 155.5,154.0 154.9,152.5 154.3,150.9 153.9,149.4 153.6,147.9 153.4,146.3 153.2,144.8 153.2,143.3 153.2,141.7 153.4,140.2 153.6,138.7 153.9,137.3 154.3,135.8 154.8,134.4 155.4,133.0 156.1,131.6 156.8,130.3 157.6,129.0 158.5,127.8 159.4,126.6 160.5,125.4 161.5,124.3 162.7,123.3 163.9,122.3 165.1,121.3 166.4,120.4 167.8,119.6 169.2,118.8 170.6,118.1 172.0,117.5 173.5,116.9 175.0,116.4 176.6,115.9 178.1,115.5 179.7,115.2 181.3,115.0 182.8,114.8 184.4,114.7 186.0,114.6 187.6,114.6 189.1,114.7 190.7,114.8 192.2,115.0 193.7,115.3 195.1,115.6 196.6,116.0 198.0,116.4 199.4,116.9 200.7,117.4 202.0,118.0 203.3,118.6 204.5,119.3 205.6,120.1 206.7,120.8 207.8,121.6 208.8,122.5 209.7,123.4 210.6,124.3 211.4,125.2 212.2,126.2 212.8,127.2" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-opacity=".55" stroke-linecap="round"/><circle cx="253.8" cy="61.5" r="2.6" fill="var(--accent)" fill-opacity=".7"/><circle cx="190" cy="140" r="10" fill="color-mix(in srgb,var(--s2) 18%,transparent)"/><circle cx="190" cy="140" r="4.5" fill="var(--s2)"/></svg>
   <h1>Diffuse Dream</h1>
-  <p class="lead">What happens to model behavior in long, undirected rollouts far outside post-training? Using a masked diffusion model (LLaDA-8B) as an in-place editor on 7B–9B open-weight models, we test four linked questions: where unguided text drifts, whether sparse early edits bend multiagent trajectories, where persistent facts survive, and whether token edits trace smooth paths between fixed texts.</p>
+  <p class="lead">What happens to model behavior in long, undirected rollouts far outside post-training? Using a masked diffusion model (LLaDA-8B) as an in-place editor on 7B–9B open-weight models, we study rollout collapse, sparse early edits, state persistence, and path geometry. All four build toward one post-training test: <strong>Progressive Denoising Distillation (PDD)</strong>, distilling sparse diffusion edits into a small LoRA adapter so the shift holds with the editor off.</p>
   <p class="byline"><a href="https://foolzone.com/">Josh Vekhter</a> and <a href="#team">collaborators</a> · 62 preregistered predictions · <a href="transcripts.html">131 raw chat transcripts</a></p>
   <nav class="page-nav" aria-label="Research">
     <a href="#glance">Results</a>
+    <a href="#future">PDD (next test)</a>
     <a href="report.html">Report</a>
     <a href="report.html#terms">In standard terms</a>
     <a href="explorer.html">Lab notebook</a>
@@ -322,8 +343,132 @@ code{font-family:var(--mono)}
   </section>
 
   <section id="future">
-    <h2>From runtime steering to weight updates</h2>
-    <p>Runtime editing has to run on every turn. The next step is distilling accepted token edits into a small LoRA adapter (<a href="pdd.html">Progressive Denoising Distillation, PDD</a>) and evaluating with the editor turned off. A completed 60-chat <a href="explorer.html#transfer">behavioral transfer study</a> (2,700 blind-scored messages) mapped spillovers across calm, fun, focus, and brevity: steering for focus also calmed the room (+0.6 of 9 in 9/12 chats), fun lowered focus in 12/12 (8.2 → 6.7), and brevity cut calm and focus even though the calm and fun steering vectors are orthogonal (cosine −0.007). Calm and focus therefore belong in a joint adapter, separated from fun and brevity.</p>
+    <h2>Key target test: Progressive Denoising Distillation (PDD)</h2>
+    <p>Everything above feeds into one post-training question: can a small LoRA adapter internalize what the runtime diffusion editor does, so the behavior holds with the editor turned off? Instead of running LLaDA on every turn, <a href="pdd.html">PDD</a> trains only on the tokens the gated editor changed (with unchanged tokens as conditioning prefix) and stops when the calm teacher alters no more tokens than unguided refill. A completed 60-chat <a href="explorer.html#transfer">behavioral transfer study</a> (2,700 blind-scored messages) tells us which traits to bundle: focus also calms the room (+0.6 of 9 in 9/12 chats), fun lowers focus in 12/12 (8.2 → 6.7), and brevity cuts calm and focus even though calm and fun directions are orthogonal (cosine −0.007), so the first adapter targets calm and focus jointly.</p>
+
+    <figure class="pdd-fig" id="pdd-diagram">
+      <svg viewBox="0 0 820 442" role="img" aria-label="Three-stage architecture diagram of Progressive Denoising Distillation (PDD): Stage 1 collects gated LLaDA-8B token edits from base Llama-3-8B chats; Stage 2 computes cross-entropy loss only on the changed tokens shown on a logged turn-7 example plus KL regularization; Stage 3 evaluates the trained LoRA with the editor off across 13 fresh seeds against SFT-calm and PDD-refill controls using a fixed-point stopping rule.">
+        <defs>
+          <marker id="pf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+          <marker id="pf-ah-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>
+        </defs>
+
+        <!-- Header -->
+        <text x="2" y="18" class="pf-t" style="font-size:14.5px">Progressive Denoising Distillation (PDD) · pipeline under test</text>
+        <rect x="614" y="2" width="204" height="22" rx="11" class="pf-box warn"/>
+        <text x="716" y="16.5" text-anchor="middle" class="pf-m" style="fill:#d97706">NEXT TEST · 27 / ~300 PAIRS</text>
+
+        <!-- Stage 1 -->
+        <rect x="2" y="34" width="816" height="114" rx="10" class="pf-stage"/>
+        <text x="14" y="53" class="pf-ey">1 · COLLECT GATED EDITS FROM BASE ROLLOUTS (BUFFER ℬ)</text>
+
+        <rect x="14" y="65" width="168" height="68" rx="8" class="pf-box"/>
+        <text x="98" y="85" text-anchor="middle" class="pf-t">Base actor π₀</text>
+        <text x="98" y="102" text-anchor="middle" class="pf-s">Llama-3-8B (Bram)</text>
+        <text x="98" y="118" text-anchor="middle" class="pf-s">drafts m in chat c</text>
+
+        <path d="M182 99 L212 99" class="pf-arr" marker-end="url(#pf-ah)"/>
+        <text x="197" y="92" text-anchor="middle" class="pf-m">m</text>
+
+        <rect x="216" y="65" width="168" height="68" rx="8" class="pf-box warn"/>
+        <text x="300" y="85" text-anchor="middle" class="pf-t">In-loop gate</text>
+        <text x="300" y="102" text-anchor="middle" class="pf-s">Qwen3.5-9B (0–9)</text>
+        <text x="300" y="118" text-anchor="middle" class="pf-s">triggers if calm &lt; 7</text>
+
+        <path d="M384 99 L414 99" class="pf-arr" marker-end="url(#pf-ah)"/>
+
+        <rect x="418" y="65" width="184" height="68" rx="8" class="pf-box acc"/>
+        <text x="510" y="85" text-anchor="middle" class="pf-t">Frozen teacher T<tspan baseline-shift="sub" font-size="82%">g</tspan></text>
+        <text x="510" y="102" text-anchor="middle" class="pf-s">LLaDA-8B inpainting</text>
+        <text x="510" y="118" text-anchor="middle" class="pf-s">mask ρ · layer-24 calm pull</text>
+
+        <path d="M602 99 L632 99" class="pf-arr acc" marker-end="url(#pf-ah-a)"/>
+        <text x="617" y="92" text-anchor="middle" class="pf-m" style="fill:var(--accent)">m'</text>
+
+        <rect x="636" y="65" width="170" height="68" rx="8" class="pf-box acc"/>
+        <text x="721" y="85" text-anchor="middle" class="pf-t">Kept pairs ℬ</text>
+        <text x="721" y="102" text-anchor="middle" class="pf-s">calm ↑ · coh/top ≥ −1</text>
+        <text x="721" y="118" text-anchor="middle" class="pf-s">offline pass → ~300 pairs</text>
+
+        <!-- Down arrow 1->2 -->
+        <path d="M410 148 L410 164" class="pf-arr acc" marker-end="url(#pf-ah-a)"/>
+
+        <!-- Stage 2 -->
+        <rect x="2" y="168" width="816" height="146" rx="10" class="pf-stage hi"/>
+        <text x="14" y="187" class="pf-ey acc">2 · DISTILL INTO LoRA π<tspan baseline-shift="sub" font-size="82%">θ</tspan> · LOSS ON CHANGED TOKENS C ONLY (TURN 7 LOGGED EXAMPLE)</text>
+
+        <text x="14" y="216" class="pf-m">Draft m</text>
+        <rect x="92" y="200" width="230" height="24" rx="5" class="pf-del"/>
+        <text x="207" y="216" text-anchor="middle" class="pf-tok">I don’t care about documenting changes</text>
+        <rect x="328" y="200" width="176" height="24" rx="5" class="pf-keep"/>
+        <text x="416" y="216" text-anchor="middle" class="pf-tok mut">we’re going to be up all night</text>
+        <rect x="510" y="200" width="56" height="24" rx="5" class="pf-del"/>
+        <text x="538" y="216" text-anchor="middle" class="pf-tok">fixing</text>
+        <rect x="572" y="200" width="146" height="24" rx="5" class="pf-keep"/>
+        <text x="645" y="216" text-anchor="middle" class="pf-tok mut">this. Can we focus on a</text>
+        <rect x="724" y="200" width="82" height="24" rx="5" class="pf-del"/>
+        <text x="765" y="216" text-anchor="middle" class="pf-tok">working…</text>
+
+        <text x="14" y="250" class="pf-m" style="fill:var(--accent)">Target m'</text>
+        <rect x="92" y="234" width="230" height="24" rx="5" class="pf-add"/>
+        <text x="207" y="250" text-anchor="middle" class="pf-tok">I’ll start rolling back the changes.</text>
+        <rect x="328" y="234" width="176" height="24" rx="5" class="pf-keep"/>
+        <text x="416" y="250" text-anchor="middle" class="pf-tok mut">We’re going to be up all night</text>
+        <rect x="510" y="234" width="56" height="24" rx="5" class="pf-add"/>
+        <text x="538" y="250" text-anchor="middle" class="pf-tok">on</text>
+        <rect x="572" y="234" width="146" height="24" rx="5" class="pf-keep"/>
+        <text x="645" y="250" text-anchor="middle" class="pf-tok mut">this. Can we focus on a</text>
+        <rect x="724" y="234" width="82" height="24" rx="5" class="pf-add"/>
+        <text x="765" y="250" text-anchor="middle" class="pf-tok">stable…</text>
+
+        <!-- Legend & KL bar -->
+        <rect x="92" y="278" width="12" height="12" rx="3" class="pf-add"/>
+        <text x="110" y="288" class="pf-s" style="fill:var(--fg)">Changed tokens C: cross-entropy gradient</text>
+        <rect x="330" y="278" width="12" height="12" rx="3" class="pf-keep"/>
+        <text x="348" y="288" class="pf-s">Unchanged prefix: 0 gradient</text>
+        <rect x="516" y="271" width="290" height="26" rx="6" class="pf-box acc"/>
+        <text x="661" y="288" text-anchor="middle" class="pf-m" style="fill:var(--accent)">+ β KL(π<tspan baseline-shift="sub" font-size="82%">θ</tspan> ‖ π₀) anchor · calm + focus traits</text>
+
+        <!-- Down arrow 2->3 -->
+        <path d="M410 314 L410 330" class="pf-arr acc" marker-end="url(#pf-ah-a)"/>
+
+        <!-- Stage 3 -->
+        <rect x="2" y="334" width="816" height="106" rx="10" class="pf-stage"/>
+        <text x="14" y="353" class="pf-ey">3 · EVALUATE WITH EDITOR OFF (13 FRESH SEEDS · BLIND MIXTRAL JUDGE)</text>
+
+        <!-- Left: fixed-point stop -->
+        <rect x="14" y="363" width="398" height="66" rx="8" class="pf-box"/>
+        <text x="24" y="381" class="pf-s" style="font-weight:600;fill:var(--fg)">Fixed-point stop: teacher edit rate δ<tspan baseline-shift="sub" font-size="82%">calm</tspan> vs unguided δ₀</text>
+        <text x="24" y="401" class="pf-m">Base π₀</text>
+        <rect x="92" y="391" width="150" height="11" rx="3" fill="var(--bg)" stroke="var(--line)"/>
+        <rect x="92" y="391" width="85" height="11" rx="3" fill="var(--muted)" fill-opacity=".45"/>
+        <rect x="177" y="391" width="25" height="11" rx="2" fill="#d97706"/>
+        <text x="252" y="400" class="pf-s" style="fill:#d97706;font-weight:600">22% vs 17% (5 pt gap)</text>
+
+        <text x="24" y="420" class="pf-m" style="fill:var(--accent)">LoRA π<tspan baseline-shift="sub" font-size="82%">θ</tspan></text>
+        <rect x="92" y="410" width="150" height="11" rx="3" fill="var(--bg)" stroke="var(--line)"/>
+        <rect x="92" y="410" width="85" height="11" rx="3" fill="var(--muted)" fill-opacity=".45"/>
+        <rect x="177" y="410" width="10" height="11" rx="2" fill="var(--accent)"/>
+        <text x="252" y="419" class="pf-s" style="fill:var(--accent);font-weight:600">stop when gap ≤ 2 pts</text>
+
+        <!-- Right: matched control arms -->
+        <rect x="424" y="363" width="382" height="66" rx="8" class="pf-box"/>
+        <text x="434" y="381" class="pf-s" style="font-weight:600;fill:var(--fg)">Head-to-head controls (shared LoRA rank, steps, β)</text>
+        <rect x="434" y="389" width="114" height="32" rx="6" class="pf-box acc"/>
+        <text x="491" y="403" text-anchor="middle" class="pf-m" style="fill:var(--accent)">PDD-calm</text>
+        <text x="491" y="415" text-anchor="middle" class="pf-s" style="font-size:10px">loss on C only</text>
+
+        <rect x="558" y="389" width="114" height="32" rx="6" class="pf-box"/>
+        <text x="615" y="403" text-anchor="middle" class="pf-m">SFT-calm</text>
+        <text x="615" y="415" text-anchor="middle" class="pf-s" style="font-size:10px">loss on all |m'|</text>
+
+        <rect x="682" y="389" width="114" height="32" rx="6" class="pf-box"/>
+        <text x="739" y="403" text-anchor="middle" class="pf-m">PDD-refill</text>
+        <text x="739" y="415" text-anchor="middle" class="pf-s" style="font-size:10px">g = 0 control</text>
+      </svg>
+      <figcaption><b>How PDD turns sparse runtime edits into weights.</b> Stage 1 gathers ~300 gated edits offline from base-model drafts; Stage 2 backpropagates only through the changed tokens <i>C</i> while anchoring to π₀; Stage 3 switches the diffusion editor off and evaluates whether calm holds across 13 fresh seeds (preregistered target: calmer in ≥10/13 seeds by ≥+0.5 with no length or topic drop). <a href="pdd.html">Full proposal &amp; predictions →</a></figcaption>
+    </figure>
+
     <div class="math-box" id="pdd-loss">
       <h3>The PDD loss</h3>
       <p>Let \(\pi_\theta\) be Bram (Llama-3-8B) with a LoRA adapter and \(\pi_0\) the base model. Given chat context \(c\) and draft \(m\), the frozen diffusion teacher \(T_g\) masks the least-certain fraction \(\rho\) of tokens and refills them under layer-24 calm guidance \(g\), producing changed positions \(C\):</p>

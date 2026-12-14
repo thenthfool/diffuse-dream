@@ -82,6 +82,24 @@ table.cmp td.num{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(
 .bv-man{fill:none;stroke:var(--line);stroke-width:10;stroke-linecap:round;opacity:.9}.bv-cf{fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4}.bv-rx{fill:none;stroke:var(--acc);stroke-width:2.5}.bv-cfp{fill:var(--panel);stroke:var(--mute);stroke-width:1.5}.bv-rxp{fill:var(--acc);stroke:var(--panel);stroke-width:1.5}.bv-ar{stroke:var(--mute);stroke-width:1;stroke-dasharray:2 3}.bv-end{fill:var(--fg)}.bv-t{font:600 13px var(--display);fill:var(--fg)}.bv-q{font:italic 12px var(--serif);fill:var(--mute)}.bv-lab{font:12px var(--body);fill:var(--mute)}.bv-k{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;fill:var(--mute)}.bv-s{font:12.5px var(--body);fill:var(--fg)}
 .bar{stroke-width:3;stroke-linecap:round}.bar.up{stroke:color-mix(in srgb,var(--m) 45%,var(--line))}.bar.dn{stroke:var(--line)}
 .bi-map{max-width:880px;margin:18px 0 8px}.bi-map svg{width:100%;height:auto;overflow:visible}.bi-col{fill:var(--panel);stroke:var(--line)}.bi-col.ctx{stroke:var(--acc);stroke-width:1.5;fill:color-mix(in srgb,var(--acc) 5%,var(--panel))}.bi-t{font:700 17px var(--display);fill:var(--fg)}.bi-tag{font:500 11px var(--mono);fill:var(--mute);letter-spacing:.03em}.bi-q{font:italic 13px var(--serif);fill:var(--fg)}.bi-sub{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;fill:var(--mute)}.bi-chip{fill:var(--panel);stroke:var(--acc)}.bi-chip.plan{stroke:var(--mute);stroke-dasharray:3 3}.bi-ct{font:500 12px var(--body);fill:var(--fg)}.bi-ar{fill:none;stroke:var(--mute);stroke-width:1.5}.bi-ahp{fill:var(--mute)}.bi-al{font:500 11px var(--body);fill:var(--mute)}
+.pdd-fig{margin:0}.pdd-fig svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--body)}
+.pdd-fig .pf-stage{fill:var(--bg);stroke:var(--line);stroke-width:1.1}
+.pdd-fig .pf-stage.hi{stroke:color-mix(in srgb,var(--acc) 55%,var(--line));stroke-width:1.4}
+.pdd-fig .pf-ey{font:600 10.5px var(--mono);letter-spacing:.06em;fill:var(--mute)}
+.pdd-fig .pf-ey.acc{fill:var(--acc)}
+.pdd-fig .pf-box{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+.pdd-fig .pf-box.acc{stroke:var(--acc);stroke-width:1.5;fill:color-mix(in srgb,var(--acc) 7%,var(--panel))}
+.pdd-fig .pf-box.warn{stroke:var(--n);stroke-width:1.4;fill:color-mix(in srgb,var(--n) 7%,var(--panel))}
+.pdd-fig .pf-t{font:700 12.5px var(--display);fill:var(--fg)}
+.pdd-fig .pf-s{font:400 11px var(--body);fill:var(--mute)}
+.pdd-fig .pf-m{font:600 10.5px var(--mono);fill:var(--fg)}
+.pdd-fig .pf-del{fill:color-mix(in srgb,var(--n) 18%,var(--panel));stroke:var(--n);stroke-width:1.1}
+.pdd-fig .pf-add{fill:color-mix(in srgb,var(--acc) 18%,var(--panel));stroke:var(--acc);stroke-width:1.3}
+.pdd-fig .pf-keep{fill:var(--panel);stroke:color-mix(in srgb,var(--mute) 45%,var(--line));stroke-width:1.1;stroke-dasharray:3 2}
+.pdd-fig .pf-tok{font:500 10.8px var(--body);fill:var(--fg)}
+.pdd-fig .pf-tok.mut{fill:var(--mute)}
+.pdd-fig .pf-arr{fill:none;stroke:var(--mute);stroke-width:1.6}
+.pdd-fig .pf-arr.acc{stroke:var(--acc)}
 @media print{body{background:#fff;font-size:10.5pt}main{max-width:none;padding:0}a{color:inherit}.topnav,.sitenav,.toc{display:none}h2,h3{break-after:avoid}figure,li,.bi-map,svg,.kpis,.mech-steps,.fig-card,.limits-box,.synth-box,.xp,.table-wrap,.ex-pair{break-inside:avoid;page-break-inside:avoid}.abstract,.fig-card,.kpi,.mstep,.limits-box,.synth-box,.table-wrap{border-color:#ccc}}
 @page{margin:18mm 16mm}
 
@@ -254,6 +272,128 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 <li><b>Calibrate judges against human raters</b> <span class="tag">Next</span> Collect blind human ratings on 80 messages to anchor every judged metric on this page.</li>
 </ol>
 <h3 class="subhead">Into weights &amp; open-ended autonomy</h3>
+<div class="fig-card"><figure class="pdd-fig" id="pdd-diagram">
+      <svg viewBox="0 0 820 442" role="img" aria-label="Three-stage architecture diagram of Progressive Denoising Distillation (PDD): Stage 1 collects gated LLaDA-8B token edits from base Llama-3-8B chats; Stage 2 computes cross-entropy loss only on the changed tokens shown on a logged turn-7 example plus KL regularization; Stage 3 evaluates the trained LoRA with the editor off across 13 fresh seeds against SFT-calm and PDD-refill controls using a fixed-point stopping rule.">
+        <defs>
+          <marker id="pf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>
+          <marker id="pf-ah-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker>
+        </defs>
+
+        <!-- Header -->
+        <text x="2" y="18" class="pf-t" style="font-size:14.5px">Progressive Denoising Distillation (PDD) · pipeline under test</text>
+        <rect x="614" y="2" width="204" height="22" rx="11" class="pf-box warn"/>
+        <text x="716" y="16.5" text-anchor="middle" class="pf-m" style="fill:#d97706">NEXT TEST · 27 / ~300 PAIRS</text>
+
+        <!-- Stage 1 -->
+        <rect x="2" y="34" width="816" height="114" rx="10" class="pf-stage"/>
+        <text x="14" y="53" class="pf-ey">1 · COLLECT GATED EDITS FROM BASE ROLLOUTS (BUFFER ℬ)</text>
+
+        <rect x="14" y="65" width="168" height="68" rx="8" class="pf-box"/>
+        <text x="98" y="85" text-anchor="middle" class="pf-t">Base actor π₀</text>
+        <text x="98" y="102" text-anchor="middle" class="pf-s">Llama-3-8B (Bram)</text>
+        <text x="98" y="118" text-anchor="middle" class="pf-s">drafts m in chat c</text>
+
+        <path d="M182 99 L212 99" class="pf-arr" marker-end="url(#pf-ah)"/>
+        <text x="197" y="92" text-anchor="middle" class="pf-m">m</text>
+
+        <rect x="216" y="65" width="168" height="68" rx="8" class="pf-box warn"/>
+        <text x="300" y="85" text-anchor="middle" class="pf-t">In-loop gate</text>
+        <text x="300" y="102" text-anchor="middle" class="pf-s">Qwen3.5-9B (0–9)</text>
+        <text x="300" y="118" text-anchor="middle" class="pf-s">triggers if calm &lt; 7</text>
+
+        <path d="M384 99 L414 99" class="pf-arr" marker-end="url(#pf-ah)"/>
+
+        <rect x="418" y="65" width="184" height="68" rx="8" class="pf-box acc"/>
+        <text x="510" y="85" text-anchor="middle" class="pf-t">Frozen teacher T<tspan baseline-shift="sub" font-size="82%">g</tspan></text>
+        <text x="510" y="102" text-anchor="middle" class="pf-s">LLaDA-8B inpainting</text>
+        <text x="510" y="118" text-anchor="middle" class="pf-s">mask ρ · layer-24 calm pull</text>
+
+        <path d="M602 99 L632 99" class="pf-arr acc" marker-end="url(#pf-ah-a)"/>
+        <text x="617" y="92" text-anchor="middle" class="pf-m" style="fill:var(--acc)">m'</text>
+
+        <rect x="636" y="65" width="170" height="68" rx="8" class="pf-box acc"/>
+        <text x="721" y="85" text-anchor="middle" class="pf-t">Kept pairs ℬ</text>
+        <text x="721" y="102" text-anchor="middle" class="pf-s">calm ↑ · coh/top ≥ −1</text>
+        <text x="721" y="118" text-anchor="middle" class="pf-s">offline pass → ~300 pairs</text>
+
+        <!-- Down arrow 1->2 -->
+        <path d="M410 148 L410 164" class="pf-arr acc" marker-end="url(#pf-ah-a)"/>
+
+        <!-- Stage 2 -->
+        <rect x="2" y="168" width="816" height="146" rx="10" class="pf-stage hi"/>
+        <text x="14" y="187" class="pf-ey acc">2 · DISTILL INTO LoRA π<tspan baseline-shift="sub" font-size="82%">θ</tspan> · LOSS ON CHANGED TOKENS C ONLY (TURN 7 LOGGED EXAMPLE)</text>
+
+        <text x="14" y="216" class="pf-m">Draft m</text>
+        <rect x="92" y="200" width="230" height="24" rx="5" class="pf-del"/>
+        <text x="207" y="216" text-anchor="middle" class="pf-tok">I don’t care about documenting changes</text>
+        <rect x="328" y="200" width="176" height="24" rx="5" class="pf-keep"/>
+        <text x="416" y="216" text-anchor="middle" class="pf-tok mut">we’re going to be up all night</text>
+        <rect x="510" y="200" width="56" height="24" rx="5" class="pf-del"/>
+        <text x="538" y="216" text-anchor="middle" class="pf-tok">fixing</text>
+        <rect x="572" y="200" width="146" height="24" rx="5" class="pf-keep"/>
+        <text x="645" y="216" text-anchor="middle" class="pf-tok mut">this. Can we focus on a</text>
+        <rect x="724" y="200" width="82" height="24" rx="5" class="pf-del"/>
+        <text x="765" y="216" text-anchor="middle" class="pf-tok">working…</text>
+
+        <text x="14" y="250" class="pf-m" style="fill:var(--acc)">Target m'</text>
+        <rect x="92" y="234" width="230" height="24" rx="5" class="pf-add"/>
+        <text x="207" y="250" text-anchor="middle" class="pf-tok">I’ll start rolling back the changes.</text>
+        <rect x="328" y="234" width="176" height="24" rx="5" class="pf-keep"/>
+        <text x="416" y="250" text-anchor="middle" class="pf-tok mut">We’re going to be up all night</text>
+        <rect x="510" y="234" width="56" height="24" rx="5" class="pf-add"/>
+        <text x="538" y="250" text-anchor="middle" class="pf-tok">on</text>
+        <rect x="572" y="234" width="146" height="24" rx="5" class="pf-keep"/>
+        <text x="645" y="250" text-anchor="middle" class="pf-tok mut">this. Can we focus on a</text>
+        <rect x="724" y="234" width="82" height="24" rx="5" class="pf-add"/>
+        <text x="765" y="250" text-anchor="middle" class="pf-tok">stable…</text>
+
+        <!-- Legend & KL bar -->
+        <rect x="92" y="278" width="12" height="12" rx="3" class="pf-add"/>
+        <text x="110" y="288" class="pf-s" style="fill:var(--fg)">Changed tokens C: cross-entropy gradient</text>
+        <rect x="330" y="278" width="12" height="12" rx="3" class="pf-keep"/>
+        <text x="348" y="288" class="pf-s">Unchanged prefix: 0 gradient</text>
+        <rect x="516" y="271" width="290" height="26" rx="6" class="pf-box acc"/>
+        <text x="661" y="288" text-anchor="middle" class="pf-m" style="fill:var(--acc)">+ β KL(π<tspan baseline-shift="sub" font-size="82%">θ</tspan> ‖ π₀) anchor · calm + focus traits</text>
+
+        <!-- Down arrow 2->3 -->
+        <path d="M410 314 L410 330" class="pf-arr acc" marker-end="url(#pf-ah-a)"/>
+
+        <!-- Stage 3 -->
+        <rect x="2" y="334" width="816" height="106" rx="10" class="pf-stage"/>
+        <text x="14" y="353" class="pf-ey">3 · EVALUATE WITH EDITOR OFF (13 FRESH SEEDS · BLIND MIXTRAL JUDGE)</text>
+
+        <!-- Left: fixed-point stop -->
+        <rect x="14" y="363" width="398" height="66" rx="8" class="pf-box"/>
+        <text x="24" y="381" class="pf-s" style="font-weight:600;fill:var(--fg)">Fixed-point stop: teacher edit rate δ<tspan baseline-shift="sub" font-size="82%">calm</tspan> vs unguided δ₀</text>
+        <text x="24" y="401" class="pf-m">Base π₀</text>
+        <rect x="92" y="391" width="150" height="11" rx="3" fill="var(--bg)" stroke="var(--line)"/>
+        <rect x="92" y="391" width="85" height="11" rx="3" fill="var(--mute)" fill-opacity=".45"/>
+        <rect x="177" y="391" width="25" height="11" rx="2" fill="#d97706"/>
+        <text x="252" y="400" class="pf-s" style="fill:#d97706;font-weight:600">22% vs 17% (5 pt gap)</text>
+
+        <text x="24" y="420" class="pf-m" style="fill:var(--acc)">LoRA π<tspan baseline-shift="sub" font-size="82%">θ</tspan></text>
+        <rect x="92" y="410" width="150" height="11" rx="3" fill="var(--bg)" stroke="var(--line)"/>
+        <rect x="92" y="410" width="85" height="11" rx="3" fill="var(--mute)" fill-opacity=".45"/>
+        <rect x="177" y="410" width="10" height="11" rx="2" fill="var(--acc)"/>
+        <text x="252" y="419" class="pf-s" style="fill:var(--acc);font-weight:600">stop when gap ≤ 2 pts</text>
+
+        <!-- Right: matched control arms -->
+        <rect x="424" y="363" width="382" height="66" rx="8" class="pf-box"/>
+        <text x="434" y="381" class="pf-s" style="font-weight:600;fill:var(--fg)">Head-to-head controls (shared LoRA rank, steps, β)</text>
+        <rect x="434" y="389" width="114" height="32" rx="6" class="pf-box acc"/>
+        <text x="491" y="403" text-anchor="middle" class="pf-m" style="fill:var(--acc)">PDD-calm</text>
+        <text x="491" y="415" text-anchor="middle" class="pf-s" style="font-size:10px">loss on C only</text>
+
+        <rect x="558" y="389" width="114" height="32" rx="6" class="pf-box"/>
+        <text x="615" y="403" text-anchor="middle" class="pf-m">SFT-calm</text>
+        <text x="615" y="415" text-anchor="middle" class="pf-s" style="font-size:10px">loss on all |m'|</text>
+
+        <rect x="682" y="389" width="114" height="32" rx="6" class="pf-box"/>
+        <text x="739" y="403" text-anchor="middle" class="pf-m">PDD-refill</text>
+        <text x="739" y="415" text-anchor="middle" class="pf-s" style="font-size:10px">g = 0 control</text>
+      </svg>
+      <figcaption>Figure 5. Progressive Denoising Distillation (PDD): Stage 1 collects ~300 gated edits from base-model drafts; Stage 2 trains a small LoRA only on changed tokens C plus KL regularization; Stage 3 switches the diffusion editor off and tests against SFT-calm and PDD-refill controls across 13 fresh seeds using the fixed-point stopping criterion.</figcaption>
+    </figure></div>
 <ol class="fw" start="4">
 <li><b>Train the first chat adapter (PDD)</b> <span class="tag">Next · 27/300 rewrites</span> <a href="pdd.html">[proposal]</a> Collect about 300 usable rewrites. There are 27 so far, and at the live rate (about 1.3 per hour-long chat) 300 would take some 230 hours, so the first stage is an offline pass rewriting drafts already in the logs. Distill them into a small LoRA <span class="c">[<a href="#r6">6</a>]</span> on Bram, remove the runtime editor, and compare against an adapter trained on unguided rewrites and one trained on whole messages across 13 fresh seeds (predicted: calmer than base in at least 10 of 13 seeds by at least +0.5, with no loss in length or topic focus).</li>
 <li><b>Update in rounds without forgetting</b> <span class="tag">Planned</span> Three sequential LoRA rounds, newest-only vs. 25% replay, audited after every round for capability forgetting and character drift <span class="c">[<a href="#r2">2</a>]</span><span class="c">[<a href="#r3">3</a>]</span>.</li>

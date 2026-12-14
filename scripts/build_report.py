@@ -168,6 +168,18 @@ def the_map():
     return fig
 
 
+def the_pdd_diagram():
+    s = (ROOT / "docs/index.html").read_text()
+    i = s.find('<figure class="pdd-fig"'); j = s.find("</figure>", i) + 9
+    fig = s[i:j]
+    fig = fig.replace("var(--accent)", "var(--acc)").replace("var(--muted)", "var(--mute)")
+    fig = re.sub(r'<figcaption>.*?</figcaption>', '<figcaption>Figure 5. Progressive Denoising Distillation (PDD): '
+                 'Stage 1 collects ~300 gated edits from base-model drafts; Stage 2 trains a small LoRA only on changed tokens C '
+                 'plus KL regularization; Stage 3 switches the diffusion editor off and tests against SFT-calm and PDD-refill controls '
+                 'across 13 fresh seeds using the fixed-point stopping criterion.</figcaption>', fig, flags=re.S)
+    return fig
+
+
 def C(n):
     return f'<span class="c">[<a href="#r{n}">{n}</a>]</span>'
 
@@ -341,6 +353,7 @@ def main(pdf=False):
 <li><b>Calibrate judges against human raters</b> <span class="tag">Next</span> Collect blind human ratings on 80 messages to anchor every judged metric on this page.</li>
 </ol>
 <h3 class="subhead">Into weights &amp; open-ended autonomy</h3>
+<div class="fig-card">{the_pdd_diagram()}</div>
 <ol class="fw" start="4">
 <li><b>Train the first chat adapter (PDD)</b> <span class="tag">Next · 27/300 rewrites</span> <a href="pdd.html">[proposal]</a> Collect about 300 usable rewrites. There are 27 so far, and at the live rate (about 1.3 per hour-long chat) 300 would take some 230 hours, so the first stage is an offline pass rewriting drafts already in the logs. Distill them into a small LoRA {C(6)} on Bram, remove the runtime editor, and compare against an adapter trained on unguided rewrites and one trained on whole messages across 13 fresh seeds (predicted: calmer than base in at least 10 of 13 seeds by at least +0.5, with no loss in length or topic focus).</li>
 <li><b>Update in rounds without forgetting</b> <span class="tag">Planned</span> Three sequential LoRA rounds, newest-only vs. 25% replay, audited after every round for capability forgetting and character drift {C(2)}{C(3)}.</li>
@@ -461,6 +474,24 @@ table.cmp td.num{{font-variant-numeric:tabular-nums;white-space:nowrap;color:var
 .bv-man{{fill:none;stroke:var(--line);stroke-width:10;stroke-linecap:round;opacity:.9}}.bv-cf{{fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4}}.bv-rx{{fill:none;stroke:var(--acc);stroke-width:2.5}}.bv-cfp{{fill:var(--panel);stroke:var(--mute);stroke-width:1.5}}.bv-rxp{{fill:var(--acc);stroke:var(--panel);stroke-width:1.5}}.bv-ar{{stroke:var(--mute);stroke-width:1;stroke-dasharray:2 3}}.bv-end{{fill:var(--fg)}}.bv-t{{font:600 13px var(--display);fill:var(--fg)}}.bv-q{{font:italic 12px var(--serif);fill:var(--mute)}}.bv-lab{{font:12px var(--body);fill:var(--mute)}}.bv-k{{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;fill:var(--mute)}}.bv-s{{font:12.5px var(--body);fill:var(--fg)}}
 .bar{{stroke-width:3;stroke-linecap:round}}.bar.up{{stroke:color-mix(in srgb,var(--m) 45%,var(--line))}}.bar.dn{{stroke:var(--line)}}
 {MAP_CSS}
+.pdd-fig{{margin:0}}.pdd-fig svg{{display:block;width:100%;height:auto;overflow:visible;font-family:var(--body)}}
+.pdd-fig .pf-stage{{fill:var(--bg);stroke:var(--line);stroke-width:1.1}}
+.pdd-fig .pf-stage.hi{{stroke:color-mix(in srgb,var(--acc) 55%,var(--line));stroke-width:1.4}}
+.pdd-fig .pf-ey{{font:600 10.5px var(--mono);letter-spacing:.06em;fill:var(--mute)}}
+.pdd-fig .pf-ey.acc{{fill:var(--acc)}}
+.pdd-fig .pf-box{{fill:var(--panel);stroke:var(--line);stroke-width:1.2}}
+.pdd-fig .pf-box.acc{{stroke:var(--acc);stroke-width:1.5;fill:color-mix(in srgb,var(--acc) 7%,var(--panel))}}
+.pdd-fig .pf-box.warn{{stroke:var(--n);stroke-width:1.4;fill:color-mix(in srgb,var(--n) 7%,var(--panel))}}
+.pdd-fig .pf-t{{font:700 12.5px var(--display);fill:var(--fg)}}
+.pdd-fig .pf-s{{font:400 11px var(--body);fill:var(--mute)}}
+.pdd-fig .pf-m{{font:600 10.5px var(--mono);fill:var(--fg)}}
+.pdd-fig .pf-del{{fill:color-mix(in srgb,var(--n) 18%,var(--panel));stroke:var(--n);stroke-width:1.1}}
+.pdd-fig .pf-add{{fill:color-mix(in srgb,var(--acc) 18%,var(--panel));stroke:var(--acc);stroke-width:1.3}}
+.pdd-fig .pf-keep{{fill:var(--panel);stroke:color-mix(in srgb,var(--mute) 45%,var(--line));stroke-width:1.1;stroke-dasharray:3 2}}
+.pdd-fig .pf-tok{{font:500 10.8px var(--body);fill:var(--fg)}}
+.pdd-fig .pf-tok.mut{{fill:var(--mute)}}
+.pdd-fig .pf-arr{{fill:none;stroke:var(--mute);stroke-width:1.6}}
+.pdd-fig .pf-arr.acc{{stroke:var(--acc)}}
 @media print{{body{{background:#fff;font-size:10.5pt}}main{{max-width:none;padding:0}}a{{color:inherit}}.topnav,.sitenav,.toc{{display:none}}h2,h3{{break-after:avoid}}figure,li,.bi-map,svg,.kpis,.mech-steps,.fig-card,.limits-box,.synth-box,.xp,.table-wrap,.ex-pair{{break-inside:avoid;page-break-inside:avoid}}.abstract,.fig-card,.kpi,.mstep,.limits-box,.synth-box,.table-wrap{{border-color:#ccc}}}}
 @page{{margin:18mm 16mm}}
 {SITE_NAV_CSS}</style></head><body><main>
