@@ -133,7 +133,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 
   <section class="night" id="watch" aria-labelledby="watch-h">
     <h2 id="watch-h">Watch the night</h2>
-    <p>Each dream starts from a short passage. Every round, LLaDA forgets the quarter of the passage it is least sure of and fills it back in, with no prompt and nothing pulling it anywhere, for 1,000 rounds. Press play or drag through the night. <mark style="background:color-mix(in srgb,var(--accent) 24%,transparent);color:inherit">Highlighted</mark> words changed in the last five rounds. The line under each dream is its perplexity under the model (log scale): a falling line means the model finds the text easier and easier to write.</p>
+    <p>Each dream starts from a short passage. Every round, LLaDA forgets the quarter of the passage it is least sure of and fills it back in, with no prompt and nothing pulling it anywhere, for up to 1,000 rounds. The newest night opens first; earlier nights are a tab away. Press play or drag through the night. <mark style="background:color-mix(in srgb,var(--accent) 24%,transparent);color:inherit">Highlighted</mark> words changed in the last five rounds. The line under each dream is its perplexity under a separate model, Qwen2.5-7B (log scale): a falling line means the text is getting more predictable.</p>
     <div class="ls-tabs" role="tablist" aria-label="Choose a night" id="ls-tabs"></div>
     <div class="ls-scrub">
       <button id="ls-play" type="button" aria-pressed="false">▶ Play the night</button>
@@ -181,8 +181,9 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
         `<line id="cu-${k}" x1="0" x2="0" y1="0" y2="${H}" stroke="currentColor" stroke-opacity=".55" vector-effect="non-scaling-stroke"/>`;
     }
     const running = night.order.filter((k) => !night.dreams[k].done);
+    const lastNow = Math.max(...night.order.filter((k) => night.dreams[k].started).map((k) => night.dreams[k].last));
     $("#ls-status").textContent = `${night.label} · ${night.when} · ${night.order.length} dreams` +
-      (running.length ? ` · still running (${night.order.filter((k) => night.dreams[k].started).map((k) => night.dreams[k].name + " to round " + night.dreams[k].last).join(", ")})` : " · finished");
+      (running.length ? ` · still running, at round ${lastNow}` : " · finished");
     show(Math.min(r, night.rounds - 1));
   }
   function show(rr) {
@@ -210,13 +211,18 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
   range.addEventListener("input", () => show(+range.value));
   document.querySelectorAll(".ls-speed button").forEach((b) => b.addEventListener("click", () => {
     speed = +b.dataset.sp; document.querySelectorAll(".ls-speed button").forEach((x) => x.classList.toggle("on", x === b)); }));
-  Promise.all([1, 2].map((n) => fetch(`long-sit-night${n}.json`).then((x) => x.ok ? x.json() : null).catch(() => null))).then((all) => {
-    const tabs = $("#ls-tabs");
-    all.forEach((night, j) => { if (!night) return; const key = "n" + (j + 1); N[key] = night;
+  // The nights to show come from long-sit-nights.json (scripts/longsit_json.py); the player opens on the newest.
+  fetch("long-sit-nights.json", {cache: "no-cache"}).then((x) => x.ok ? x.json() : null).catch(() => null).then((m) => {
+    const list = (m && m.nights && m.nights.length) ? m.nights : [1, 2];
+    return Promise.all(list.map((n) => fetch(`long-sit-night${n}.json`, {cache: "no-cache"}).then((x) => x.ok ? x.json() : null).catch(() => null)))
+      .then((all) => all.map((night, j) => [list[j], night]));
+  }).then((all) => {
+    const tabs = $("#ls-tabs"); let newest = null;
+    all.forEach(([n, night]) => { if (!night) return; const key = "n" + n; N[key] = night; newest = key;
       const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = key;
       b.textContent = `${night.label} · ${night.order.length} dreams${night.order.some((k) => !night.dreams[k].done) ? " · running" : ""}`;
       b.addEventListener("click", () => { stop(); draw(key); }); tabs.appendChild(b); });
-    if (N.n1) draw("n1"); else grid.innerHTML = '<p class="ls-status">The dreams did not load. Reload the page to try again.</p>';
+    if (newest) draw(newest); else grid.innerHTML = '<p class="ls-status">The dreams did not load. Reload the page to try again.</p>';
   });
 })();
 </script>

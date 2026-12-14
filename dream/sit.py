@@ -28,6 +28,15 @@ Predictions (before the run):
 
   python3 -m dream.sit --run-id longsit-2 --seeds rest,good_news,quarrel,recipe,letter,hope
 
+Night 2 results (2026-12-14; all six finished 1,000 rounds; perplexity is Qwen2.5-7B's):
+  LS1  held: mean pairwise Jaccard distance 0.942 among the finals vs 0.928 among the starts
+  LS2  held, exactly at the bar: below round 0 in 4 of 6 (rest 11.5 -> 8.0, good news 15.4 -> 8.7, recipe 7.7 -> 4.5,
+       letter 10.4 -> 7.5); the quarrel 6.4 -> 8.1 and Hope 10.1 -> 10.3 rose
+  LS3  not met: none froze; the longest unchanged stretch was 10 rounds (Hope)
+  LS4  good news brightened into a child's day (homework, friends, ice cream); Hope wore down to its refrain
+  LS5  stayed about the mind, but became a teaching on the present rather than an instruction
+  LS6  loops all night on what was promised, while the promise drifts
+
 Night 3 (2026-12-14) is dream/sit3.py: the same loop, batched, with replicates, a random erasing rule beside this
 one, and blind scoring. Note: the `ppl` in these logs is Qwen2.5-7B's (dream.overseer "watch"), not LLaDA's.
 """

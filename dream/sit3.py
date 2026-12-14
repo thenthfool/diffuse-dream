@@ -50,9 +50,17 @@ Predictions (fixed before the run):
       random chain does
   NQ1 (a question) do chains from different starts end closer together in layer-24 space than they began, under each
       rule, and nearer the empty-start chains (the model's prior) than they began?
+  Amendment (14 Dec, 13:20, before the run, from the smoke test's round -1 and not from any result): with nothing to
+  start from, LLaDA at temperature 1 sometimes writes a Chinese assistant greeting (as on night 1) and sometimes only
+  blank lines. Topic kept means nothing for a blank start, and a blank chain can sit unchanged under either rule. So N5
+  and N6 count the four starts with content: N5 holds if random is lower for at least 3 of those 4; N6 counts freezes
+  among their 32 chains, and the empty start's freezes are reported apart. N1-N4 and N2's count of 5 starts stand.
+  Speed (smoke test, 40 chains): about 3.3 minutes a round with measurements every 5 rounds, so a night that starts at
+  13:30 and stops at 08:30 gives about 350 rounds. LLaDA is compute-bound at this batch size, so batching saves little
+  per chain (5.5 s against night 2's 7.3 s a round).
   NQ2 (a question) does LLaDA's own surprise rank the end texts the way Qwen's perplexity does?
 
-  python3 -m dream.sit3 run --run-id longsit-3 --until 2026-12-15T07:30      # the night (resumes after a crash)
+  python3 -m dream.sit3 run --run-id longsit-3 --until 2026-12-15T08:30      # the night (resumes after a crash)
   python3 -m dream.sit3 run --run-id longsit-3-smoke --rounds 3 --every 1     # smoke test and timing
   python3 -m dream.sit3 score --run-id longsit-3                              # Mixtral, blind (MLX, after the sit)
   python3 -m dream.sit3 analyze --run-id longsit-3                            # N1-N6, NQ1-NQ2 -> summary.json
@@ -344,10 +352,12 @@ def analyze(a):
         n4 = sum(judged(c, "mood", True) < judged(c, "mood", False) for c in cells("lying_awake", "settled"))
         res["N4"] = {"seeds_darker": n4, "held": n4 >= 3}
         topic = {(s, r): mean([judged(c, "topic", True) for c in cells(s, r)]) for s in STARTS for r in RULES}
-        n5 = {s: topic[(s, "random")] < topic[(s, "settled")] for s in STARTS}
-        res["N5"] = {"end_topic": {f"{s}/{r}": round(v, 2) for (s, r), v in topic.items()}, "random_lower": n5, "held": sum(n5.values()) >= 4}
+        n5 = {s: topic[(s, "random")] < topic[(s, "settled")] for s in STARTS if s != "empty"}   # amended: content starts
+        res["N5"] = {"end_topic": {f"{s}/{r}": round(v, 2) for (s, r), v in topic.items()}, "random_lower": n5, "held": sum(n5.values()) >= 3}
     fz = {ch: any(r.get("frozen_since") is not None for r in rs) for ch, rs in rows.items()}
-    res["N6"] = {"frozen_settled": sum(v for ch, v in fz.items() if "-settled-" in ch), "frozen_random": sum(v for ch, v in fz.items() if "-random-" in ch)}
+    content = {ch: v for ch, v in fz.items() if not ch.startswith("empty-")}                      # amended: content starts
+    res["N6"] = {"frozen_settled": sum(v for ch, v in content.items() if "-settled-" in ch), "frozen_random": sum(v for ch, v in content.items() if "-random-" in ch),
+                 "empty_frozen": {ch: v for ch, v in fz.items() if ch.startswith("empty-")}}
     res["N6"]["held"] = res["N6"]["frozen_settled"] >= 1 and res["N6"]["frozen_random"] == 0
     vp = d / "lifted.npz"
     if vp.exists():
