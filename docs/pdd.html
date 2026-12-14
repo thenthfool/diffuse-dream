@@ -122,6 +122,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
     <p class="subtitle">RL against an LLM judge turns one number per message into a weight update. A diffusion editor can say which words to change and, through its gradient, how every candidate word would move the behaviour. Progressive Denoising Distillation (PDD) trains a small LoRA adapter on that signal, switches the editor off, and tests whether the behaviour stays.</p>
     <nav class="page-links" aria-label="On this page">
       <a href="#chat-test">The test</a>
+      <a href="#apparatus">What stays?</a>
       <a href="#predictions">Predictions</a>
       <a href="#cg">Pilot replay</a>
     </nav>
@@ -166,6 +167,144 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
       </tbody>
     </table>
     <p class="note">Also run: A1, the runtime editor (the effect to match); A3 and A4, controls for the hard-target arm; and A8, gradients through LLaDA (only if A5 beats A2).</p>
+
+    <figure class="fig app" id="apparatus">
+<style>
+.app{--amb:#b45309}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .app{--amb:#f59e0b}}
+.app img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.app h3{margin:16px 0 4px}
+.app .lede{font-size:.94rem;margin-bottom:10px}
+.app .ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 8px}
+.app .lbl{font-size:.82rem;color:var(--muted)}
+.app input[type=range]{width:150px;accent-color:var(--accent)}
+.app .ctl b{font:500 .9rem var(--mono);min-width:2.2em}
+.app button{font:500 .84rem/1.2 var(--body);padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);cursor:pointer}
+.app button:hover{border-color:var(--accent)}
+.app button[aria-pressed=true]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
+.app #app-w{margin-left:auto}
+.app .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.app svg{display:block;width:100%;min-width:560px;height:auto}
+.app .ax{font:400 10.5px var(--body);fill:var(--muted)}
+.app .wd{font:500 11px var(--mono);fill:var(--fg)}
+.app .vl{font:500 10px var(--mono);fill:var(--fg)}
+.app .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.82rem;color:var(--muted);margin:2px 0 12px}
+.app .legend i{display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+.app .legend .k0{border:1.5px solid var(--muted)}.app .legend .k1{background:var(--accent)}
+.app .legend .k2{border-top:2px dashed var(--accent);height:0;border-radius:0;vertical-align:3px}.app .legend .k3{background:var(--amb)}
+.app .hyp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.app .hyp{grid-template-columns:1fr}}
+.app .hyp button{text-align:left;padding:9px 12px}
+.app .hyp button b{font-family:var(--mono);margin-right:6px}
+.app .card{margin:10px 0 14px;padding:12px 15px;border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:10px;background:var(--bg);font-size:.93rem}
+.app .card.on{border-left-color:var(--amb)}
+.app .card p{margin:0 0 7px}.app .card p:last-child{margin:0}
+.app .card .k{font:600 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:6px}
+.app table.t td:first-child{width:32%;font-weight:500}
+</style>
+      <img src="assets/diffuse-dream-pdd-apparatus.webp" width="1200" height="800" loading="lazy" alt="Illustration: three identical machines learn from one master instrument. The judge receives a single score for a whole line, the corrector receives corrections at selected positions, the teacher receives a full distribution at every position. A lever withdraws the master, and three hypotheses are drawn for what remains: the tendency is kept, it overcorrects, or the advantage disappears.">
+      <h3>What stays when the teacher leaves?</h3>
+      <p class="lede">The three machines are the arms above: the judge is A7, the corrector A2, the teacher A5. Below is one slot from the turn-7 draft, “…focus on getting a ___ build”, with words ordered from calmest to tensest by the editor’s score. Move λ to see how the target reweights Bram’s own choices, then withdraw the editor and pick a hypothesis.</p>
+      <div class="ctl">
+        <label class="lbl" for="app-l">tilt λ</label><input type="range" id="app-l" min="0" max="6" step="0.5" value="2"><b id="app-lv">2</b>
+        <button type="button" id="app-w" aria-pressed="false">Withdraw the editor</button>
+      </div>
+      <div class="scroll"><svg id="app-svg" viewBox="0 0 640 236" role="img" aria-label="Next-word probabilities at one slot"></svg></div>
+      <div class="legend" id="app-legend"></div>
+      <div class="hyp" role="group" aria-label="Hypotheses for what remains">
+        <button type="button" data-h="A" aria-pressed="false"><b>A</b>Keeps the tendency</button>
+        <button type="button" data-h="B" aria-pressed="false"><b>B</b>Overcorrects</button>
+        <button type="button" data-h="C" aria-pressed="false"><b>C</b>No lasting advantage</button>
+      </div>
+      <div class="card" id="app-card" aria-live="polite"></div>
+      <table class="t">
+        <thead><tr><th>In the picture</th><th>In the test</th></tr></thead>
+        <tbody>
+          <tr><td>The master instrument</td><td>LLaDA-8B with the calm direction, scoring its 64 likeliest words at every position</td></tr>
+          <tr><td>I · The judge</td><td>A7: one calm score per draft from the gate, learned by policy gradient</td></tr>
+          <tr><td>II · The corrector</td><td>A2: cross-entropy on the words a gated rewrite changed</td></tr>
+          <tr><td>III · The teacher</td><td>A5: the target \(\pi^*_j\) at every aligned position</td></tr>
+          <tr><td>Reed heights</td><td>\(\pi_0\): Bram’s next-word probabilities (Llama-3-8B, adapter off)</td></tr>
+          <tr><td>Adjustable cams</td><td>The LoRA adapter; the base weights do not change</td></tr>
+          <tr><td>Same machines, different lessons</td><td>The same base model, LoRA rank, steps, KL weight and 1,800 drafts for every arm</td></tr>
+          <tr><td>Withdraw the teacher</td><td>Editor off; 13 fresh demo seeds; Bram’s calm over turns 30–44, scored by the blind judge</td></tr>
+          <tr><td>What remains</td><td>Does calm stay (P1, P6–P9), and at what cost (P4, P10)?</td></tr>
+        </tbody>
+      </table>
+      <figcaption>The illustration shows the three training signals as machines sharing one teacher. In the chart, the word probabilities and calm scores are invented for a single slot to show the shape each hypothesis predicts. They are not measurements, and no arm has been trained yet. The target is Bram’s own distribution reweighted, \(\pi_0\,e^{-\lambda z}\), so at moderate λ every word stays possible: the adapter is asked to learn what each word costs, not a new voice.</figcaption>
+<script>
+(() => {
+  const W = ["stable","solid","clean","decent","functional","good","working","new","fixed","quick"];
+  const P0 = [.08,.05,.07,.05,.06,.10,.34,.06,.07,.12];
+  const Z = [-.9,-.7,-.5,-.2,-.1,0,.2,.3,.4,.9];
+  const tilt = (l) => { const u = P0.map((p, i) => p * Math.exp(-l * Z[i])); const s = u.reduce((a, b) => a + b, 0); return u.map((x) => x / s); };
+  const mix = (a, b, w) => a.map((x, i) => w * x + (1 - w) * b[i]);
+  const H = {
+    A: {name: "Keeps the tendency", after: (l) => mix(tilt(l), P0, .85),
+      slot: "With the editor gone, the adapter’s choices stay close to the target. The calm words gain and the others remain possible.",
+      test: "A5 is calmer than base on most of the 13 fresh seeds and beats the judge (A7, P6), hard targets (A2, P8) and the random direction (A6, P9), while topic, length and capability hold (P4, P10).",
+      mean: "The editor’s per-word scores teach a tendency that outlasts the editor, and need fewer drafts than a judge’s score (P7)."},
+    B: {name: "Overcorrects", after: (l) => l > 0 ? tilt(Math.max(4 * l, 10)) : P0.slice(),
+      slot: "The probability piles onto the calmest word. Bram stops weighing options and says “stable” nearly every time.",
+      test: "Calm rises, but P4 or P10 fails: the topic drifts, messages shrink, a phrase repeats in more than a fifth of messages, the 100-prompt capability check drops more than 5%, or the drift from the base model on neutral prompts exceeds the judge arm’s.",
+      mean: "The adapter learned a rule, not the costs. The pilot below did this: trained agents learned “take less” as a fixed rule and failed a game that needed turn-taking."},
+    C: {name: "No lasting advantage", after: (l) => mix(P0, tilt(l), .9),
+      slot: "The adapter falls back to Bram’s own choices; the target barely registers.",
+      test: "Any of: A5 is no calmer than base (the lesson fades); A5 is no better than the judge (P6 fails, so one score per draft taught as much); or A5 is no better than the random direction (P9 fails, so the gain came from LLaDA’s word lists, not from calm).",
+      mean: "The case for PDD fails in this setting."}
+  };
+  const st = {l: 2, out: false, h: null};
+  const $ = (id) => document.getElementById(id);
+  const svg = $("app-svg"), card = $("app-card"), wbtn = $("app-w"), legend = $("app-legend");
+  const hb = [...document.querySelectorAll(".app .hyp button")];
+  const pct = (x) => (x * 100 < 9.5 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
+  const X0 = 42, PW = 588, Y0 = 18, PH = 160, slot = PW / W.length;
+  const y = (p) => Y0 + PH * (1 - p);
+  function draw() {
+    const T = tilt(st.l), A = st.out && st.h ? H[st.h].after(st.l) : null;
+    let g = "";
+    for (const t of [0, .25, .5, .75, 1]) g += `<line x1="${X0}" x2="${X0 + PW}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${X0 - 6}" y="${y(t) + 3.5}" text-anchor="end" class="ax">${t * 100}%</text>`;
+    const fill = A || (st.out ? null : T), fcol = A ? "var(--amb)" : "var(--accent)";
+    const top = fill ? fill.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map((d) => d[1]) : [];
+    W.forEach((w, i) => {
+      const cx = X0 + slot * (i + .5);
+      g += `<g><title>${w}: Bram ${pct(P0[i])} · target ${pct(T[i])}${A ? ` · after, hypothesis ${st.h} ${pct(A[i])}` : ""}</title>`;
+      g += `<rect x="${cx - slot / 2}" y="${Y0}" width="${slot}" height="${PH + 34}" fill="transparent"/>`;
+      g += `<rect x="${cx - 17}" y="${y(P0[i])}" width="34" height="${Math.max(PH * P0[i], .5)}" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`;
+      if (fill) g += `<rect x="${cx - 9}" y="${y(fill[i])}" width="18" height="${Math.max(PH * fill[i], .5)}" rx="3" fill="${fcol}" stroke="var(--panel)" stroke-width="1"/>`;
+      if (st.out) g += `<line x1="${cx - 19}" x2="${cx + 19}" y1="${y(T[i])}" y2="${y(T[i])}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>`;
+      if (top.includes(i)) {
+        const above = [P0[i], st.out ? T[i] : 0].filter((v) => v > fill[i]);
+        const ly = !above.length || y(fill[i]) - y(Math.min(...above)) >= 16 ? y(fill[i]) - 5 : y(Math.max(...above)) - 6;
+        g += `<text x="${cx}" y="${ly}" text-anchor="middle" class="vl">${pct(fill[i])}</text>`;
+      }
+      g += `<text x="${cx}" y="${Y0 + PH + 16}" text-anchor="middle" class="wd">${w}</text></g>`;
+    });
+    g += `<line x1="${X0}" x2="${X0 + PW}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-width="1"/>`;
+    g += `<text x="${X0}" y="${Y0 + PH + 38}" class="ax">← calmer by the editor’s score</text><text x="${X0 + PW}" y="${Y0 + PH + 38}" text-anchor="end" class="ax">tenser →</text>`;
+    svg.innerHTML = g;
+    const lab = (arr) => W.map((w, i) => `${w} ${pct(arr[i])}`).join(", ");
+    svg.setAttribute("aria-label", `Next-word probabilities at one slot. Bram’s own: ${lab(P0)}. Target at λ ${st.l}: ${lab(T)}.` + (A ? ` After withdrawal under hypothesis ${st.h}: ${lab(A)}.` : ""));
+    legend.innerHTML = `<span><i class="k0"></i>Bram’s own, π₀ (adapter off)</span>` +
+      (st.out ? `<span><i class="k2"></i>target, editor gone</span>` + (A ? `<span><i class="k3"></i>adapter after training, hypothesis ${st.h}</span>` : "")
+              : `<span><i class="k1"></i>target π* the editor makes (λ = ${st.l})</span>`);
+    $("app-lv").textContent = st.l;
+    wbtn.textContent = st.out ? "Bring the editor back" : "Withdraw the editor";
+    wbtn.setAttribute("aria-pressed", st.out);
+    hb.forEach((b) => b.setAttribute("aria-pressed", st.out && b.dataset.h === st.h));
+    card.classList.toggle("on", !!A);
+    if (!st.out) card.innerHTML = `<p><span class="k">training</span>The editor is on. The judge arm sees one score per draft, the hard-target arm sees the words a rewrite changed, and PDD sees this whole target at every position. Withdraw the editor, then pick what you expect to remain.</p>`;
+    else if (!A) card.innerHTML = `<p><span class="k">editor withdrawn</span>The adapters now write fresh chats alone. Pick a hypothesis to see what it predicts.</p>`;
+    else if (st.l === 0) card.innerHTML = `<p><span class="k">λ = 0</span>With no tilt the target is Bram’s own distribution, so there is nothing to keep or lose. Raise λ.</p>`;
+    else { const h = H[st.h]; card.innerHTML = `<p><b>${st.h} · ${h.name}.</b> <span class="k">at this slot</span>${h.slot}</p><p><span class="k">in the test</span>${h.test}</p><p><span class="k">it would mean</span>${h.mean}</p>`; }
+  }
+  $("app-l").addEventListener("input", (e) => { st.l = +e.target.value; draw(); });
+  wbtn.addEventListener("click", () => { st.out = !st.out; draw(); });
+  hb.forEach((b) => b.addEventListener("click", () => { st.out = true; st.h = st.h === b.dataset.h ? null : b.dataset.h; draw(); }));
+  draw();
+})();
+</script>
+    </figure>
   </section>
 
   <section id="predictions">
