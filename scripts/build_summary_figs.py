@@ -34,7 +34,7 @@ def setup_longsit() -> str:
         '<path d="M148 36 L186 36" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#sarr1)"/>'
         '<rect class="sbox acc" x="190" y="10" width="166" height="52" rx="8"/>'
         '<text class="scap" x="273" y="30" text-anchor="middle">Erase subset in place</text>'
-        '<text class="slab" x="273" y="47" text-anchor="middle">20% random (or repeats)</text>'
+        '<text class="slab" x="273" y="47" text-anchor="middle">least-likely 25% (or repeats)</text>'
         '<path d="M358 36 L396 36" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#sarr1)"/>'
         '<rect class="sbox" x="400" y="10" width="174" height="52" rx="8"/>'
         '<text class="scap" x="487" y="30" text-anchor="middle">LLaDA-8B refills</text>'
@@ -512,7 +512,7 @@ def build_section() -> str:
     <p class="exp-case-sub">A single 64-token passage rewrites itself for 1,000 rounds with no prompt and no judge; then seven visitors try to break a frozen 9× loop.</p>
     <div class="setup-wrap"><div class="setup-lbl">Experimental setup</div>{setup_longsit()}</div>
     <div class="ex-pair">
-      <div class="ex-box warn"><span class="ex-tag">Long Sit · Round 0 (surprise 17.8) → Round 500 (surprise 4.6)</span><blockquote>“Lying awake again. The meeting tomorrow, what I said to her…” <br><br>→ <mark class="del">“It’s over. It’s all over. I’m left with nothing. I’m alone.”</mark></blockquote></div>
+      <div class="ex-box warn"><span class="ex-tag">Long Sit · Round 0 (perplexity 17.8) → Round 500 (4.6; Qwen2.5-7B)</span><blockquote>“Lying awake again. The meeting tomorrow, what I said to her…” <br><br>→ <mark class="del">“It’s over. It’s all over. I’m left with nothing. I’m alone.”</mark></blockquote></div>
       <div class="ex-box good"><span class="ex-tag">Labyrinth · Frozen 9× loop → after blanking repeated 3-grams</span><blockquote>“I dreamed I was falling. I dreamed I was falling…” (9×) <br><br>→ <mark>“I was falling and someone pulled me up…”</mark> (3/3 seeds escape &amp; keep the dream)</blockquote></div>
     </div>
     <p class="exp-case-foot">Caveat: 3 seeds from one frozen loop. Open <a href="#argument">Detailed curves below</a> for the 1,000-round perplexity and 7-visitor plots, or read <a href="dreamland.html#sit">Dreamland</a> &amp; <a href="dreamland-more.html#labyrinth">The Labyrinth</a>.</p>

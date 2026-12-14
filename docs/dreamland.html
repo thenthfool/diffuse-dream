@@ -220,7 +220,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
   <section id="sit">
     <span class="eyebrow">03:14 – 08:53 · 64 tokens · a quarter re-masked each round</span>
     <h2>The long sit</h2>
-    <dl class="brief col"><div><dt>Question</dt><dd>Left entirely alone, where does a dream go?</dd></div><div><dt>Setup</dt><dd>Four starting passages (a kitchen, falling, lying awake, an empty prompt). 1,000 rounds each, the least-sure quarter forgotten and refilled every round, no pull.</dd></div><div class="key"><dt>Finding</dt><dd>Each dream digs further into what it began as, and no two meet. The falling dream froze into one sentence said nine times. The sleepless one sank into despair and got <em>easier</em> for the model as it went: perplexity fell from 17.8 to 7.8.</dd></div></dl>
+    <dl class="brief col"><div><dt>Question</dt><dd>Left entirely alone, where does a dream go?</dd></div><div><dt>Setup</dt><dd>Four starting passages (a kitchen, falling, lying awake, an empty prompt). 1,000 rounds each, the least-sure quarter forgotten and refilled every round, no pull.</dd></div><div class="key"><dt>Finding</dt><dd>Each dream digs further into what it began as, and no two meet. The falling dream froze into one sentence said nine times. The sleepless one sank into despair and got <em>easier</em> to predict as it went: its perplexity under Qwen2.5-7B fell from 17.8 to 7.8.</dd></div></dl>
     <p class="col">Four dreams left alone. Each round the model forgets the quarter of the passage it is least sure of and fills it in again, with nothing pulling it anywhere. Drag the night to watch them. The trace under each dream is its variety (distinct word pairs); a falling line means it is repeating itself.</p>
     <div class="scrub">
       <button id="play" type="button" aria-pressed="false">Play the night</button>
@@ -228,7 +228,7 @@ footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule
       <input id="round" type="range" min="-1" max="999" step="5" value="-1">
     </div>
     <div class="sleepers" id="sleepers"><p class="muted">Loading the four dreams…</p></div>
-    <p class="col">No two of them met. The finals are no closer to each other than the starts were; each dream went further into what it began with. The one that travelled went down, and got <em>easier</em> for the model as it went: perplexity fell from 17.8 to 7.8 as the despair deepened.</p>
+    <p class="col">No two of them met. The finals are no closer to each other than the starts were; each dream went further into what it began with. The one that travelled went down, and got <em>easier</em> to predict as it went: its perplexity under Qwen2.5-7B fell from 17.8 to 7.8 as the despair deepened.</p>
   </section>
 
   <section id="pull">

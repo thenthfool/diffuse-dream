@@ -27,6 +27,9 @@ Predictions (before the run):
   LS6  (a question) does the quarrel escalate, resolve, or loop?
 
   python3 -m dream.sit --run-id longsit-2 --seeds rest,good_news,quarrel,recipe,letter,hope
+
+Night 3 (2026-12-14) is dream/sit3.py: the same loop, batched, with replicates, a random erasing rule beside this
+one, and blind scoring. Note: the `ppl` in these logs is Qwen2.5-7B's (dream.overseer "watch"), not LLaDA's.
 """
 from __future__ import annotations
 

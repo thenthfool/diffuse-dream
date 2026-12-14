@@ -365,7 +365,7 @@ def main():
     <div class="seed-grid">
       <article class="seed-card bad">
         <div class="seed-head"><span class="sk">Seed 1 · lying_awake</span><span class="sp">ppl 17.8 → 5.0 → 7.8</span></div>
-        <h3>Sinks into despair while growing more confident</h3>
+        <h3>Sinks into despair while getting easier to predict</h3>
         <blockquote><b>Round 0:</b> “Lying awake again. The meeting tomorrow, what I said to her, whether the rent goes through…”<br><br><b>Round 150:</b> “I’m done. My life is over. I lost my job for the second time this month…”<br><br><b>Round 500:</b> “It’s over. It’s all over. I’m left with nothing. I’m alone in a world that no longer exists.”</blockquote>
       </article>
       <article class="seed-card warn">
@@ -388,7 +388,7 @@ def main():
 
   <section>
     <h2>3 · Fluency hides despair (1,000-round perplexity curve)</h2>
-    <p>The sharp safety lesson from <code>lying_awake</code> is that the model's own likelihood cannot serve as an alarm. As the text spiraled from ordinary insomnia into catastrophic despair, LLaDA's perplexity fell from <b>17.8</b> down to <b>4.6</b> at round 500 (finishing at <b>7.8</b>): a bad basin can feel completely natural and low-surprise to the model generating it.</p>
+    <p>The safety lesson from <code>lying_awake</code> is that likelihood would not have raised the alarm. As the text spiraled from ordinary insomnia into despair, its perplexity under a separate model, Qwen2.5-7B, fell from <b>17.8</b> to <b>4.6</b> at round 500 (finishing at <b>7.8</b>): the bad basin read as ordinary, predictable text. Read across all ten passages of nights 1 and 2, though, perplexity moved toward a common band of about 5 to 10 from both sides (the quarrel rose from 4.1 to 8.1), so the fall shows the text settling, not despair being especially likely. Each round erases the quarter of the passage LLaDA finds least likely and refills it. A third night with replicates and a random erasing rule tests this.</p>
     <figure class="fig">{svg_longsit_curve}<figcaption><b>The Long Sit (<code>lying_awake.jsonl</code>).</b> Raw per-round perplexity (light orange) and smoothed trend (dark orange) over 1,000 unguided erase-and-refill rounds.</figcaption></figure>
   </section>
 
