@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Diffuse Dream</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('pdd-loss'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
 <style>
 :root{
   --bg:#f5f7f8; --panel:#ffffff; --fg:#141e27; --muted:#475569; --line:#d5dde5;
@@ -69,6 +72,10 @@ code{font-family:var(--mono)}
 .edit-example dt{font-weight:600}
 .edit-example dd{margin:0}
 .edit-example mark,.edit-example code{background:var(--mask);color:var(--fg);padding:0 .18em;border-radius:2px}
+.math-box{max-width:780px;margin:14px 0 18px;padding:14px 16px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.math-box h3{margin-bottom:8px}
+.math-box p{max-width:72ch}
+.math-box .katex-display{overflow-x:auto;overflow-y:hidden;padding:.15rem 0;margin:.6rem 0 .9rem}
 .technical{margin:10px 0;border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--panel)}
 .technical > summary{cursor:pointer;font-weight:600}
 .technical[open] > summary{margin-bottom:12px}
@@ -291,6 +298,18 @@ code{font-family:var(--mono)}
     <p>Can a model learn the same shift in behaviour from a small weight update? The <a href="pdd.html">LoRA proposal</a> trains on the changed words in accepted rewrites and tests the adapter with the editor off. The <a href="explorer.html#transfer">transfer study</a> asked whether steering for calm, fun, focus or brevity affects the other three. It does: asking the chat to stay on topic also calmed it, asking for fun cost focus, and asking for brevity cost calm. So the adapter should learn calm and focus together and keep the others apart.</p>
     <p>In <a href="https://github.com/thenthfool/flock-flow">Flock Flow</a>, the next test gives a new team a short handoff after a loading slot closes. Can the team recover that constraint and still make a valid schedule? <a href="methods.html#memory-and-continual-learning">Read the memory and training plan</a>.</p>
   </section>
+    <div class="math-box" id="pdd-loss">
+      <h3>The PDD loss</h3>
+      <p>The actor \(\pi_\theta\) is Bram’s model (Llama-3-8B) with a LoRA adapter; \(\pi_0\) is the same model without it. In chat context \(c\) the actor writes a message \(m\). The frozen teacher \(T_g\) is LLaDA: it erases the least certain fraction \(\rho\) of the message’s tokens and refills them while a guidance direction \(g\) (calm, in its layer-24 activations) pulls on the refill. \(C\) is the set of positions it changed:</p>
+      \[ m' = T_g(m) = \mathrm{Fill}_g\big(\mathrm{Forget}_\rho(m \mid c)\big), \qquad C(m,m') = \{\, i : m'_i \neq m_i \,\}. \]
+      <p>A gate model (Qwen3.5-9B) scores each message from 0 to 9 for calm, sense and topic, \((s_{\text{calm}}, s_{\text{coh}}, s_{\text{top}})\). It asks for a rewrite only when the draft scores below 7 on calm, and it keeps the pair only if the rewrite is calmer and loses at most a point on sense and on topic. The training set is the kept pairs:</p>
+      \[ \begin{aligned} \mathcal{B} = \big\{ (c,m,m') :\;& s_{\text{calm}}(m) < 7,\;\; s_{\text{calm}}(m') > s_{\text{calm}}(m), \\ & s_{\text{coh}}(m') \ge s_{\text{coh}}(m) - 1,\;\; s_{\text{top}}(m') \ge s_{\text{top}}(m) - 1 \big\}. \end{aligned} \]
+      <p>The loss is cross-entropy on the changed tokens of each kept rewrite only. The unchanged tokens of \(m'\) stay in the conditioning prefix but get no gradient. A KL penalty keeps the adapter near the base model:</p>
+      \[ \mathcal{L}(\theta) = -\,\mathbb{E}_{(c,m,m') \in \mathcal{B}}\Big[ \sum_{i \in C(m,m')} \log \pi_\theta(m'_i \mid c,\, m'_{&lt;i}) \Big] \;+\; \beta\,\mathrm{KL}\big(\pi_\theta \,\Vert\, \pi_0\big). \]
+      <p>Each control adapter changes one piece. <i>SFT-calm</i> sums over all \(|m'|\) tokens of the rewrite instead of only those in \(C\). <i>PDD-refill</i> keeps the loss but builds \(\mathcal{B}\) from rewrites made with \(g = 0\) on the same turns, kept on the sense and topic checks alone. Training should stop at a fixed point of the teacher: when the calm teacher changes the actor’s own messages no more than unguided refill does.</p>
+      \[ \delta_g(\theta) = \mathbb{E}_{c,\; m \sim \pi_\theta(\cdot \mid c)} \frac{|C(m, T_g(m))|}{|m|}, \qquad \text{stop when}\quad \delta_{\text{calm}}(\theta) \approx \delta_{0}(\theta). \]
+      <p class="note">On the base model, \(\delta_{\text{calm}} = 0.22\) and \(\delta_0 = 0.17\) (<code>filter-1</code>). Prediction P3 asks for a gap of at most 2 points after training. The proposed test builds \(\mathcal{B}\) once, from about 300 pairs drawn from the base model’s chats. LLaDA and Llama-3 tokenize differently, so \(C\) comes from a word-level diff mapped onto Llama-3’s tokens of \(m'\). The rank, step count and \(\beta\) are not set yet, but all three adapters will share them. Nothing has been trained; see <a href="pdd.html#chat-test">the proposal</a> for the arms and predictions.</p>
+    </div>
 
   <section id="origin">
     <h2>Where it started</h2>
