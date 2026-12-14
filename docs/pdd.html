@@ -145,6 +145,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 
   <section>
     <h2>2 · The method</h2>
+    <p><strong>In standard terms.</strong> PDD distills an inference-time intervention into weights. It is context distillation (<a href="https://arxiv.org/abs/2112.00861">Askell et al., 2021</a>; <a href="https://arxiv.org/abs/2209.15189">Snell et al., 2022</a>) in which the teacher is the editor-wrapped policy rather than a prompted one, trained on the student’s own drafts as in on-policy distillation (<a href="https://arxiv.org/abs/2306.13649">Agarwal et al., 2024</a>), with the cross-entropy restricted to the tokens the editor changed. The student is the base model with a LoRA adapter (<a href="https://arxiv.org/abs/2106.09685">Hu et al., 2021</a>).</p>
     <p>The actor \(\pi_\theta\) is Bram’s model with a LoRA adapter. It writes message \(m\) in context \(c\). The frozen teacher \(T\) (LLaDA with the calm pull) returns \(m'\), and the gate accepts or drops it. Training uses cross-entropy only on the changed positions \(C\), plus a KL term that keeps the adapter near the base model \(\pi_0\). Restricting cross-entropy to the edited words is what distinguishes PDD from whole-message fine-tuning.</p>
     <div class="math-box">
       \[ m' = T(m) = \mathrm{Fill}_{g}\big(\mathrm{Forget}_\rho(m \mid c)\big), \qquad C = \{\, i : m'_i \neq m_i \,\} \]

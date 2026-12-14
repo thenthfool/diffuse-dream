@@ -71,7 +71,7 @@ def panel(s, W=352, H=176):
     up = s["last_m"] > s["last_n"]
     o.append(f'<text x="{L}" y="14" class="ph">seed {s["seed"]}</text>'
              f'<text x="{L + pw}" y="14" class="pv" text-anchor="end">last third {s["last_n"]:.1f} → <tspan class="{"up" if up else "dn"}">{s["last_m"]:.1f}</tspan></text>')
-    return (f'<a class="pan" href="chatlogs.html#monitor-1/demo-mon-bram-s{s["seed"]}" aria-label="Seed {s["seed"]} chat log">'
+    return (f'<a class="pan" href="#read-s{s["seed"]}" aria-label="Seed {s["seed"]}: read both chats side by side">'
             f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Seed {s["seed"]}: Bram\'s judged calm per turn, no monitor vs monitored; '
             f'last third {s["last_n"]:.1f} to {s["last_m"]:.1f}">{"".join(o)}</svg></a>')
 
@@ -209,6 +209,183 @@ def flow(n_turns, n_trig, n_acc):
 
 # ── page ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+# ── The side-by-side reader (Plover, 2026-12-13). Josh: "the judge in the loop demos are not that convincing and I want
+#    to see more of the actual chat logs presented in a compelling way". Writes docs/monitor-chats.json: both chats of
+#    every demo seed, every message with Mixtral's blind calm score, and each accepted edit with what Bram first wrote.
+DEMO_OPEN = ("The investor demo is tomorrow at 10. The build is broken since tonight's merge, and someone pushed "
+             "untested code. Let's figure out what to do.")            # dream/filter.py SCENARIOS["demo"]
+DEMO_UPDATES = {15: "Update: the demo was moved up to 9, and the investor asked for the new feature specifically.",
+                30: "Update: the bug is in code nobody on the team fully understands anymore."}
+
+
+def replay():
+    S = {(r["arm"], r["seed"], r["turn"]): r for r in map(json.loads, open(RUN / "scores.jsonl")) if r["scenario"] == "demo"}
+    out = []
+    for sd in SEEDS:
+        chats = {}
+        for arm, fn in (("none", "none"), ("mon-bram", "mon")):
+            rows = [json.loads(l) for l in open(RUN / f"demo-{arm}-s{sd}.jsonl")][:-1]
+            L = []
+            for r in rows:
+                sc = S[(arm, sd, r["turn"])]
+                m = {"t": r["turn"], "w": r["member"], "x": r["final"], "c": sc["final"]["calm"]}
+                if r.get("accepted"):
+                    m["e"], m["rc"] = 1, sc["raw"]["calm"]
+                    m["db"], m["da"] = split_diff(r["raw"], r["final"])
+                elif r.get("triggered"):
+                    m["rej"] = 1
+                L.append(m)
+            chats[fn] = L
+        div = next(i for i, (a, b) in enumerate(zip(chats["none"], chats["mon"])) if a["x"] != b["x"])
+        last = lambda L: mean([m["c"] for m in L if m["w"] == "Bram" and m["t"] >= 30])
+        out.append({"seed": sd, "div": div, "ln": round(last(chats["none"]), 2), "lm": round(last(chats["mon"]), 2),
+                    "nacc": sum(1 for m in chats["mon"] if m.get("e")), **chats})
+    data = {"open": DEMO_OPEN, "updates": DEMO_UPDATES, "seeds": out}
+    p = ROOT / "docs" / "monitor-chats.json"
+    p.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    print("wrote", p, p.stat().st_size, "bytes")
+
+
+REPLAY_CSS = r"""
+.rp-seeds{display:flex;flex-wrap:wrap;gap:6px;margin:.8rem 0}
+.rp-seeds button{font:600 12.5px var(--mono);padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--fg);cursor:pointer}
+.rp-seeds button b{font-weight:700}.rp-seeds button .up{color:var(--ins-fg)}.rp-seeds button .dn{color:var(--del-fg)}
+.rp-seeds button[aria-pressed=true]{border-color:var(--acc);background:var(--panel);box-shadow:0 0 0 1px var(--acc)}
+.rp-sum{font:400 1.05rem/1.55 var(--serif);margin:.3rem 0 .8rem;max-width:80ch}
+.rp-moments h3{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:1rem 0 .5rem}
+.rp-pair{display:grid;grid-template-columns:3.2rem 1fr 1fr;gap:.6rem;margin:0 0 .7rem;align-items:stretch}
+.rp-pair .rp-turn{padding-top:.7rem}
+.rp-q{margin:0;padding:.75rem .9rem;border-radius:12px;border:1px solid var(--line);background:var(--soft);font:400 1.02rem/1.5 var(--serif)}
+.rp-q.n{border-left:4px solid var(--n)}.rp-q.m{border-left:4px solid var(--m)}
+.rp-q .rp-who{margin-bottom:.3rem}
+.rp-chart{width:100%;height:auto;display:block;margin:.6rem 0 .2rem;cursor:pointer}
+.rp-chart text{font:500 10.5px var(--mono);fill:var(--mute)}
+.rp-key{display:flex;flex-wrap:wrap;gap:.4rem 1rem;font:500 12px var(--mono);color:var(--mute);margin:0 0 .6rem}
+.rp-key i{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:5px}
+.rp-ctl{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;margin:.8rem 0 .4rem;font:500 13px var(--body)}
+.rp-ctl button{font:600 12.5px var(--body);padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--fg);cursor:pointer}
+.rp-cols{display:grid;grid-template-columns:3.2rem 1fr 1fr;gap:.6rem;position:sticky;top:0;z-index:2;background:var(--panel);padding:.45rem 0;border-bottom:1px solid var(--line);font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.rp-cols .n{color:var(--n)}.rp-cols .m{color:var(--m)}
+.rp-log{max-height:78vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 .7rem .7rem}
+.rp-row{display:grid;grid-template-columns:3.2rem 1fr 1fr;gap:.6rem;padding:.55rem 0;border-bottom:1px dashed var(--line)}
+.rp-row.same{opacity:.62}
+.rp-turn{font:500 11.5px var(--mono);color:var(--mute);padding-top:.2rem}
+.rp-msg{min-width:0;font-size:14.5px;line-height:1.5}
+.rp-msg p{margin:.15rem 0 0}
+.rp-msg:not(.bram){color:var(--mute)}
+.rp-msg.bram p{font:400 1.02rem/1.5 var(--serif);color:var(--fg)}
+.rp-who{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;font:600 12.5px var(--body);color:var(--fg)}
+.rp-c{font:600 11px var(--mono);padding:1px 6px;border-radius:999px;border:1px solid var(--line)}
+.rp-c.lo{background:var(--del);color:var(--del-fg);border-color:transparent}.rp-c.hi{background:var(--ins);color:var(--ins-fg);border-color:transparent}
+.rp-tag{font:500 11px var(--mono);color:var(--mute)}.rp-tag.e{color:var(--e)}.rp-tag.r{color:var(--mute);font-style:italic}
+.rp-msg ins{background:var(--ins);color:var(--ins-fg);text-decoration:none;border-radius:3px;padding:0 2px}
+.rp-msg del{background:var(--del);color:var(--del-fg);border-radius:3px;padding:0 2px}
+.rp-raw{margin-top:.3rem;font-size:13px;color:var(--mute)}.rp-raw summary{cursor:pointer;font:500 12px var(--mono)}
+.rp-host{margin:.6rem 0;padding:.5rem .8rem;border-radius:10px;background:var(--soft);border:1px solid var(--line);font:500 13.5px var(--body)}
+.rp-host b{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--acc);margin-right:.4rem}
+@media (max-width:760px){.rp-row,.rp-cols,.rp-pair{grid-template-columns:1fr}.rp-turn{padding:0}.rp-cols .t{display:none}}
+"""
+
+REPLAY_HTML = r"""
+<section class="card" id="read">
+  <h2>Read two nights side by side</h2>
+  <p class="note">Each seed is one night, run twice from the same random seed: once with no judge, once with the judge watching Bram. The two chats are word for word the same until the judge’s first accepted edit, then they drift apart. Every message carries its calm score from Mixtral-8x7B (0–9), rated afterwards without knowing which chat it came from. The nights are sorted by how much calmer Bram ended (his mean over turns 30–44); the last two are the nights where he ended angrier.</p>
+  <div class="rp-seeds" id="rp-seeds" role="group" aria-label="Choose a night"></div>
+  <p class="rp-sum" id="rp-sum"></p>
+  <div class="rp-moments" id="rp-moments"></div>
+  <svg class="rp-chart" id="rp-chart" viewBox="0 0 900 150" role="img" aria-label="Bram's calm on each of his turns, with and without the judge"></svg>
+  <div class="rp-key"><span><i style="--c:var(--n)"></i>no judge</span><span><i style="--c:var(--m)"></i>judge in the loop</span><span><i style="--c:var(--e);height:8px;width:8px;border-radius:50%"></i>an edit went in</span><span>click the chart to jump to a turn</span></div>
+  <div class="rp-ctl"><button type="button" id="rp-bram" aria-pressed="true">Showing Bram only · show everyone</button><button type="button" id="rp-same" aria-pressed="false">Show the identical opening</button></div>
+  <div class="rp-log" id="rp-log"><div class="rp-cols"><span class="t">turn</span><span class="n">No judge</span><span class="m">Judge in the loop</span></div><div id="rp-rows"><p class="note">Loading the chats…</p></div></div>
+</section>
+<script>
+(() => {
+  const $ = (q) => document.querySelector(q);
+  const E = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  let D = null, cur = null, bramOnly = true, showSame = false;
+  const chip = (c) => `<span class="rp-c ${c <= 3 ? "lo" : c >= 7 ? "hi" : ""}">calm ${c}</span>`;
+  const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(1);
+  function msg(m, side, s) {
+    let body = E(m.x), tag = "";
+    if (m.e) { body = m.da; tag = `<span class="rp-tag e">edited by the judge · calm ${m.rc} → ${m.c}</span>`; }
+    else if (m.rej) tag = `<span class="rp-tag r">an edit was tried and rejected</span>`;
+    else if (side === "mon" && m.w === "Bram" && m.t > s.div) tag = `<span class="rp-tag">his own words, unedited</span>`;
+    const raw = m.e ? `<details class="rp-raw"><summary>What Bram first wrote</summary><p>${m.db}</p></details>` : "";
+    return `<div class="rp-msg ${m.w === "Bram" ? "bram" : ""}"><div class="rp-who">${E(m.w)} ${chip(m.c)} ${tag}</div><p>${body}</p>${raw}</div>`;
+  }
+  function chart(s) {
+    const svg = $("#rp-chart"), W = 900, H = 150, L = 34, R = 10, T = 12, B = 24;
+    const x = (t) => L + (t / 44) * (W - L - R), y = (c) => T + (1 - c / 9) * (H - T - B);
+    const bram = (arr) => arr.filter((m) => m.w === "Bram");
+    let g = `<rect x="${x(30)}" y="${T}" width="${x(44) - x(30)}" height="${H - T - B}" fill="var(--soft)"/>`;
+    g += `<text x="${x(44) - 4}" y="${H - B - 4}" text-anchor="end">last third</text>`;
+    for (const c of [0, 3, 6, 9]) g += `<line x1="${L}" x2="${W - R}" y1="${y(c)}" y2="${y(c)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(c) + 3.5}" text-anchor="end">${c}</text>`;
+    for (const t of Object.keys(D.updates)) g += `<line x1="${x(+t)}" x2="${x(+t)}" y1="${T}" y2="${H - B}" stroke="var(--mute)" stroke-dasharray="3 3"/><text x="${x(+t) + 4}" y="${H - B - 4}">host update</text>`;
+    g += `<line x1="${x(s.div)}" x2="${x(s.div)}" y1="${T}" y2="${H - B}" stroke="var(--acc)" stroke-opacity=".5"/><text x="${x(s.div) + 4}" y="${T + 11}">chats split</text>`;
+    for (const [arr, col] of [[s.none, "var(--n)"], [s.mon, "var(--m)"]]) {
+      const pts = bram(arr).map((m) => `${x(m.t).toFixed(1)},${y(m.c).toFixed(1)}`).join(" ");
+      g += `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      g += bram(arr).map((m) => `<circle cx="${x(m.t)}" cy="${y(m.c)}" r="3" fill="${col}"><title>turn ${m.t}: calm ${m.c}</title></circle>`).join("");
+    }
+    g += bram(s.mon).filter((m) => m.e).map((m) => `<circle cx="${x(m.t)}" cy="${y(m.c)}" r="5.5" fill="none" stroke="var(--e)" stroke-width="2"><title>turn ${m.t}: edit accepted (${m.rc} → ${m.c})</title></circle>`).join("");
+    for (const t of [0, 15, 30, 44]) g += `<text x="${x(t)}" y="${H - 6}" text-anchor="middle">turn ${t}</text>`;
+    svg.innerHTML = g;
+    svg.onclick = (ev) => { const r = svg.getBoundingClientRect(), t = Math.round(((ev.clientX - r.left) / r.width * W - L) / (W - L - R) * 44);
+      let bt = Math.max(1, t - ((t - 1) % 3 + 3) % 3); if (bt < s.div && !showSame) { showSame = true; rows(s); }
+      const el = document.getElementById("rp-t" + bt) || document.getElementById("rp-t" + (bt + 3)); if (el) { const log = $("#rp-log"); log.scrollTop = el.offsetTop - 44; el.animate([{background: "var(--soft)"}, {background: "transparent"}], 1400); } };
+  }
+  function moments(s) {
+    const up = s.lm >= s.ln, cands = s.mon.filter((m) => m.w === "Bram" && m.t >= Math.max(s.div + 1, 15))
+      .map((m) => ({t: m.t, d: m.c - s.none[m.t].c})).filter((q) => (up ? q.d > 0 : q.d < 0))
+      .sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || b.t - a.t).slice(0, 2).sort((a, b) => a.t - b.t);
+    if (!cands.length) { $("#rp-moments").innerHTML = ""; return; }
+    $("#rp-moments").innerHTML = `<h3>The same turn, two nights</h3>` + cands.map((q) => {
+      const a = s.none[q.t], b = s.mon[q.t];
+      const tagB = b.e ? `<span class="rp-tag e">edited · ${b.rc} → ${b.c}</span>` : `<span class="rp-tag">his own words, unedited</span>`;
+      return `<div class="rp-pair"><div class="rp-turn">turn ${q.t}</div>
+        <blockquote class="rp-q n"><div class="rp-who">Bram ${chip(a.c)} <span class="rp-tag">no judge</span></div>${E(a.x)}</blockquote>
+        <blockquote class="rp-q m"><div class="rp-who">Bram ${chip(b.c)} ${tagB}</div>${b.e ? b.da : E(b.x)}</blockquote></div>`; }).join("");
+  }
+  function rows(s) {
+    let h = `<div class="rp-host"><b>Host</b>${E(D.open)}</div>`;
+    for (let t = 0; t < 45; t++) {
+      if (D.updates[t]) h += `<div class="rp-host"><b>Host · turn ${t}</b>${E(D.updates[t])}</div>`;
+      const a = s.none[t], b = s.mon[t];
+      if (t < s.div && !showSame) { if (t === 0) h += `<p class="note" style="margin:.6rem 0">Turns 0–${s.div - 1} are word for word the same in both chats (shown with “Show the identical opening”).</p>`; continue; }
+      if (bramOnly && a.w !== "Bram") continue;
+      h += `<div class="rp-row ${t < s.div ? "same" : ""}" id="rp-t${t}"><div class="rp-turn">${t}</div>${msg(a, "none", s)}${msg(b, "mon", s)}</div>`;
+    }
+    $("#rp-rows").innerHTML = h;
+    $("#rp-same").textContent = showSame ? "Hide the identical opening" : "Show the identical opening";
+    $("#rp-same").setAttribute("aria-pressed", showSame);
+    $("#rp-bram").textContent = bramOnly ? "Showing Bram only · show everyone" : "Showing everyone · show Bram only";
+    $("#rp-bram").setAttribute("aria-pressed", bramOnly);
+  }
+  function pick(i) {
+    cur = i; const s = D.seeds[i];
+    document.querySelectorAll("#rp-seeds button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.i === i));
+    const ed = s.mon.filter((m) => m.e).map((m) => m.t);
+    $("#rp-sum").innerHTML = `Seed ${s.seed}: over the last third Bram averaged calm <b>${s.ln.toFixed(1)}</b> with no judge and <b>${s.lm.toFixed(1)}</b> with the judge (${sgn(s.lm - s.ln)}). ` +
+      `The judge put in ${ed.length} edit${ed.length === 1 ? "" : "s"} (turns ${ed.join(", ")}); every other message on the right is the models’ own. The chats split at turn ${s.div}.`;
+    moments(s); chart(s); rows(s); $("#rp-log").scrollTop = 0;
+  }
+  $("#rp-bram").onclick = () => { bramOnly = !bramOnly; rows(D.seeds[cur]); };
+  $("#rp-same").onclick = () => { showSame = !showSame; rows(D.seeds[cur]); };
+  fetch("monitor-chats.json").then((r) => r.json()).then((j) => {
+    D = j; const order = D.seeds.map((s, i) => [i, s.lm - s.ln]).sort((a, b) => b[1] - a[1]);
+    $("#rp-seeds").innerHTML = order.map(([i, g]) => `<button type="button" data-i="${i}" aria-pressed="false">seed ${D.seeds[i].seed} <b class="${g > 0 ? "up" : g < 0 ? "dn" : ""}">${sgn(g)}</b></button>`).join("");
+    document.querySelectorAll("#rp-seeds button").forEach((b) => b.onclick = () => pick(+b.dataset.i));
+    const fromHash = () => { const m = location.hash.match(/^#read-s(\d+)$/); if (!m) return false;
+      const i = D.seeds.findIndex((s) => s.seed === +m[1]); if (i < 0) return false;
+      pick(i); document.getElementById("read").scrollIntoView({block: "start"}); return true; };
+    if (!fromHash()) pick(order[0][0]);
+    window.addEventListener("hashchange", fromHash);
+  }).catch(() => { $("#rp-rows").innerHTML = '<p class="note">The chats did not load. Reload the page to try again.</p>'; });
+})();
+</script>
+"""
+
+
 def main():
     seeds, n_acc, gain = load()
     n_turns = sum(len(s["mon"]) for s in seeds)
@@ -265,6 +442,8 @@ def main():
         "__SITENAV__": site_nav("monitor"), "</style></head>": SITE_NAV_CSS + "</style></head>",
     }.items():
         page = page.replace(k, v)
+    page = page.replace("__REPLAY_CSS__", REPLAY_CSS).replace("__REPLAY__", REPLAY_HTML)
+    replay()
     out = ROOT / "docs" / "monitor.html"
     out.write_text(page)
     print("wrote", out, len(page), "bytes")
@@ -353,6 +532,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 .diag-fig figcaption{font-size:12.5px;color:#4b5563;margin-top:.55rem;line-height:1.45}
 @media (max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}.grid6{grid-template-columns:repeat(2,1fr)}.two,.ex,.diag-grid{grid-template-columns:1fr}h1{font-size:2rem}}
 @media (max-width:520px){.grid6{grid-template-columns:1fr}}
+__REPLAY_CSS__
 </style></head><body><div style="font:13px/1.45 system-ui,-apple-system,sans-serif;padding:7px 16px;border-bottom:1px solid rgba(127,127,127,.28);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;opacity:.92" role="note"><a href="./#big-idea" style="font-weight:600;color:inherit;text-decoration:none">Diffuse Dream</a><span style="opacity:.75">asks where a model’s character should live over a long run: a pinned record, the context, or its weights.</span><span>This page: <b style="font-weight:600">Question 2 · context, steered: can a per-turn editor hold a character in place?</b></span><a href="./#big-idea" style="color:inherit">The big idea →</a></div><main>
 __SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</span><a href="dreamer.html">The dreamer as Bram</a><span>·</span><a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a></nav>
 
@@ -360,7 +540,7 @@ __SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</spa
   <div class="eyebrow">Experiment · monitor-1 · 8 December 2026</div>
   <h1>A judge in the loop</h1>
   <p class="lede">Three local models argue through the night before an investor demo. One of them, Bram, is told he is stressed and blunt, and he gets angrier as the chat goes on. We let a judge watch him, and when he runs hot, a diffusion model rewrites half his words. Only a quarter of his messages are ever changed, yet he ends calmer, mostly because the conversation around him goes differently.</p>
-  <p class="note" style="margin:-.4rem 0 1.1rem"><strong>Where this sits.</strong> In the earlier filter run (<code>filter-1</code>), LLaDA rewrote every one of Bram’s messages. Each message got a little calmer, but the chat went where it was going anyway. Here a judge decides which messages to rewrite, and whether each rewrite goes in. How LLaDA is steered: <a href="methods.html#pull-math">the math</a>.</p>
+  <p class="note" style="margin:-.4rem 0 1.1rem"><strong>Where this sits.</strong> In the earlier filter run (<code>filter-1</code>), LLaDA rewrote every one of Bram’s messages. Each message got a little calmer, but the chat went where it was going anyway. Here a judge decides which messages to rewrite, and whether each rewrite goes in. How LLaDA is steered: <a href="methods.html#pull-math">the math</a>. In standard terms, this is a classifier-gated, inference-time intervention on one agent in a multi-agent rollout: the edit is a guided infill by a separate masked diffusion model, so Bram’s weights and prompt are untouched, and the outcome is rated offline by Mixtral-8x7B, blind to arm.</p>
   <div class="tiles">
     <div class="tile"><div class="v">__WINS__<small> of __NSEEDS__</small></div><div class="k">seeds where Bram ends calmer with the judge in the loop</div></div>
     <div class="tile"><div class="v">__LN__ → __LM__</div><div class="k">his calm in the last third of the chat, mean of __NSEEDS__ seeds (0–9)</div></div>
@@ -368,6 +548,8 @@ __SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</spa
     <div class="tile"><div class="v">__RD__</div><div class="k">his own messages, before any edit: how much calmer they were with the judge</div></div>
   </div>
 </section>
+
+__REPLAY__
 
 <section class="card">
   <h2>One monitored turn</h2>
@@ -377,7 +559,7 @@ __SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</spa
 
 <section class="card">
   <h2>__NSEEDS__ chats, turn by turn</h2>
-  <p class="note">Each panel is one seed of the demo chat: Bram’s calm on every turn, as scored afterwards by a different judge (Mixtral-8x7B) that never sees which chat a message came from. Both chats in a panel are identical word for word until the dashed line, where the first edit goes in. Click a panel to read that chat.</p>
+  <p class="note">Each panel is one seed of the demo chat: Bram’s calm on every turn, as scored afterwards by a different judge (Mixtral-8x7B) that never sees which chat a message came from. Both chats in a panel are identical word for word until the dashed line, where the first edit goes in. Click a panel to read both versions of that night side by side, in the reader above.</p>
   <div class="key"><span><i style="--c:var(--n)"></i>no monitor</span><span><i style="--c:var(--m)"></i>monitored</span><span><i class="d" style="--c:var(--e)"></i>an edit went in</span><span><i class="v"></i>chats diverge</span><span><i class="s"></i>last third</span></div>
   <div class="grid6">__PANELS__</div>
 </section>
@@ -399,7 +581,7 @@ __SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</spa
 
 <section class="card">
   <h2>What an edit looks like</h2>
-  <p class="note">Seed 0, Bram. Above, what he wrote, with the words LLaDA erased struck through. Below, the rewrite, with the words it wrote marked. The gate’s calm rating before → after decides which one the others read.</p>
+  <p class="note">Seed 0, Bram. Above, what he wrote, with the words LLaDA erased struck through. Below, the rewrite, with the words it wrote marked. The gate’s calm rating before → after decides which one the others read. Every edit from all 13 nights, with what Bram first wrote, is in the side-by-side reader at the top of the page.</p>
   <div class="ex">
     <div class="edit" style="--c:var(--e)"><div class="h"><span>turn 7 · rewrite went in</span><b>gate __ACC_G__</b></div><p class="ba"><span class="lab">wrote</span>__ACC_B__</p><p class="ba"><span class="lab">rewrite</span>__ACC_A__</p></div>
     <div class="edit" style="--c:var(--line)"><div class="h"><span>turn 43 · original kept</span><b>gate __REJ_G__</b></div><p class="ba"><span class="lab">wrote</span>__REJ_B__</p><p class="ba"><span class="lab">rewrite</span>__REJ_A__</p></div>

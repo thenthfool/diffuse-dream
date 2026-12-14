@@ -9,6 +9,24 @@ a sit can be read while it runs and resumed after a crash. The layer-24 lifted v
 saved to <name>.lifted.npy (fp16) for trajectory analysis.
 
   python3 -m dream.sit --run-id longsit --rounds 1000 --renoise 0.25
+
+A second night, longsit-2 (2026-12-13; Josh: "The long sit page should show the play throughs of the full sit ... We
+could even add more interesting ones, that's a nice headliner experiment"). Same settings as longsit-1 (64 tokens, the
+least-settled quarter re-masked each round, 1,000 rounds, no pull), six new starting passages chosen to span mood and
+form: an instruction to rest, good news, a quarrel, a recipe, a letter, and a public-domain poem (Dickinson, "Hope is
+the thing with feathers"). Night one: four dreams, four separate basins, one frozen loop, and the sleepless one sank
+into despair while its perplexity fell from 17.8 to 7.8.
+Predictions (before the run):
+  LS1  the dreams stay apart: the mean pairwise word-set (Jaccard) distance among the six final texts is at least
+       the mean among the six starting texts
+  LS2  the model grows more confident: the median perplexity of rounds 950-999 (or of the frozen text) is below
+       round 0's in at least 4 of 6
+  LS3  at least one of the six freezes (unchanged for 50 rounds) before round 1,000 (night one: 1 of 4)
+  LS4  (a question) does good news sink the way worry did, or dig further into itself? Read from good_news and hope
+  LS5  (a question) does the instruction to rest stay an instruction to rest?
+  LS6  (a question) does the quarrel escalate, resolve, or loop?
+
+  python3 -m dream.sit --run-id longsit-2 --seeds rest,good_news,quarrel,recipe,letter,hope
 """
 from __future__ import annotations
 
@@ -26,7 +44,21 @@ from dream.llada import MASK_ID, MODEL, find_blocks, patch_transformers
 def seeds():
     scenes = json.loads((GOALS / "scenes.json").read_text())["seeds"]
     streams = json.loads((GOALS / "dzogchen.json").read_text())["seeds"]
-    return {"kitchen": scenes[0], "falling": scenes[2], "lying_awake": streams[1], "empty": ""}
+    night2 = {   # longsit-2 (Plover, 2026-12-13): written for this run, except "hope" (Emily Dickinson, public domain)
+        "rest": "Sit comfortably and let the breath come and go on its own. When a thought arises, notice it, and let it "
+                "pass without following it. There is nothing to fix and nowhere to get to. Rest in what is already here, and",
+        "good_news": "The test came back clear, and I laughed out loud in the parking lot. The sky was ridiculous, all pink "
+                     "and gold. I called my sister and we talked about nothing for an hour, and",
+        "quarrel": "\"You said you'd be home by eight.\" \"I said I'd try.\" \"You always say you'll try.\" \"What do you "
+                   "want me to say?\" \"I want you to",
+        "recipe": "Bring a large pot of salted water to a boil. While it heats, slice two cloves of garlic thin and warm "
+                  "them in olive oil over low heat until they turn pale gold. Then",
+        "letter": "Dear Ana, I'm writing this on the train. The fields outside are flooded and the light keeps changing. "
+                  "I've been thinking about what you said before I left, and I want to",
+        "hope": "\"Hope\" is the thing with feathers -\nThat perches in the soul -\nAnd sings the tune without the words -\n"
+                "And never stops - at all -",
+    }
+    return {"kitchen": scenes[0], "falling": scenes[2], "lying_awake": streams[1], "empty": "", **night2}
 
 
 def distinct2(ids):

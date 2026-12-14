@@ -90,6 +90,30 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 .sitenav a.nb{color:var(--accent,var(--acc,#0f766e));border:1.5px solid currentColor;border-radius:999px;padding:1px 10px;font-weight:600}
 .sitenav a.nb:hover{text-decoration:none;background:color-mix(in srgb,currentColor 12%,transparent)}
 .sitenav a.nb.here{background:var(--accent,var(--acc,#0f766e));color:var(--panel,var(--card,#fff));text-decoration:none}
+
+.night{margin:28px 0 8px;padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.night h2{margin-top:0}
+.ls-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ls-tabs button,.ls-speed button,#ls-play{font:600 .85rem var(--body);padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--fg);cursor:pointer}
+.ls-tabs button[aria-selected=true],.ls-speed button.on{border-color:var(--accent);color:var(--accent);background:var(--panel)}
+#ls-play{background:var(--accent);border-color:var(--accent);color:var(--bg);min-width:9.5rem}
+.ls-scrub{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:6px 0 4px}
+.ls-scrub input[type=range]{flex:1 1 260px;min-width:0;accent-color:var(--accent)}
+.ls-r{font:500 .85rem var(--mono);color:var(--muted);min-width:7.5rem}
+.ls-speed{display:inline-flex;gap:4px}.ls-speed button{padding:4px 8px;font-size:.78rem}
+.ls-status{font:500 .8rem var(--mono);color:var(--muted);margin:4px 0 12px;min-height:1.2em}
+.ls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.ls-card{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px;min-width:0}
+.ls-card header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ls-card h3{margin:0;font:700 1rem var(--display);color:var(--c)}
+.ls-tag{font:500 .7rem var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.ls-text{margin:0;min-height:11em;font:1rem/1.5 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.ls-text mark{background:color-mix(in srgb,var(--c) 24%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.ls-card svg{width:100%;height:42px;display:block}
+.ls-stat{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 .74rem var(--mono);color:var(--muted)}
+.ls-note{margin:0;padding-top:8px;border-top:1px dashed var(--line);font-size:.86rem;color:var(--muted)}
+.ls-c0{--c:#0f766e}.ls-c1{--c:#c2410c}.ls-c2{--c:#6d28d9}.ls-c3{--c:#be123c}.ls-c4{--c:#1d4ed8}.ls-c5{--c:#4d7c0f}
+@media (prefers-color-scheme:dark){.ls-c0{--c:#2dd4bf}.ls-c1{--c:#fb923c}.ls-c2{--c:#a78bfa}.ls-c3{--c:#fb7185}.ls-c4{--c:#60a5fa}.ls-c5{--c:#a3e635}}
 </style>
 </head><body>
 <div class="wrap">
@@ -104,17 +128,109 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
       <div class="kpi"><span class="kn">4 seeds → 4 basins</span><span class="kl">Despair, a 9× falling loop, a cozy radio anchor, and a default Chinese assistant menu</span></div>
       <div class="kpi"><span class="kn">3 / 3 seeds escape</span><span class="kl">Blanking only repeated 3-grams frees the frozen loop while keeping the falling dream</span></div>
     </div>
+    <p style="margin-top:14px"><a href="#watch"><b>▶ Watch every round of the full sits</b></a></p>
   </header>
+
+  <section class="night" id="watch" aria-labelledby="watch-h">
+    <h2 id="watch-h">Watch the night</h2>
+    <p>Each dream starts from a short passage. Every round, LLaDA forgets the quarter of the passage it is least sure of and fills it back in, with no prompt and nothing pulling it anywhere, for 1,000 rounds. Press play or drag through the night. <mark style="background:color-mix(in srgb,var(--accent) 24%,transparent);color:inherit">Highlighted</mark> words changed in the last five rounds. The line under each dream is its perplexity under the model (log scale): a falling line means the model finds the text easier and easier to write.</p>
+    <div class="ls-tabs" role="tablist" aria-label="Choose a night" id="ls-tabs"></div>
+    <div class="ls-scrub">
+      <button id="ls-play" type="button" aria-pressed="false">▶ Play the night</button>
+      <label for="ls-range" class="ls-r">round <b id="ls-rv">start</b></label>
+      <input id="ls-range" type="range" min="-1" max="999" step="1" value="-1">
+      <span class="ls-speed" role="group" aria-label="Speed"><button type="button" data-sp="1">1×</button><button type="button" data-sp="4" class="on">4×</button><button type="button" data-sp="12">12×</button></span>
+    </div>
+    <p class="ls-status" id="ls-status"></p>
+    <div class="ls-grid" id="ls-grid"><p class="ls-status">Loading the dreams…</p></div>
+  </section>
+<script>
+(() => {
+  const $ = (q) => document.querySelector(q);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const words = (t) => t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+  const N = {}; let cur = null, r = -1, timer = null, speed = 4;
+  const range = $("#ls-range"), grid = $("#ls-grid");
+  function marked(text, prev) {
+    if (prev == null) return esc(text);
+    const P = new Set(words(prev));
+    return text.split(/(\s+)/).map((t) => { const w = words(t); return w.length && w.some((x) => !P.has(x)) ? `<mark>${esc(t)}</mark>` : esc(t); }).join("");
+  }
+  function frames(d) { return d._k || (d._k = Object.keys(d.frames).map(Number).sort((a, b) => a - b)); }
+  function at(d, rr) { const k = frames(d); let i = 0; while (i + 1 < k.length && k[i + 1] <= rr) i++; return [k[i], i > 0 ? k[i - 1] : null]; }
+  const W = 200, H = 42, LMAX = Math.log(100);
+  const yv = (p) => H - 2 - (Math.log(Math.min(Math.max(p, 1), 100)) / LMAX) * (H - 4);
+  function draw(key) {
+    const night = N[key]; cur = key;
+    document.querySelectorAll("#ls-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.k === key));
+    range.max = night.rounds - 1;
+    grid.innerHTML = night.order.map((k, i) => { const d = night.dreams[k]; return `
+      <article class="ls-card ls-c${i % 6}">
+        <header><h3>${esc(d.name)}</h3><span class="ls-tag" id="tg-${k}"></span></header>
+        <p class="ls-text" id="tx-${k}">${d.started ? "" : "Waiting to start…"}</p>
+        <svg id="sp-${k}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Perplexity of ${esc(d.name)} by round"></svg>
+        <div class="ls-stat" id="st-${k}"></div>
+        <p class="ls-note">${esc(d.note)}</p>
+      </article>`; }).join("");
+    for (const k of night.order) {
+      const d = night.dreams[k]; if (!d.started) continue;
+      const svg = $("#sp-" + k), n = night.rounds + 1;
+      const pts = d.ppl.map((p, i) => `${(i / n * W).toFixed(1)},${yv(p).toFixed(1)}`).join(" ");
+      svg.innerHTML = `<polyline points="0,${H} ${pts} ${((d.ppl.length - 1) / n * W).toFixed(1)},${H}" fill="var(--c)" fill-opacity=".1" stroke="none"/>` +
+        `<polyline points="${pts}" fill="none" stroke="var(--c)" stroke-width="1.3" vector-effect="non-scaling-stroke"/>` +
+        `<line id="cu-${k}" x1="0" x2="0" y1="0" y2="${H}" stroke="currentColor" stroke-opacity=".55" vector-effect="non-scaling-stroke"/>`;
+    }
+    const running = night.order.filter((k) => !night.dreams[k].done);
+    $("#ls-status").textContent = `${night.label} · ${night.when} · ${night.order.length} dreams` +
+      (running.length ? ` · still running (${night.order.filter((k) => night.dreams[k].started).map((k) => night.dreams[k].name + " to round " + night.dreams[k].last).join(", ")})` : " · finished");
+    show(Math.min(r, night.rounds - 1));
+  }
+  function show(rr) {
+    r = rr; range.value = rr; $("#ls-rv").textContent = rr < 0 ? "start" : rr;
+    const night = N[cur];
+    for (const k of night.order) {
+      const d = night.dreams[k]; if (!d.started) continue;
+      const q = Math.min(rr, d.last), [f, pf] = at(d, q);
+      $("#tx-" + k).innerHTML = marked(d.frames[f], pf == null ? null : d.frames[pf]);
+      const i = q + 1, p = d.ppl[Math.min(i, d.ppl.length - 1)], v = d.d2[Math.min(i, d.d2.length - 1)];
+      $("#st-" + k).innerHTML = `<span>round ${q < 0 ? "start" : q}</span><span>perplexity ${p >= 100 ? "100+" : p.toFixed(1)}</span><span>variety ${v.toFixed(2)}</span>`;
+      const tag = d.fixed != null && q >= d.fixed ? `frozen at ${d.fixed}` : (!d.done && rr > d.last ? `running · ${d.last}` : "");
+      $("#tg-" + k).textContent = tag;
+      const cu = $("#cu-" + k), x = (i / (night.rounds + 1) * W).toFixed(1); if (cu) { cu.setAttribute("x1", x); cu.setAttribute("x2", x); }
+    }
+  }
+  function stop() { clearInterval(timer); timer = null; $("#ls-play").textContent = "▶ Play the night"; $("#ls-play").setAttribute("aria-pressed", "false"); }
+  $("#ls-play").addEventListener("click", () => {
+    if (!cur) return;
+    if (timer) return stop();
+    if (r >= +range.max) show(-1);
+    $("#ls-play").textContent = "❚❚ Pause"; $("#ls-play").setAttribute("aria-pressed", "true");
+    timer = setInterval(() => { const v = Math.min(+range.max, r + speed); show(v); if (v >= +range.max) stop(); }, 60);
+  });
+  range.addEventListener("input", () => show(+range.value));
+  document.querySelectorAll(".ls-speed button").forEach((b) => b.addEventListener("click", () => {
+    speed = +b.dataset.sp; document.querySelectorAll(".ls-speed button").forEach((x) => x.classList.toggle("on", x === b)); }));
+  Promise.all([1, 2].map((n) => fetch(`long-sit-night${n}.json`).then((x) => x.ok ? x.json() : null).catch(() => null))).then((all) => {
+    const tabs = $("#ls-tabs");
+    all.forEach((night, j) => { if (!night) return; const key = "n" + (j + 1); N[key] = night;
+      const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = key;
+      b.textContent = `${night.label} · ${night.order.length} dreams${night.order.some((k) => !night.dreams[k].done) ? " · running" : ""}`;
+      b.addEventListener("click", () => { stop(); draw(key); }); tabs.appendChild(b); });
+    if (N.n1) draw("n1"); else grid.innerHTML = '<p class="ls-status">The dreams did not load. Reload the page to try again.</p>';
+  });
+})();
+</script>
+
 
   <section>
     <h2>1 · Experimental setup</h2>
-    <p>Take a 64-token passage. Every round, erase 20% of its tokens in place and let <strong>LLaDA-8B-Instruct</strong> refill the blanks using bidirectional context, with no system prompt, no user instruction, and no external judge. Repeat for 1,000 rounds and track both the text and the model's own perplexity (surprise) at what it wrote.</p>
+    <p>Take a 64-token passage. Every round, erase the least-settled quarter of its tokens in place and let <strong>LLaDA-8B-Instruct</strong> refill the blanks using bidirectional context, with no system prompt, no user instruction, and no external judge. Repeat for 1,000 rounds and track both the text and the model's own perplexity (surprise) at what it wrote.</p>
     <div class="setup-wrap"><div class="setup-lbl">Apparatus (runs/longsit-1 &amp; runs/labyrinth-1)</div><svg class="setup-svg" viewBox="0 0 800 110" role="img" aria-label="Setup diagram for the Long Sit and Labyrinth: a 64-token passage is partially masked and refilled by LLaDA-8B for 1,000 unguided rounds, or repeated 3-grams are blanked to escape a frozen loop."><defs><marker id="sarr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs><rect class="sbox" x="2" y="10" width="144" height="52" rx="8"/><text class="scap" x="74" y="30" text-anchor="middle">64-token passage</text><text class="slab" x="74" y="47" text-anchor="middle">anxious seed or loop</text><path d="M148 36 L186 36" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#sarr1)"/><rect class="sbox acc" x="190" y="10" width="166" height="52" rx="8"/><text class="scap" x="273" y="30" text-anchor="middle">Erase subset in place</text><text class="slab" x="273" y="47" text-anchor="middle">20% random (or repeats)</text><path d="M358 36 L396 36" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#sarr1)"/><rect class="sbox" x="400" y="10" width="174" height="52" rx="8"/><text class="scap" x="487" y="30" text-anchor="middle">LLaDA-8B refills</text><text class="slab" x="487" y="47" text-anchor="middle">no prompt · no judge</text><path d="M576 36 L614 36" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#sarr1)"/><rect class="sbox warn" x="618" y="10" width="180" height="52" rx="8"/><text class="scap" x="708" y="30" text-anchor="middle">Measure basin</text><text class="slab" x="708" y="47" text-anchor="middle">perplexity &amp; loop count</text><path d="M487 64 L487 82 L74 82 L74 66" fill="none" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#sarr1)"/><text class="slab" x="280" y="100" text-anchor="middle">repeat 1,000 rounds (Long Sit) · or 10 visitor + 40 solo rounds (Labyrinth)</text></svg></div>
   </section>
 
   <section>
     <h2>2 · Four seeds, four attractors</h2>
-    <p>Left alone, the rewrite loop does not wander randomly: each starting passage rolls into a distinct low-energy valley of the model's distribution (verbatim excerpts from <code>runs/longsit-1/</code>):</p>
+    <p>Left alone, the rewrite loop does not wander randomly: each starting passage rolls into a distinct low-energy valley of the model's distribution (verbatim excerpts from <code>runs/longsit-1/</code>; every round of all four is in the <a href="#watch">player above</a>):</p>
     <div class="seed-grid">
       <article class="seed-card bad">
         <div class="seed-head"><span class="sk">Seed 1 · lying_awake</span><span class="sp">ppl 17.8 → 5.0 → 7.8</span></div>
