@@ -283,6 +283,7 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
 .tl .tx a{color:var(--accent)}
 .sub-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:.9rem}
 .sub-bar-links{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:500}
+.story{margin:22px 0 10px;padding:20px 24px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--panel)}.story h2{margin:0 0 4px;font:700 1.2rem/1.2 var(--display);color:var(--fg)}.story .st-lede{margin:0 0 14px;color:var(--muted);font-size:.95rem}.story ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px;counter-reset:st}.story li{position:relative;padding-left:2.4rem;counter-increment:st}.story li::before{content:counter(st);position:absolute;left:0;top:.1rem;width:1.7rem;height:1.7rem;border-radius:50%;display:grid;place-items:center;font:700 .9rem/1 var(--display);color:var(--accent);border:1.5px solid var(--accent)}.story li.now::before{background:var(--accent);color:var(--bg)}.story .st-when{display:block;font:500 .7rem/1.4 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.story .st-q{display:block;font:700 1.02rem/1.35 var(--display);color:var(--fg);margin:1px 0 3px}.story .st-a{display:block;line-height:1.55}.story .st-go{display:block;margin-top:3px;font-size:.88rem}.story .st-go a{margin-right:.9em}
 .insights{margin:20px 0 6px;padding:20px 24px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--panel)}
 .insights h2{margin:0 0 12px;font:700 1.15rem/1.2 var(--display);color:var(--fg)}
 .insights ol{margin:0;padding-left:1.35rem;display:flex;flex-direction:column;gap:11px}
@@ -313,9 +314,35 @@ var{font-family:"STIX Two Math","Cambria Math",serif}
   <h1>Diffuse Dream</h1>
   <p class="subtitle">Measuring and steering behavior drift in long model rollouts</p>
   <nav class="quick" aria-label="Jump to"><a class="primary-pill" href="report.html">Read the report →</a><a class="primary-pill" href="explorer.html">Lab notebook · timeline →</a><a href="diffuse-dream-report.pdf">PDF</a><a href="#big-idea">The big idea</a><a href="#results">Key results</a><a href="#run-summary">Setups &amp; examples</a><a href="runs.html">All runs &amp; archives</a><a href="methods.html#math">The math</a><a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own ↗</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
-  <p class="byline">By <a href="https://foolzone.com/">Josh Vekhter</a> (<a href="https://foolzone.com/play/">lab blog</a>), with <a href="#team">AI collaborators</a> (Plover, Furrow, Sunburst, Dunlin &amp; Turnstone) · started 29 November 2026 · updated <time datetime="2026-12-11">11 December 2026</time></p>
+  <p class="byline">By <a href="https://foolzone.com/">Josh Vekhter</a> (<a href="https://foolzone.com/play/">lab blog</a>), with <a href="#team">AI collaborators</a> (Plover, Furrow, Sunburst, Dunlin &amp; Turnstone) · started 29 November 2026 · updated <time datetime="2026-12-13">13 December 2026</time></p>
   <p class="lead">Long rollouts carry deployed models far outside anything they were trained on, with their weights frozen. This project uses one core tool (<strong>LLaDA-8B</strong>, a masked-diffusion language model that can erase any tokens and refill them under a differentiable gradient) to study four connected questions about how autonomous models drift, how to steer them lightly, and how to distill those edits into cheap LoRA weights.</p>
   <p>Diffuse Dream grew out of the <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench commons experiments</a>, where I used a diffusion language model to revise selected tokens in multi-agent rollouts and trained low-rank adapters (LoRA) for open-weight models on the accepted edits. <a href="#future">Where this goes next</a></p>
+  <section class="story" id="story" aria-label="The story so far">
+    <h2>The story so far</h2>
+    <p class="st-lede">Five steps, in the order we took them. Each one grew out of what the one before it found.</p>
+    <ol>
+      <li><span class="st-when">29 Nov – 3 Dec · left alone</span>
+        <span class="st-q">Left alone, a text settles somewhere, and the model can’t tell when that somewhere is bad.</span>
+        <span class="st-a">A worried passage that rewrote itself for 1,000 rounds sank into despair while the model found it easier and easier to predict (its surprise fell from 17.8 to 7.8). Other loops froze into repetition, which erasing just the repeats could break.</span>
+        <span class="st-go"><a href="long-sit.html">The Long Sit →</a><a href="report.html#q1">Report, question 1</a></span></li>
+      <li><span class="st-when">30 Nov – 11 Dec · steering</span>
+        <span class="st-q">A few early, chosen edits can steer a whole conversation, but only toward words the model already expects.</span>
+        <span class="st-a">In a three-model group chat, a judge that rewrote only the stressed member’s hottest turns left him calmer in 9 of 13 chats, mostly through turns it never touched. Edits in the first third did all the work (6 of 6 seeds); as many random rewrites did nothing. Aiming the same editor at jokes failed: it can re-rank words, not add ideas.</span>
+        <span class="st-go"><a href="monitor.html">Judge in the Loop →</a><a href="report.html#q2">Report, question 2</a></span></li>
+      <li><span class="st-when">7 – 12 Dec · what persists</span>
+        <span class="st-q">Facts and character need different homes.</span>
+        <span class="st-a">A fact survived when a two-line card was re-sent every turn (36 of 36) and was lost once its explanation scrolled away (0 of 30); patching it back into the drifting text failed (1 of 21). Behaviour can’t be re-sent like a fact, so the plan is to train it into a small adapter from the judge’s accepted rewrites. That step is designed but short of data: 27 usable rewrites of about 300.</span>
+        <span class="st-go"><a href="pdd.html">The training plan (PDD) →</a><a href="report.html#q3">Report, question 3</a></span></li>
+      <li><span class="st-when">10 – 13 Dec · paths between texts</span>
+        <span class="st-q">Steering as a path: what lies halfway between two texts?</span>
+        <span class="st-a">Instead of nudging one turn at a time, fix where a text starts and where it should end, and ask what the path between them looks like. Walked word by word, every path we built between two poems stayed rough, with word salad in the middle. A good halfway poem has to be written whole, aimed at a middle in a space of meanings: written midpoints won 9 of 10 head-to-head choices against word-by-word ones.</span>
+        <span class="st-go"><a href="lab/interpolations.html">Play the paths side by side →</a><a href="transport.html">Why the paths are rough</a><a href="report.html#q4">Report, question 4</a></span></li>
+      <li class="now"><span class="st-when">13 Dec – now · in progress</span>
+        <span class="st-q">Which behaviours help each other?</span>
+        <span class="st-a">Before training several behaviours into one adapter, we are measuring how steering a chat toward one of them (calm, fun, staying on topic, brevity) spills over onto the others, the way Taskonomy mapped which vision tasks help each other. 21 of 60 chats are done; predictions are written down before scoring.</span>
+        <span class="st-go"><a href="explorer.html">Lab notebook →</a></span></li>
+    </ol>
+  </section>
   <a class="nb-card" href="explorer.html">
     <span class="nb-text"><span class="nb-eyebrow">Lab notebook</span><b>Every experiment on one timeline</b><span>Each experiment since 29 November: what it asked, what it found, and whether its predictions held. Updated as runs land.</span><span class="nb-go">Open the lab notebook →</span></span>
     <img src="assets/notebook-timeline.svg" width="640" height="150" alt="A timeline of the Diffuse Dream experiments, grouped by question, from late November to mid December, each mark coloured by how its predictions fared.">
