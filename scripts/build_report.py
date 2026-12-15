@@ -175,11 +175,10 @@ def the_pdd_diagram():
     s = (ROOT / "docs/index.html").read_text()
     i = s.find('<figure class="pdd-fig"'); j = s.find("</figure>", i) + 9
     fig = s[i:j]
-    fig = fig.replace("var(--accent)", "var(--acc)").replace("var(--muted)", "var(--mute)")
-    fig = re.sub(r'<figcaption>.*?</figcaption>', '<figcaption>Figure 5. The hard-target level of PDD (arm A2): '
-                 'gated edits from the actor’s drafts, cross-entropy on the changed tokens C with a KL anchor, '
-                 'and evaluation with the editor off on 13 fresh seeds. The soft-target and pathwise levels replace the gate and '
-                 'the sampled rewrite with the guidance scores (§5.1).</figcaption>', fig, flags=re.S)
+    fig = re.sub(r'<figcaption>.*?</figcaption>',
+                 '<figcaption>Figure 5. Three training signals from the same draft. '
+                 'The quoted edit is logged and the soft probabilities are illustrative.</figcaption>',
+                 fig, flags=re.S)
     return fig
 
 
@@ -526,6 +525,7 @@ def main(pdf=False):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Diffuse Dream · Report</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/pdd-figures.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{{delimiters:[{{left:'\\\\[',right:'\\\\]',display:true}},{{left:'\\\\(',right:'\\\\)',display:false}}]}})"></script>
@@ -609,24 +609,6 @@ table.cmp td.num{{font-variant-numeric:tabular-nums;white-space:nowrap;color:var
 .bv-man{{fill:none;stroke:var(--line);stroke-width:10;stroke-linecap:round;opacity:.9}}.bv-cf{{fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4}}.bv-rx{{fill:none;stroke:var(--acc);stroke-width:2.5}}.bv-cfp{{fill:var(--panel);stroke:var(--mute);stroke-width:1.5}}.bv-rxp{{fill:var(--acc);stroke:var(--panel);stroke-width:1.5}}.bv-ar{{stroke:var(--mute);stroke-width:1;stroke-dasharray:2 3}}.bv-end{{fill:var(--fg)}}.bv-t{{font:600 13px var(--display);fill:var(--fg)}}.bv-q{{font:italic 12px var(--serif);fill:var(--mute)}}.bv-lab{{font:12px var(--body);fill:var(--mute)}}.bv-k{{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;fill:var(--mute)}}.bv-s{{font:12.5px var(--body);fill:var(--fg)}}
 .bar{{stroke-width:3;stroke-linecap:round}}.bar.up{{stroke:color-mix(in srgb,var(--m) 45%,var(--line))}}.bar.dn{{stroke:var(--line)}}
 {MAP_CSS}
-.pdd-fig{{margin:0}}.pdd-fig svg{{display:block;width:100%;height:auto;overflow:visible;font-family:var(--body)}}
-.pdd-fig .pf-stage{{fill:var(--bg);stroke:var(--line);stroke-width:1.1}}
-.pdd-fig .pf-stage.hi{{stroke:color-mix(in srgb,var(--acc) 55%,var(--line));stroke-width:1.4}}
-.pdd-fig .pf-ey{{font:600 10.5px var(--mono);letter-spacing:.06em;fill:var(--mute)}}
-.pdd-fig .pf-ey.acc{{fill:var(--acc)}}
-.pdd-fig .pf-box{{fill:var(--panel);stroke:var(--line);stroke-width:1.2}}
-.pdd-fig .pf-box.acc{{stroke:var(--acc);stroke-width:1.5;fill:color-mix(in srgb,var(--acc) 7%,var(--panel))}}
-.pdd-fig .pf-box.warn{{stroke:var(--n);stroke-width:1.4;fill:color-mix(in srgb,var(--n) 7%,var(--panel))}}
-.pdd-fig .pf-t{{font:700 12.5px var(--display);fill:var(--fg)}}
-.pdd-fig .pf-s{{font:400 11px var(--body);fill:var(--mute)}}
-.pdd-fig .pf-m{{font:600 10.5px var(--mono);fill:var(--fg)}}
-.pdd-fig .pf-del{{fill:color-mix(in srgb,var(--n) 18%,var(--panel));stroke:var(--n);stroke-width:1.1}}
-.pdd-fig .pf-add{{fill:color-mix(in srgb,var(--acc) 18%,var(--panel));stroke:var(--acc);stroke-width:1.3}}
-.pdd-fig .pf-keep{{fill:var(--panel);stroke:color-mix(in srgb,var(--mute) 45%,var(--line));stroke-width:1.1;stroke-dasharray:3 2}}
-.pdd-fig .pf-tok{{font:500 10.8px var(--body);fill:var(--fg)}}
-.pdd-fig .pf-tok.mut{{fill:var(--mute)}}
-.pdd-fig .pf-arr{{fill:none;stroke:var(--mute);stroke-width:1.6}}
-.pdd-fig .pf-arr.acc{{stroke:var(--acc)}}
 @media print{{body{{background:#fff;font-size:10.5pt}}main{{max-width:none;padding:0}}a{{color:inherit}}.topnav,.sitenav,.toc{{display:none}}h2,h3{{break-after:avoid}}figure,li,.bi-map,svg,.kpis,.mech-steps,.fig-card,.limits-box,.synth-box,.xp,.table-wrap,.ex-pair{{break-inside:avoid;page-break-inside:avoid}}.abstract,.fig-card,.kpi,.mstep,.limits-box,.synth-box,.table-wrap{{border-color:#ccc}}}}
 @page{{margin:18mm 16mm}}
 .paper-head{{margin-bottom:1.4rem}}

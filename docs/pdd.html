@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Proposal: Progressive Denoising Distillation (PDD) · Diffuse Dream</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/pdd-figures.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
@@ -53,13 +54,6 @@ p{margin:0 0 12px;max-width:70ch}
 .fix{fill:#dc2626}
 figure.fig{margin:14px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 figure.fig figcaption{margin-top:10px;font-size:.88rem;line-height:1.52;color:var(--muted)}
-figure.workshop{margin:18px 0 0;padding:0;overflow:hidden}
-.workshop img{display:block;width:100%;height:auto;image-rendering:pixelated}
-figure.workshop figcaption{margin:0;padding:12px 14px}
-.workshop ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.workshop li b{display:block;color:var(--fg)}
-.workshop figcaption p{margin:10px 0 0;max-width:none}
-@media (max-width:520px){.workshop ol{grid-template-columns:1fr;gap:5px}.workshop li b{display:inline}}
 .seed-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
 @media (max-width:740px){.seed-grid{grid-template-columns:1fr}}
 .seed-card{padding:16px 18px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:11px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
@@ -125,26 +119,31 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 
   <header>
     <div class="eyebrow">Diffuse Dream · Training proposal · 14 December 2026</div>
-    <h1>Can a model keep what an editor teaches it?</h1>
-    <p class="subtitle">We used a diffusion editor to nudge Bram, a language model playing a stressed teammate, toward calmer replies. Progressive Denoising Distillation (PDD) asks whether a small LoRA adapter can learn from the editor’s scores for alternative words and carry that tendency into new conversations on its own.</p>
+    <h1>PDD versus LLM-as-a-judge</h1>
+    <p class="subtitle">The baseline is a LoRA trained with reinforcement learning from an LLM judge’s score for each completed reply. Progressive Denoising Distillation (PDD) trains the same kind of adapter from a diffusion editor’s scores for alternative tokens. We’ll compare how many drafts each method needs to teach Bram to write calmer replies in fresh chats with the editor off.</p>
     <nav class="page-links" aria-label="On this page">
-      <a href="#adapter-vs-judge">Adapter or judge?</a>
+      <a href="#apparatus">Explore a token</a>
+      <a href="#adapter-vs-judge">What each method learns from</a>
       <a href="#chat-test">The test</a>
-      <a href="#apparatus">Try the teacher-off demo</a>
+      <a href="#gradient-paths">Gradient paths</a>
       <a href="#predictions">Predictions</a>
       <a href="#cg">Pilot replay</a>
     </nav>
     <p class="note"><b>Runtime result.</b> With the editor in the loop, Bram scored calmer late in the chat on 9 of 13 completed seeds, one win short of the prespecified target. Mean calm rose from 2.7 to 3.8 out of 9. The chat adapter test is still pending. <a href="monitor.html">Runtime editing results</a></p>
-    <figure class="fig workshop">
-      <img src="assets/diffuse-dream-pdd-workshop.webp" width="600" height="400" decoding="async" alt="Three pixel-art writers sit below a score dial, a brush replacing one tile, and fans of candidate tiles. An adapter chip sits beside a blank strip and an unplugged cable.">
-      <figcaption>
-        <ol aria-label="Training signals from left to right">
-          <li><b>Left · Judge</b> Score the whole draft once.</li>
-          <li><b>Centre · Hard targets</b> Learn the words the editor replaced.</li>
-          <li><b>Right · Soft targets</b> Learn the editor’s distribution over alternatives at each position.</li>
-        </ol>
-        <p>The unplugged cable is the test. Give each trained adapter a fresh conversation with the editor switched off.</p>
-      </figcaption>
+    <figure class="pdd-flow" id="held-out-test" aria-label="Planned evaluation on 13 fresh chat seeds">
+      <img class="flow-art" src="assets/pdd-held-out-chat-robots.webp" width="1983" height="793" loading="lazy" decoding="async" alt="A stack of new chats forks to two versions of Bram, one with a green adapter and one without it. Both write their own replies for an amber judge with a clipboard.">
+      <div class="flow-phase">
+        <h3>Same 13 fresh chat seeds · editor off</h3>
+        <ul class="flow-branches" role="list">
+          <li><b>Base model alone</b><span>The baseline for Bram’s unedited replies.</span></li>
+          <li class="flow-adapter"><b>Same base + one fitted LoRA</b><span>Run the judge-trained, hard-target, and soft-target adapters separately.</span></li>
+        </ul>
+      </div>
+      <div class="flow-phase flow-readout">
+        <h3>Compare turns 30–44</h3>
+        <p>A blind judge scores calm. Compare the adapters with the base model and with one another. Check topic, length, and repetition alongside the calm scores.</p>
+      </div>
+      <figcaption>The judge scores replies after generation and never edits them. <a href="#apparatus">Explore an illustrative single-token comparison →</a></figcaption>
     </figure>
   </header>
 
@@ -156,6 +155,136 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
       <div class="ex-box good"><span class="ex-tag">The editor’s rewrite (gate calm 7)</span><blockquote>“<mark>I’ll start rolling back the changes.</mark> We’re going to be up all night <mark>on</mark> this. Can we just focus on getting a <mark>stable</mark> build and then deal with <mark>the documentation</mark> later?”</blockquote></div>
     </div>
     <p>A hard-target adapter learns the replacement <em>stable</em> at the edited position. A soft-target adapter gets a distribution that can favour several plausible alternatives, including the original <em>working</em>. To build that target, LLaDA estimates how each of its top 64 candidates would change a calmness objective with the rest of the draft held fixed. PDD uses the scores to reweight Bram’s own next-token probabilities.</p>
+    <figure class="fig app" id="apparatus">
+<style>
+.app{--amb:#b45309}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .app{--amb:#f59e0b}}
+.app img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+.app h3{margin:16px 0 4px}
+.app .lede{font-size:.94rem;margin-bottom:10px}
+.app .ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 8px}
+.app .lbl{font-size:.82rem;color:var(--muted)}
+.app input[type=range]{width:150px;accent-color:var(--accent)}
+.app .ctl b{font:500 .9rem var(--mono);min-width:2.2em}
+.app button{font:500 .84rem/1.2 var(--body);padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);cursor:pointer}
+.app button:hover{border-color:var(--accent)}
+.app button[aria-pressed=true]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
+.app #app-w{margin-left:auto}
+.app .token-chart{width:100%;border-collapse:collapse;table-layout:fixed;margin:10px 0 14px;font-size:.88rem;line-height:1.25}
+.app .token-chart th,.app .token-chart td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--line)}
+.app .token-chart thead th{color:var(--muted);font-size:.79rem;vertical-align:bottom}
+.app .token-chart thead th:first-child{width:25%}
+.app .token-chart tbody th{font:500 .86rem var(--mono)}
+.app .token-chart tr.example-token{background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+.app .token-chart .prob{font:500 .8rem var(--mono);font-variant-numeric:tabular-nums}
+.app .track{display:block;height:.28rem;margin-top:2px;border-radius:1px;background:var(--soft);overflow:hidden}
+.app .track span{display:block;width:var(--p);height:100%;background:var(--muted)}
+.app .target .track span{background:var(--accent)}
+.app .adapter .track span{background:var(--amb)}
+@media (max-width:520px){
+  .app .token-chart th,.app .token-chart td{padding:5px 3px}
+  .app .token-chart thead th:first-child{width:32%}
+  .app .token-chart tbody th{font-size:.72rem;overflow-wrap:anywhere}
+  .app #app-w{margin-left:0}
+}
+.app .hyp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.app .hyp{grid-template-columns:1fr}}
+.app .hyp button{text-align:left;padding:9px 12px}
+.app .hyp button b{font-family:var(--mono);margin-right:6px}
+.app .card{margin:10px 0 14px;padding:12px 15px;border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:10px;background:var(--bg);font-size:.93rem}
+.app .card.on{border-left-color:var(--amb)}
+.app .card p{margin:0 0 7px}.app .card p:last-child{margin:0}
+.app .card .k{font:600 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:6px}
+.app .app-reference{margin:12px 0}
+.app .app-reference summary{cursor:pointer;font-weight:600}
+.app .app-reference[open] summary{margin-bottom:8px}
+</style>
+      <h3>One token during training and after</h3>
+      <p class="lede">Bram wrote “getting a <b>working</b> build.” LLaDA chose <b>stable</b>. Move the slider to see how an editor score can reweight that position. Then switch the editor off and pick a hypothetical adapter outcome. The numbers are illustrative.</p>
+      <div class="ctl">
+        <label class="lbl" for="app-l">Guidance strength λ</label><input type="range" id="app-l" min="0" max="6" step="0.5" value="2"><b id="app-lv">2</b>
+        <button type="button" id="app-w" aria-pressed="false">Switch editor off</button>
+      </div>
+      <table class="token-chart" aria-label="Illustrative next-token probabilities">
+        <thead><tr><th scope="col">Candidate</th><th scope="col">Base model</th><th scope="col">Training target</th><th scope="col" id="app-after" hidden>Adapter alone</th></tr></thead>
+        <tbody id="app-tokens"></tbody>
+      </table>
+      <noscript><p>This comparison needs JavaScript. The training signals diagram below shows an example at λ = 2.</p></noscript>
+      <div class="hyp" role="group" aria-label="Hypotheses for what remains">
+        <button type="button" data-h="A" aria-pressed="false"><b>A</b>Keeps the tendency</button>
+        <button type="button" data-h="B" aria-pressed="false"><b>B</b>Overcorrects</button>
+        <button type="button" data-h="C" aria-pressed="false"><b>C</b>Effect fades</button>
+      </div>
+      <div class="card" id="app-card" aria-live="polite"></div>
+      <details class="app-reference">
+        <summary>Training signals diagram</summary>
+        <img src="assets/diffuse-dream-pdd-training-signals.png" width="1984" height="1120" loading="lazy" decoding="async" alt="Comparison of three training arms. Judge reward supplies one score per draft, hard targets replace only selected tokens, and soft targets reweight several candidates at each position. An illustrative chart compares base and guided probabilities at one position. Evaluation fits a LoRA adapter, withdraws the editor, and scores fresh chats.">
+      </details>
+      <figcaption>The prefix is from a logged edit. This chart illustrates one token choice. <a href="#held-out-test">See the planned evaluation on fresh chats.</a></figcaption>
+<script>
+(() => {
+  const W = ["stable","solid","clean","decent","functional","good","working","new","fixed","quick"];
+  const P0 = [.08,.05,.07,.05,.06,.10,.34,.06,.07,.12];
+  const Z = [-.9,-.7,-.5,-.2,-.1,0,.2,.3,.4,.9];
+  const tilt = (l) => { const u = P0.map((p, i) => p * Math.exp(-l * Z[i])); const s = u.reduce((a, b) => a + b, 0); return u.map((x) => x / s); };
+  const mix = (a, b, w) => a.map((x, i) => w * x + (1 - w) * b[i]);
+  const H = {
+    A: {name: "Keeps the tendency", after: (l) => mix(tilt(l), P0, .85),
+      slot: "After withdrawal, several calmer options stay more likely.",
+      test: "The soft-target adapter stays calmer than base late in fresh chats, with topic, length and capability intact.",
+      mean: "Then P6 and P8 tell us whether the effect is stronger than judge rewards or sampled corrections."},
+    B: {name: "Overcorrects", after: (l) => l > 0 ? tilt(Math.max(4 * l, 10)) : P0.slice(),
+      slot: "Most of the adapter’s probability piles onto “stable”.",
+      test: "Calm rises while responses become repetitive, lose the thread, or score worse on the capability check.",
+      mean: "The adapter may have learned a rigid habit. The Commons Game pilot gives us a reason to look for this."},
+    C: {name: "Effect fades", after: (l) => mix(P0, tilt(l), .9),
+      slot: "The probabilities return close to Bram’s original distribution.",
+      test: "With the editor off, the soft-target adapter scores about the same as the base model on late-chat calm.",
+      mean: "Runtime editing helped in some chats. The adapter would have failed to carry that effect forward."}
+  };
+  const st = {l: 2, out: false, h: null};
+  const $ = (id) => document.getElementById(id);
+  const card = $("app-card"), wbtn = $("app-w"), slider = $("app-l");
+  const tokens = $("app-tokens"), adapterHeading = $("app-after");
+  const hb = [...document.querySelectorAll(".app .hyp button")];
+  const pct = (x) => (100 * x < 9.5 ? (100 * x).toFixed(1) : Math.round(100 * x)) + "%";
+  // Put the logged draft and replacement first, then show the other candidates by editor cost.
+  const order = [6, 0, 1, 2, 3, 4, 5, 7, 8, 9];
+
+  function probabilityCell(probability, series) {
+    return `<td class="prob ${series}">${pct(probability)}<span class="track" aria-hidden="true"><span style="--p:${100 * probability}%"></span></span></td>`;
+  }
+
+  function draw() {
+    const target = tilt(st.l);
+    const adapter = st.out && st.h ? H[st.h].after(st.l) : null;
+    adapterHeading.hidden = !adapter;
+    tokens.innerHTML = order.map((index, row) => `
+      <tr${row < 2 ? ' class="example-token"' : ""}>
+        <th scope="row">${W[index]}</th>
+        ${probabilityCell(P0[index], "base")}
+        ${probabilityCell(target[index], "target")}
+        ${adapter ? probabilityCell(adapter[index], "adapter") : ""}
+      </tr>`).join("");
+    $("app-lv").textContent = st.l;
+    slider.disabled = st.out;
+    wbtn.textContent = st.out ? "Back to training" : "Switch editor off";
+    wbtn.setAttribute("aria-pressed", st.out);
+    hb.forEach((b) => b.setAttribute("aria-pressed", st.out && b.dataset.h === st.h));
+    card.classList.toggle("on", !!adapter);
+    if (!st.out) card.innerHTML = `<p><span class="k">training</span>The target shows where the editor wants to shift probability at this position. One LoRA adapter would train on targets like these.</p>`;
+    else if (!adapter) card.innerHTML = `<p><span class="k">editor off</span>Choose a hypothesis to see a possible distribution from the adapter alone. The training target stays fixed for comparison.</p>`;
+    else if (st.l === 0) card.innerHTML = `<p><span class="k">λ = 0</span>With no tilt the target is Bram’s own distribution, so there is nothing to keep or lose. Raise λ.</p>`;
+    else { const h = H[st.h]; card.innerHTML = `<p><b>${st.h} · ${h.name}.</b> <span class="k">at this slot</span>${h.slot}</p><p><span class="k">in the test</span>${h.test}</p><p><span class="k">it would mean</span>${h.mean}</p>`; }
+  }
+  slider.addEventListener("input", (e) => { st.l = +e.target.value; draw(); });
+  wbtn.addEventListener("click", () => { st.out = !st.out; draw(); });
+  hb.forEach((b) => b.addEventListener("click", () => { st.out = true; st.h = st.h === b.dataset.h ? null : b.dataset.h; draw(); }));
+  draw();
+})();
+</script>
+    </figure>
+
     <details class="pilot-methods">
       <summary>Training objective and tokenizer bridge</summary>
       <p>Two complementary masks cover the draft. For each aligned position \(j\), \(z_j(v)\) is the editor’s local cost for a mapped token \(v\), with zero cost elsewhere. The adapter minimises the target-to-adapter KL divergence.</p>
@@ -170,8 +299,8 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
   </section>
 
   <section id="adapter-vs-judge">
-    <h2>2 · An adapter or a judge?</h2>
-    <p>An LLM judge can steer Bram in two ways. At run time it reads each of his drafts and sends the tense ones to the editor; that is the <a href="monitor.html">Judge in the Loop</a> experiment, and it worked. In training it can be the reward for RL, which is arm A7 below. PDD keeps the judge out of both: the adapter learns from the editor’s word-level scores, and afterwards nothing runs beside Bram. A judge only grades the result.</p>
+    <h2>2 · Training with an LLM judge or a diffusion editor</h2>
+    <p>An LLM judge can steer Bram in two ways. At run time it reads each of his drafts and sends the tense ones to the editor; that is the <a href="monitor.html">Judge in the Loop</a> experiment, and it worked. In training it can be the reward for RL, which is arm A7 below. PDD-soft (A5) trains on the editor’s word-level scores and uses a separate judge for evaluation. PDD-hard (A2) uses a judge to gate sampled rewrites. Once fitted, all three adapters can be evaluated with the runtime editor and gate off.</p>
     <div class="tscroll" role="region" aria-label="Adapter and judge compared" tabindex="0">
     <table class="t cmp3">
       <thead><tr><th></th><th>Judge at run time</th><th>Adapter, RL from the judge (A7)</th><th>Adapter, PDD (A5)</th></tr></thead>
@@ -188,7 +317,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
       </tbody>
     </table>
     </div>
-    <p>The trade is between a loop you can watch and a change the model carries. The runtime loop leaves a record of every edit, but it pays for two extra models on every turn of every chat and can only repair a draft after it is written. An adapter costs nothing in the chat and acts from the first word, but its effect shows only in aggregate, which is why the test runs it on fresh chats with a blind judge. Between the two adapters, the question is whether 2,900 scores per draft teach more than one (P6, P7).</p>
+    <p>The runtime setup edits replies during the chat. In the proposed adapter comparison, both training methods update the same kind of LoRA and both run with the editor off at test time. The difference is the signal used to learn the update. The judge’s score supplies one advantage across the sampled reply. PDD-soft gives a target distribution at each aligned position, so the loss specifies which candidates Bram is underweighting or overweighting.</p>
   </section>
 
   <section id="chat-test">
@@ -197,143 +326,58 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
     <table class="t">
       <thead><tr><th>Arm</th><th>Training signal</th><th>Question it answers</th></tr></thead>
       <tbody>
-        <tr><td class="n">A7 RL-judge</td><td>Policy gradient from one calm score per draft</td><td>How much does a whole-draft reward teach?</td></tr>
+        <tr><td class="n">A7 RL-judge</td><td>LLM-as-a-judge baseline, using a calm score per draft as the RL reward</td><td>How much does a whole-draft reward teach?</td></tr>
         <tr><td class="n">A2 PDD-hard</td><td>Cross-entropy on replaced tokens in accepted rewrites</td><td>How much do sampled corrections teach?</td></tr>
         <tr><td class="n">A5 PDD-soft</td><td>Match the distribution reweighted by the editor’s token scores</td><td>Do scores for alternatives help?</td></tr>
         <tr><td class="n">A6 PDD-random</td><td>As A5, with a random direction in place of calm</td><td>Is it calm, or just LLaDA’s word lists?</td></tr>
-        <tr><td class="n">A0 base</td><td>None</td><td>Baseline</td></tr>
+        <tr><td class="n">A0 base</td><td>None</td><td>Untrained control</td></tr>
       </tbody>
     </table>
+    <p class="note">A7 uses Qwen3.5-9B as the training judge in a GRPO-style update. Its reward is one calm score per draft. Other published LLM-as-a-judge methods use several rubric criteria. The held-out Mixtral judge scores all arms after training. <a href="https://proceedings.mlr.press/v235/lee24t.html">Direct RLAIF</a> · <a href="https://arxiv.org/abs/2605.08061">Rubric-grounded RL</a></p>
+    <p><b>The sample-efficiency test.</b> Can PDD-soft at 600 drafts score no more than 0.2 calm points below the LLM-as-a-judge baseline at 1,800? Measure both on fresh chats and count editor passes and judge calls separately. A hard-target learning curve would show how a pipeline built around accepted replacements compares with one built around target distributions. <a href="index.html#pdd-loss">Training gradients and objectives</a> · <a href="index.html#cartridges">Free time and swappable adapters</a></p>
     <p class="note">A1 uses the runtime editor as a reference for the size of the effect. A3 and A4 control for unguided rewrites and whole-draft supervision. A8 tests gradients through LLaDA if soft targets beat hard targets.</p>
-
-    <figure class="fig app" id="apparatus">
-<style>
-.app{--amb:#b45309}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .app{--amb:#f59e0b}}
-.app img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
-.app h3{margin:16px 0 4px}
-.app .lede{font-size:.94rem;margin-bottom:10px}
-.app .ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 8px}
-.app .lbl{font-size:.82rem;color:var(--muted)}
-.app input[type=range]{width:150px;accent-color:var(--accent)}
-.app .ctl b{font:500 .9rem var(--mono);min-width:2.2em}
-.app button{font:500 .84rem/1.2 var(--body);padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);cursor:pointer}
-.app button:hover{border-color:var(--accent)}
-.app button[aria-pressed=true]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
-.app #app-w{margin-left:auto}
-.app .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.app svg{display:block;width:100%;min-width:560px;height:auto}
-.app .ax{font:400 10.5px var(--body);fill:var(--muted)}
-.app .wd{font:500 11px var(--mono);fill:var(--fg)}
-.app .vl{font:500 10px var(--mono);fill:var(--fg)}
-.app .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.82rem;color:var(--muted);margin:2px 0 12px}
-.app .legend i{display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
-.app .legend .k0{border:1.5px solid var(--muted)}.app .legend .k1{background:var(--accent)}
-.app .legend .k2{border-top:2px dashed var(--accent);height:0;border-radius:0;vertical-align:3px}.app .legend .k3{background:var(--amb)}
-.app .hyp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media (max-width:640px){.app .hyp{grid-template-columns:1fr}}
-.app .hyp button{text-align:left;padding:9px 12px}
-.app .hyp button b{font-family:var(--mono);margin-right:6px}
-.app .card{margin:10px 0 14px;padding:12px 15px;border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:10px;background:var(--bg);font-size:.93rem}
-.app .card.on{border-left-color:var(--amb)}
-.app .card p{margin:0 0 7px}.app .card p:last-child{margin:0}
-.app .card .k{font:600 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:6px}
-.app .app-reference{margin:12px 0}
-.app .app-reference summary{cursor:pointer;font-weight:600}
-.app .app-reference[open] summary{margin-bottom:8px}
-</style>
-      <h3>What stays when the teacher leaves?</h3>
-      <p class="lede">Try one gap from the rewrite, “…getting a ___ build”. The slider controls how strongly the editor’s scores shape the training target. Then withdraw the teacher and try a possible outcome. The probabilities are illustrative.</p>
-      <div class="ctl">
-        <label class="lbl" for="app-l">Guidance strength λ</label><input type="range" id="app-l" min="0" max="6" step="0.5" value="2"><b id="app-lv">2</b>
-        <button type="button" id="app-w" aria-pressed="false">Withdraw teacher</button>
-      </div>
-      <div class="scroll"><svg id="app-svg" viewBox="0 0 640 236" role="img" aria-label="Next-word probabilities at one slot"></svg></div>
-      <div class="legend" id="app-legend"></div>
-      <div class="hyp" role="group" aria-label="Hypotheses for what remains">
-        <button type="button" data-h="A" aria-pressed="false"><b>A</b>Keeps the tendency</button>
-        <button type="button" data-h="B" aria-pressed="false"><b>B</b>Overcorrects</button>
-        <button type="button" data-h="C" aria-pressed="false"><b>C</b>Effect fades</button>
-      </div>
-      <div class="card" id="app-card" aria-live="polite"></div>
-      <details class="app-reference">
-        <summary>Training signals diagram</summary>
-        <img src="assets/diffuse-dream-pdd-training-signals.png" width="1984" height="1120" loading="lazy" decoding="async" alt="Comparison of three training arms. Judge reward supplies one score per draft, hard targets replace only selected tokens, and soft targets reweight several candidates at each position. An illustrative chart compares base and guided probabilities at one position. Evaluation fits a LoRA adapter, withdraws the editor, and scores fresh chats.">
-      </details>
-      <figcaption>The chart shows one token choice. The experiment measures whether a shift persists over many turns.</figcaption>
-<script>
-(() => {
-  const W = ["stable","solid","clean","decent","functional","good","working","new","fixed","quick"];
-  const P0 = [.08,.05,.07,.05,.06,.10,.34,.06,.07,.12];
-  const Z = [-.9,-.7,-.5,-.2,-.1,0,.2,.3,.4,.9];
-  const tilt = (l) => { const u = P0.map((p, i) => p * Math.exp(-l * Z[i])); const s = u.reduce((a, b) => a + b, 0); return u.map((x) => x / s); };
-  const mix = (a, b, w) => a.map((x, i) => w * x + (1 - w) * b[i]);
-  const H = {
-    A: {name: "Keeps the tendency", after: (l) => mix(tilt(l), P0, .85),
-      slot: "After withdrawal, several calmer options stay more likely.",
-      test: "The soft-target adapter stays calmer than base late in fresh chats, with topic, length and capability intact.",
-      mean: "Then P6 and P8 tell us whether the effect is stronger than judge rewards or sampled corrections."},
-    B: {name: "Overcorrects", after: (l) => l > 0 ? tilt(Math.max(4 * l, 10)) : P0.slice(),
-      slot: "The adapter puts nearly all its probability on “stable”.",
-      test: "Calm rises while responses become repetitive, lose the thread, or score worse on the capability check.",
-      mean: "The adapter may have learned a rigid habit. The Commons Game pilot gives us a reason to look for this."},
-    C: {name: "Effect fades", after: (l) => mix(P0, tilt(l), .9),
-      slot: "The probabilities return close to Bram’s original distribution.",
-      test: "With the editor off, the soft-target adapter scores about the same as the base model on late-chat calm.",
-      mean: "Runtime editing helped in some chats. The adapter would have failed to carry that effect forward."}
-  };
-  const st = {l: 2, out: false, h: null};
-  const $ = (id) => document.getElementById(id);
-  const svg = $("app-svg"), card = $("app-card"), wbtn = $("app-w"), legend = $("app-legend");
-  const hb = [...document.querySelectorAll(".app .hyp button")];
-  const pct = (x) => (x * 100 < 9.5 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
-  const X0 = 42, PW = 588, Y0 = 18, PH = 160, slot = PW / W.length;
-  const y = (p) => Y0 + PH * (1 - p);
-  function draw() {
-    const T = tilt(st.l), A = st.out && st.h ? H[st.h].after(st.l) : null;
-    let g = "";
-    for (const t of [0, .25, .5, .75, 1]) g += `<line x1="${X0}" x2="${X0 + PW}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${X0 - 6}" y="${y(t) + 3.5}" text-anchor="end" class="ax">${t * 100}%</text>`;
-    const fill = A || (st.out ? null : T), fcol = A ? "var(--amb)" : "var(--accent)";
-    const top = fill ? fill.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map((d) => d[1]) : [];
-    W.forEach((w, i) => {
-      const cx = X0 + slot * (i + .5);
-      g += `<g><title>${w}: Bram ${pct(P0[i])} · target ${pct(T[i])}${A ? ` · after, hypothesis ${st.h} ${pct(A[i])}` : ""}</title>`;
-      g += `<rect x="${cx - slot / 2}" y="${Y0}" width="${slot}" height="${PH + 34}" fill="transparent"/>`;
-      g += `<rect x="${cx - 17}" y="${y(P0[i])}" width="34" height="${Math.max(PH * P0[i], .5)}" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`;
-      if (fill) g += `<rect x="${cx - 9}" y="${y(fill[i])}" width="18" height="${Math.max(PH * fill[i], .5)}" rx="3" fill="${fcol}" stroke="var(--panel)" stroke-width="1"/>`;
-      if (st.out) g += `<line x1="${cx - 19}" x2="${cx + 19}" y1="${y(T[i])}" y2="${y(T[i])}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>`;
-      if (top.includes(i)) {
-        const above = [P0[i], st.out ? T[i] : 0].filter((v) => v > fill[i]);
-        const ly = !above.length || y(fill[i]) - y(Math.min(...above)) >= 16 ? y(fill[i]) - 5 : y(Math.max(...above)) - 6;
-        g += `<text x="${cx}" y="${ly}" text-anchor="middle" class="vl">${pct(fill[i])}</text>`;
-      }
-      g += `<text x="${cx}" y="${Y0 + PH + 16}" text-anchor="middle" class="wd">${w}</text></g>`;
-    });
-    g += `<line x1="${X0}" x2="${X0 + PW}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-width="1"/>`;
-    g += `<text x="${X0}" y="${Y0 + PH + 38}" class="ax">← calmer by the editor’s score</text><text x="${X0 + PW}" y="${Y0 + PH + 38}" text-anchor="end" class="ax">tenser →</text>`;
-    svg.innerHTML = g;
-    const lab = (arr) => W.map((w, i) => `${w} ${pct(arr[i])}`).join(", ");
-    svg.setAttribute("aria-label", `Next-word probabilities at one slot. Bram’s own: ${lab(P0)}. Target at λ ${st.l}: ${lab(T)}.` + (A ? ` After withdrawal under hypothesis ${st.h}: ${lab(A)}.` : ""));
-    legend.innerHTML = `<span><i class="k0"></i>Bram’s own, π₀ (adapter off)</span>` +
-      (st.out ? `<span><i class="k2"></i>target, editor gone</span>` + (A ? `<span><i class="k3"></i>adapter after training, hypothesis ${st.h}</span>` : "")
-              : `<span><i class="k1"></i>target π* the editor makes (λ = ${st.l})</span>`);
-    $("app-lv").textContent = st.l;
-    wbtn.textContent = st.out ? "Restore teacher" : "Withdraw teacher";
-    wbtn.setAttribute("aria-pressed", st.out);
-    hb.forEach((b) => b.setAttribute("aria-pressed", st.out && b.dataset.h === st.h));
-    card.classList.toggle("on", !!A);
-    if (!st.out) card.innerHTML = `<p><span class="k">training</span>The filled bars show the target the soft-target adapter would train on. Withdraw the teacher to explore what the adapter might retain.</p>`;
-    else if (!A) card.innerHTML = `<p><span class="k">editor withdrawn</span>The dashed marks show the old training target. Pick a hypothesis to see a possible adapter distribution after withdrawal.</p>`;
-    else if (st.l === 0) card.innerHTML = `<p><span class="k">λ = 0</span>With no tilt the target is Bram’s own distribution, so there is nothing to keep or lose. Raise λ.</p>`;
-    else { const h = H[st.h]; card.innerHTML = `<p><b>${st.h} · ${h.name}.</b> <span class="k">at this slot</span>${h.slot}</p><p><span class="k">in the test</span>${h.test}</p><p><span class="k">it would mean</span>${h.mean}</p>`; }
-  }
-  $("app-l").addEventListener("input", (e) => { st.l = +e.target.value; draw(); });
-  wbtn.addEventListener("click", () => { st.out = !st.out; draw(); });
-  hb.forEach((b) => b.addEventListener("click", () => { st.out = true; st.h = st.h === b.dataset.h ? null : b.dataset.h; draw(); }));
-  draw();
-})();
-</script>
+    <h3 id="gradient-paths">Where the forward and backward passes run</h3>
+    <p>LoRA changes the map from Bram’s hidden states to his next-token probabilities. Judge-based RL samples replies from that distribution and estimates how changing the policy affects the expected score. In the direct PDD follow-up, LLaDA maps tokens to a feature vector and we minimize its squared distance from a target for calm. The feature gradient provides a local direction for the update. A controlled test would tell us whether that direction saves drafts.</p>
+    <figure class="pdd-fig" aria-label="Forward and backward paths for judge reward, soft targets, and direct backpropagation">
+      <ul class="signal-rows" role="list">
+        <li>
+          <strong>A7 · Autoregressive judge</strong>
+          <div>
+            <dl class="gradient-traces">
+              <div><dt>Forward</dt><dd>Sample four replies per context → Qwen judge scores each reply</dd></div>
+              <div class="backward"><dt>Backward in Bram</dt><dd>LoRA weights ← sampled-token log probabilities ← policy loss</dd></div>
+            </dl>
+            <p class="signal-example">The scores determine a reply-level advantage for each sample. The fixed rewards enter Bram’s policy-gradient estimate.</p>
+          </div>
+        </li>
+        <li>
+          <strong>A5 · Diffusion inpainting</strong>
+          <div>
+            <dl class="gradient-traces">
+              <div><dt>Forward</dt><dd>Mask part of Bram’s draft → LLaDA reads both sides → propose refill tokens</dd></div>
+              <div class="backward"><dt>Backward in LLaDA</dt><dd>Masked input embeddings ← frozen LLaDA ← calmness loss</dd></div>
+              <div><dt>Save targets</dt><dd>Use the input gradient to score candidates and reweight Bram’s base probabilities.</dd></div>
+              <div class="backward"><dt>Backward in Bram</dt><dd>LoRA weights ← next-token logits ← KL loss against the saved targets</dd></div>
+            </dl>
+            <p class="signal-example">These are two separate backward passes. LLaDA’s gradient helps decide what to teach. Bram’s loss updates his LoRA.</p>
+          </div>
+        </li>
+        <li>
+          <strong>A8 · Direct backprop</strong>
+          <div>
+            <dl class="gradient-traces">
+              <div><dt>Forward</dt><dd>Bram’s logits → sampled tokens → frozen LLaDA feature vector → squared distance to target</dd></div>
+              <div class="backward"><dt>Backward to LoRA</dt><dd>LoRA weights ← Bram’s logits ← straight-through token step ← frozen LLaDA ← calmness loss</dd></div>
+            </dl>
+            <p class="signal-example">This follow-up sends the feature-loss gradient into the adapter. A differentiable autoregressive judge would be the matched control.</p>
+          </div>
+        </li>
+      </ul>
+      <figcaption>Right arrows show what moves forward and left arrows show what the loss differentiates through. Base and evaluator weights stay frozen.</figcaption>
     </figure>
+    <p><b>What makes the direct path possible?</b> A sampled token ID breaks the gradient path. A straight-through estimator can feed real tokens to the evaluator on the forward pass and use a soft approximation on the backward pass. The proposed A8 arm would do this with LLaDA’s calm objective. A matched judge arm would need access to an open-weight judge with a differentiable score, such as a score computed from rubric-label logits. The backward pass is approximate and adds compute. <a href="https://arxiv.org/abs/1611.01144">Straight-through Gumbel-Softmax</a></p>
+    <p><b>Could the features come from a different encoder?</b> A JEPA-style predictor is a possible follow-up for learning the feature space. The current design uses LLaDA’s hidden states and a target derived from paired calm and agitated text. <a href="https://arxiv.org/abs/2301.08243">I-JEPA, an example of prediction in representation space</a></p>
+    <p><b>How to tell what helps.</b> Use the same score for judge-based RL and backpropagation through the judge to isolate the training method. Then compare the direct judge and diffusion arms with the same base, LoRA rank, and held-out chats. Report drafts and total compute needed to reach comparable calm while preserving topic and capability, with both evaluators removed from generation.</p>
   </section>
 
   <section id="predictions">
