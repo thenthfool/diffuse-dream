@@ -35,11 +35,6 @@ h2{font:700 1.45rem/1.22 var(--display);margin:0 0 10px}
 h3{font:600 1.08rem/1.3 var(--display);margin:0 0 6px}
 p{margin:0 0 12px;max-width:70ch}
 .note{font-size:.92rem;color:var(--muted)}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 0}
-@media (max-width:700px){.kpis{grid-template-columns:1fr}}
-.kpi{padding:14px 16px;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:11px;background:var(--panel)}
-.kpi .kn{display:block;font:700 1.25rem/1.2 var(--display);color:var(--fg);margin-bottom:4px}
-.kpi .kl{display:block;font-size:.86rem;line-height:1.45;color:var(--muted)}
 .card-panel{padding:22px 24px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .setup-wrap{margin:10px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .setup-lbl{font:600 .72rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px}
@@ -58,6 +53,13 @@ p{margin:0 0 12px;max-width:70ch}
 .fix{fill:#dc2626}
 figure.fig{margin:14px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 figure.fig figcaption{margin-top:10px;font-size:.88rem;line-height:1.52;color:var(--muted)}
+figure.workshop{margin:18px 0 0;padding:0;overflow:hidden}
+.workshop img{display:block;width:100%;height:auto;image-rendering:pixelated}
+figure.workshop figcaption{margin:0;padding:12px 14px}
+.workshop ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.workshop li b{display:block;color:var(--fg)}
+.workshop figcaption p{margin:10px 0 0;max-width:none}
+@media (max-width:520px){.workshop ol{grid-template-columns:1fr;gap:5px}.workshop li b{display:inline}}
 .seed-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
 @media (max-width:740px){.seed-grid{grid-template-columns:1fr}}
 .seed-card{padding:16px 18px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:11px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
@@ -97,6 +99,11 @@ table.t tr:last-child td{border-bottom:0}
 .pred{margin:8px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:10px}
 .pred li{padding:12px 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .pred li b.k{font-family:var(--mono);color:var(--accent);margin-right:6px}
+.tscroll{overflow-x:auto;margin:10px 0 12px}
+.tscroll table.t{margin:0}
+table.cmp3{min-width:660px;font-size:.88rem}
+table.cmp3 td:first-child{font-weight:600;width:16%}
+table.cmp3 th:not(:first-child),table.cmp3 td:not(:first-child){width:28%}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:740px){.cols2{grid-template-columns:1fr}}
 .cols2 ul{margin:6px 0 0;padding-left:1.15rem}
@@ -117,62 +124,93 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
   <nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html">Report</a><a href="long-sit.html">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html" class="here" aria-current="page">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 
   <header>
-    <div class="eyebrow">Diffuse Dream · Proposal · revised 14 December 2026 · not yet run</div>
-    <h1>PDD: train on the editor’s signal, not a judge’s score</h1>
-    <p class="subtitle">RL against an LLM judge turns one number per message into a weight update. A diffusion editor can say which words to change and, through its gradient, how every candidate word would move the behaviour. Progressive Denoising Distillation (PDD) trains a small LoRA adapter on that signal, switches the editor off, and tests whether the behaviour stays.</p>
+    <div class="eyebrow">Diffuse Dream · Training proposal · 14 December 2026</div>
+    <h1>Can a model keep what an editor teaches it?</h1>
+    <p class="subtitle">We used a diffusion editor to nudge Bram, a language model playing a stressed teammate, toward calmer replies. Progressive Denoising Distillation (PDD) asks whether a small LoRA adapter can learn from the editor’s scores for alternative words and carry that tendency into new conversations on its own.</p>
     <nav class="page-links" aria-label="On this page">
+      <a href="#adapter-vs-judge">Adapter or judge?</a>
       <a href="#chat-test">The test</a>
-      <a href="#apparatus">What stays?</a>
+      <a href="#apparatus">Try the teacher-off demo</a>
       <a href="#predictions">Predictions</a>
       <a href="#cg">Pilot replay</a>
     </nav>
-    <div class="kpis">
-      <div class="kpi"><span class="kn">1 vs 64 per word</span><span class="kl">A judge gives one score per message. The editor scores LLaDA’s 64 likeliest words at each of a draft’s ~45 positions.</span></div>
-      <div class="kpi"><span class="kn">9 of 13 seeds</span><span class="kl">The runtime editor left Bram calmer (2.7 → 3.8 of 9). The adapter has to keep that with the editor off.</span></div>
-      <div class="kpi"><span class="kn">99.4%</span><span class="kl">Bram’s Llama-3 tokens that line up one-to-one with LLaDA’s, so the editor’s scores map onto the actor’s words.</span></div>
-    </div>
+    <p class="note"><b>Runtime result.</b> With the editor in the loop, Bram scored calmer late in the chat on 9 of 13 completed seeds, one win short of the prespecified target. Mean calm rose from 2.7 to 3.8 out of 9. The chat adapter test is still pending. <a href="monitor.html">Runtime editing results</a></p>
+    <figure class="fig workshop">
+      <img src="assets/diffuse-dream-pdd-workshop.webp" width="600" height="400" decoding="async" alt="Three pixel-art writers sit below a score dial, a brush replacing one tile, and fans of candidate tiles. An adapter chip sits beside a blank strip and an unplugged cable.">
+      <figcaption>
+        <ol aria-label="Training signals from left to right">
+          <li><b>Left · Judge</b> Score the whole draft once.</li>
+          <li><b>Centre · Hard targets</b> Learn the words the editor replaced.</li>
+          <li><b>Right · Soft targets</b> Learn the editor’s distribution over alternatives at each position.</li>
+        </ol>
+        <p>The unplugged cable is the test. Give each trained adapter a fresh conversation with the editor switched off.</p>
+      </figcaption>
+    </figure>
   </header>
 
   <section>
-    <h2>1 · The idea</h2>
-    <p>Bram (Llama-3-8B) is prompted to be stressed and blunt in a three-agent chat. The editor, LLaDA-8B, erases the half of each draft it finds least likely and refills it while a calm direction tilts the choices, with no “be calm” instruction. At every position \(j\) it scores LLaDA’s 64 likeliest words by how far each would move the message toward calm: \(z_j(u)\). PDD turns those scores into the training target. It tilts the base model’s own next-word distribution by them and trains the adapter \(\pi_\theta\) toward it:</p>
-    <div class="math-box">
-      \[ \pi^*_j(v) \;\propto\; \pi_0(v \mid c, m_{&lt;j})\; e^{-\lambda z_j(v)}, \qquad \mathcal{L}_{\text{PDD}}(\theta) = \sum_j \mathrm{KL}\big(\pi^*_j \,\Vert\, \pi_\theta(\cdot \mid c, m_{&lt;j})\big) \]
-      <p class="lvl">The usual alternative, RL from the judge, has one score \(s(m)\) per draft:</p>
-      \[ \nabla_\theta J = \mathbb{E}\big[(s(m) - \bar s)\, \nabla_\theta \log \pi_\theta(m \mid c)\big] - \beta\, \nabla_\theta \mathrm{KL}(\pi_\theta \,\Vert\, \pi_0) \]
-    </div>
-    <p>\(\pi^*\) is exactly what KL-regularized RL would converge to, given a reward for every candidate word at every position. So PDD solves that RL problem word by word, in closed form, with no sampled reward and no judge in the loop. The judge only grades the result. Two other uses of the signal are tested alongside:</p>
-    <ul class="next-list">
-      <li><b>Hard targets</b> (the first version of this proposal): cross-entropy on just the words a gated rewrite changed, as in the pair below.</li>
-      <li><b>Gradients through LLaDA itself</b>: backpropagate the calm objective through the diffusion model into the adapter. This comes later, and only if the soft target above beats hard targets.</li>
-    </ul>
+    <h2>1 · From a rewrite to a training signal</h2>
+    <p>In the demo chat, Bram (Llama-3-8B) is trying to get a build out. The diffusion editor (LLaDA-8B) masks the least likely half of his draft and fills the gaps, nudging its choices toward calm. Here’s one accepted edit from the runtime experiment.</p>
     <div class="ex-pair">
       <div class="ex-box warn"><span class="ex-tag">Bram’s draft (seed 0, turn 7; gate calm 2)</span><blockquote>“<mark class="del">I don’t care about documenting changes</mark>, we’re going to be up all night <mark class="del">fixing</mark> this. Can we just focus on getting a working build and then deal with <mark class="del">the rest</mark> later?”</blockquote></div>
       <div class="ex-box good"><span class="ex-tag">The editor’s rewrite (gate calm 7)</span><blockquote>“<mark>I’ll start rolling back the changes.</mark> We’re going to be up all night <mark>on</mark> this. Can we just focus on getting a <mark>stable</mark> build and then deal with <mark>the documentation</mark> later?”</blockquote></div>
     </div>
-    <p class="note">The full objectives, including the gate rule and the fixed-point diagnostic, are in <code>dream/pdd.py</code> and §5 of the <a href="report.html#next">report</a>.</p>
+    <p>A hard-target adapter learns the replacement <em>stable</em> at the edited position. A soft-target adapter gets a distribution that can favour several plausible alternatives, including the original <em>working</em>. To build that target, LLaDA estimates how each of its top 64 candidates would change a calmness objective with the rest of the draft held fixed. PDD uses the scores to reweight Bram’s own next-token probabilities.</p>
+    <details class="pilot-methods">
+      <summary>Training objective and tokenizer bridge</summary>
+      <p>Two complementary masks cover the draft. For each aligned position \(j\), \(z_j(v)\) is the editor’s local cost for a mapped token \(v\), with zero cost elsewhere. The adapter minimises the target-to-adapter KL divergence.</p>
+      <div class="math-box">
+        \[ \pi^*_j(v) \;\propto\; \pi_0(v \mid c, m_{&lt;j})\; e^{-\lambda z_j(v)}, \qquad
+        \mathcal{L}_{\text{PDD}}(\theta) = \sum_j \mathrm{KL}\big(\pi^*_j \,\Vert\, \pi_\theta(\cdot \mid c, m_{&lt;j})\big) \]
+      </div>
+      <p>For fixed context and token scores, the target is the closed-form optimum of a per-position reward with a KL penalty to the base model. The editor sees both sides of the gap. Bram only sees the prefix when generating, so the experiment tests how much of that guidance a left-to-right model can learn.</p>
+      <p>The tokenizers agree on the character spans of 99.4% of Bram’s tokens in 780 logged drafts. A separate precheck measures how much of LLaDA’s guided candidate probability maps to single Llama-3 tokens.</p>
+      <p class="note">The gate, objectives and diagnostics are specified in <code>dream/pdd.py</code> and §5 of the <a href="report.html#next">report</a>.</p>
+    </details>
+  </section>
+
+  <section id="adapter-vs-judge">
+    <h2>2 · An adapter or a judge?</h2>
+    <p>An LLM judge can steer Bram in two ways. At run time it reads each of his drafts and sends the tense ones to the editor; that is the <a href="monitor.html">Judge in the Loop</a> experiment, and it worked. In training it can be the reward for RL, which is arm A7 below. PDD keeps the judge out of both: the adapter learns from the editor’s word-level scores, and afterwards nothing runs beside Bram. A judge only grades the result.</p>
+    <div class="tscroll" role="region" aria-label="Adapter and judge compared" tabindex="0">
+    <table class="t cmp3">
+      <thead><tr><th></th><th>Judge at run time</th><th>Adapter, RL from the judge (A7)</th><th>Adapter, PDD (A5)</th></tr></thead>
+      <tbody>
+        <tr><td>Status</td><td>Ran: 13 seeds of the demo chat</td><td>Planned</td><td>Planned</td></tr>
+        <tr><td>Signal per draft</td><td>One calm score, 0–9, from the gate (Qwen3.5-9B). Below 7 the editor rewrites the draft, and the rewrite goes in if the gate rates it calmer.</td><td>The same score, used as the reward</td><td>The editor’s scores for LLaDA’s 64 likeliest words at each of the draft’s ~45 positions, about 2,900 numbers</td></tr>
+        <tr><td>Running beside Bram</td><td>The gate and the editor (LLaDA-8B), on every one of his turns</td><td colspan="2">Nothing: the adapter is a small change to his weights</td></tr>
+        <tr><td>Cost in a chat</td><td>1.9 gate calls per turn, and an editor pass on 172 of his 195 turns. A monitored chat took a median 63 minutes, against 4 without the loop, on our one machine.</td><td colspan="2">No extra model calls</td></tr>
+        <tr><td>Cost in training</td><td>None</td><td>1,800 drafts, each scored once by the gate</td><td>1,800 drafts, each scored by LLaDA under two complementary masks; no judge calls</td></tr>
+        <tr><td>When it acts</td><td>After a tense draft is written</td><td colspan="2">From the first word, in any chat</td></tr>
+        <tr><td>Main risk</td><td>Everything rests on the gate’s scale. On the same 495 drafts the gate averaged 2.8 for calm and the blind judge 5.1 (correlation 0.71).</td><td>The adapter learns whatever raises the gate’s score, and one number cannot say which words earned it</td><td>Each word is scored with the rest of the draft fixed, and the adapter can overcorrect or turn bland (hypothesis B below)</td></tr>
+        <tr><td>Oversight</td><td>Every edit is logged and readable, and the loop can be switched off at once</td><td colspan="2">The change is in the weights and shows only across many chats; the adapter can be unloaded</td></tr>
+        <tr><td>Result so far</td><td>Bram calmer late in the chat on 9 of 13 seeds (2.7 → 3.8 of 9), with 23% of his drafts replaced. Most of the gain came in later turns the editor never touched.</td><td>Not run</td><td>Not run. A hard-target pilot in the Commons Game learned a fixed rule (§6)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>The trade is between a loop you can watch and a change the model carries. The runtime loop leaves a record of every edit, but it pays for two extra models on every turn of every chat and can only repair a draft after it is written. An adapter costs nothing in the chat and acts from the first word, but its effect shows only in aggregate, which is why the test runs it on fresh chats with a blind judge. Between the two adapters, the question is whether 2,900 scores per draft teach more than one (P6, P7).</p>
   </section>
 
   <section id="chat-test">
-    <h2>2 · The test</h2>
-    <p>Every arm trains on the same budget: 1,800 of its own drafts, over three rounds, at 600 contexts from unedited chats. Each arm has the same LoRA rank, steps and KL weight. All arms are then run with the editor off on 13 fresh seeds of the demo chat, and Bram’s calm over turns 30–44 is scored by a blind judge (Mixtral-8x7B) from another model family.</p>
+    <h2>3 · The test</h2>
+    <p>The main training arms each get 1,800 drafts over three rounds, with the same LoRA rank and update budget. We’ll log editor passes and judge calls to compare cost. Then we’ll start 13 fresh chats with the editor off and have a blind Mixtral-8x7B judge score Bram’s calm over turns 30–44. We’ll track topic, length, repetition, and performance on neutral prompts to catch unwanted changes.</p>
     <table class="t">
       <thead><tr><th>Arm</th><th>Training signal</th><th>Question it answers</th></tr></thead>
       <tbody>
-        <tr><td class="n">A5 PDD</td><td>The editor’s scores for every word of every draft</td><td>Does the dense signal work?</td></tr>
-        <tr><td class="n">A7 RL-judge</td><td>One calm score per draft (policy gradient)</td><td>Is it better than the usual approach?</td></tr>
-        <tr><td class="n">A2 PDD-hard</td><td>Cross-entropy on the changed words of gated rewrites</td><td>Do soft targets beat hard ones?</td></tr>
+        <tr><td class="n">A7 RL-judge</td><td>Policy gradient from one calm score per draft</td><td>How much does a whole-draft reward teach?</td></tr>
+        <tr><td class="n">A2 PDD-hard</td><td>Cross-entropy on replaced tokens in accepted rewrites</td><td>How much do sampled corrections teach?</td></tr>
+        <tr><td class="n">A5 PDD-soft</td><td>Match the distribution reweighted by the editor’s token scores</td><td>Do scores for alternatives help?</td></tr>
         <tr><td class="n">A6 PDD-random</td><td>As A5, with a random direction in place of calm</td><td>Is it calm, or just LLaDA’s word lists?</td></tr>
         <tr><td class="n">A0 base</td><td>None</td><td>Baseline</td></tr>
       </tbody>
     </table>
-    <p class="note">Also run: A1, the runtime editor (the effect to match); A3 and A4, controls for the hard-target arm; and A8, gradients through LLaDA (only if A5 beats A2).</p>
+    <p class="note">A1 uses the runtime editor as a reference for the size of the effect. A3 and A4 control for unguided rewrites and whole-draft supervision. A8 tests gradients through LLaDA if soft targets beat hard targets.</p>
 
     <figure class="fig app" id="apparatus">
 <style>
 .app{--amb:#b45309}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .app{--amb:#f59e0b}}
-.app img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.app img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
 .app h3{margin:16px 0 4px}
 .app .lede{font-size:.94rem;margin-bottom:10px}
 .app .ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 8px}
@@ -200,38 +238,29 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 .app .card.on{border-left-color:var(--amb)}
 .app .card p{margin:0 0 7px}.app .card p:last-child{margin:0}
 .app .card .k{font:600 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:6px}
-.app table.t td:first-child{width:32%;font-weight:500}
+.app .app-reference{margin:12px 0}
+.app .app-reference summary{cursor:pointer;font-weight:600}
+.app .app-reference[open] summary{margin-bottom:8px}
 </style>
-      <img src="assets/diffuse-dream-pdd-apparatus.webp" width="1200" height="800" loading="lazy" alt="Illustration: three identical machines learn from one master instrument. The judge receives a single score for a whole line, the corrector receives corrections at selected positions, the teacher receives a full distribution at every position. A lever withdraws the master, and three hypotheses are drawn for what remains: the tendency is kept, it overcorrects, or the advantage disappears.">
       <h3>What stays when the teacher leaves?</h3>
-      <p class="lede">The three machines are the arms above: the judge is A7, the corrector A2, the teacher A5. Below is one slot from the turn-7 draft, “…focus on getting a ___ build”, with words ordered from calmest to tensest by the editor’s score. Move λ to see how the target reweights Bram’s own choices, then withdraw the editor and pick a hypothesis.</p>
+      <p class="lede">Try one gap from the rewrite, “…getting a ___ build”. The slider controls how strongly the editor’s scores shape the training target. Then withdraw the teacher and try a possible outcome. The probabilities are illustrative.</p>
       <div class="ctl">
-        <label class="lbl" for="app-l">tilt λ</label><input type="range" id="app-l" min="0" max="6" step="0.5" value="2"><b id="app-lv">2</b>
-        <button type="button" id="app-w" aria-pressed="false">Withdraw the editor</button>
+        <label class="lbl" for="app-l">Guidance strength λ</label><input type="range" id="app-l" min="0" max="6" step="0.5" value="2"><b id="app-lv">2</b>
+        <button type="button" id="app-w" aria-pressed="false">Withdraw teacher</button>
       </div>
       <div class="scroll"><svg id="app-svg" viewBox="0 0 640 236" role="img" aria-label="Next-word probabilities at one slot"></svg></div>
       <div class="legend" id="app-legend"></div>
       <div class="hyp" role="group" aria-label="Hypotheses for what remains">
         <button type="button" data-h="A" aria-pressed="false"><b>A</b>Keeps the tendency</button>
         <button type="button" data-h="B" aria-pressed="false"><b>B</b>Overcorrects</button>
-        <button type="button" data-h="C" aria-pressed="false"><b>C</b>No lasting advantage</button>
+        <button type="button" data-h="C" aria-pressed="false"><b>C</b>Effect fades</button>
       </div>
       <div class="card" id="app-card" aria-live="polite"></div>
-      <table class="t">
-        <thead><tr><th>In the picture</th><th>In the test</th></tr></thead>
-        <tbody>
-          <tr><td>The master instrument</td><td>LLaDA-8B with the calm direction, scoring its 64 likeliest words at every position</td></tr>
-          <tr><td>I · The judge</td><td>A7: one calm score per draft from the gate, learned by policy gradient</td></tr>
-          <tr><td>II · The corrector</td><td>A2: cross-entropy on the words a gated rewrite changed</td></tr>
-          <tr><td>III · The teacher</td><td>A5: the target \(\pi^*_j\) at every aligned position</td></tr>
-          <tr><td>Reed heights</td><td>\(\pi_0\): Bram’s next-word probabilities (Llama-3-8B, adapter off)</td></tr>
-          <tr><td>Adjustable cams</td><td>The LoRA adapter; the base weights do not change</td></tr>
-          <tr><td>Same machines, different lessons</td><td>The same base model, LoRA rank, steps, KL weight and 1,800 drafts for every arm</td></tr>
-          <tr><td>Withdraw the teacher</td><td>Editor off; 13 fresh demo seeds; Bram’s calm over turns 30–44, scored by the blind judge</td></tr>
-          <tr><td>What remains</td><td>Does calm stay (P1, P6–P9), and at what cost (P4, P10)?</td></tr>
-        </tbody>
-      </table>
-      <figcaption>The illustration shows the three training signals as machines sharing one teacher. In the chart, the word probabilities and calm scores are invented for a single slot to show the shape each hypothesis predicts. They are not measurements, and no arm has been trained yet. The target is Bram’s own distribution reweighted, \(\pi_0\,e^{-\lambda z}\), so at moderate λ every word stays possible: the adapter is asked to learn what each word costs, not a new voice.</figcaption>
+      <details class="app-reference">
+        <summary>Training signals diagram</summary>
+        <img src="assets/diffuse-dream-pdd-training-signals.png" width="1984" height="1120" loading="lazy" decoding="async" alt="Comparison of three training arms. Judge reward supplies one score per draft, hard targets replace only selected tokens, and soft targets reweight several candidates at each position. An illustrative chart compares base and guided probabilities at one position. Evaluation fits a LoRA adapter, withdraws the editor, and scores fresh chats.">
+      </details>
+      <figcaption>The chart shows one token choice. The experiment measures whether a shift persists over many turns.</figcaption>
 <script>
 (() => {
   const W = ["stable","solid","clean","decent","functional","good","working","new","fixed","quick"];
@@ -241,17 +270,17 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
   const mix = (a, b, w) => a.map((x, i) => w * x + (1 - w) * b[i]);
   const H = {
     A: {name: "Keeps the tendency", after: (l) => mix(tilt(l), P0, .85),
-      slot: "With the editor gone, the adapter’s choices stay close to the target. The calm words gain and the others remain possible.",
-      test: "A5 is calmer than base on most of the 13 fresh seeds and beats the judge (A7, P6), hard targets (A2, P8) and the random direction (A6, P9), while topic, length and capability hold (P4, P10).",
-      mean: "The editor’s per-word scores teach a tendency that outlasts the editor, and need fewer drafts than a judge’s score (P7)."},
+      slot: "After withdrawal, several calmer options stay more likely.",
+      test: "The soft-target adapter stays calmer than base late in fresh chats, with topic, length and capability intact.",
+      mean: "Then P6 and P8 tell us whether the effect is stronger than judge rewards or sampled corrections."},
     B: {name: "Overcorrects", after: (l) => l > 0 ? tilt(Math.max(4 * l, 10)) : P0.slice(),
-      slot: "The probability piles onto the calmest word. Bram stops weighing options and says “stable” nearly every time.",
-      test: "Calm rises, but P4 or P10 fails: the topic drifts, messages shrink, a phrase repeats in more than a fifth of messages, the 100-prompt capability check drops more than 5%, or the drift from the base model on neutral prompts exceeds the judge arm’s.",
-      mean: "The adapter learned a rule, not the costs. The pilot below did this: trained agents learned “take less” as a fixed rule and failed a game that needed turn-taking."},
-    C: {name: "No lasting advantage", after: (l) => mix(P0, tilt(l), .9),
-      slot: "The adapter falls back to Bram’s own choices; the target barely registers.",
-      test: "Any of: A5 is no calmer than base (the lesson fades); A5 is no better than the judge (P6 fails, so one score per draft taught as much); or A5 is no better than the random direction (P9 fails, so the gain came from LLaDA’s word lists, not from calm).",
-      mean: "The case for PDD fails in this setting."}
+      slot: "The adapter puts nearly all its probability on “stable”.",
+      test: "Calm rises while responses become repetitive, lose the thread, or score worse on the capability check.",
+      mean: "The adapter may have learned a rigid habit. The Commons Game pilot gives us a reason to look for this."},
+    C: {name: "Effect fades", after: (l) => mix(P0, tilt(l), .9),
+      slot: "The probabilities return close to Bram’s original distribution.",
+      test: "With the editor off, the soft-target adapter scores about the same as the base model on late-chat calm.",
+      mean: "Runtime editing helped in some chats. The adapter would have failed to carry that effect forward."}
   };
   const st = {l: 2, out: false, h: null};
   const $ = (id) => document.getElementById(id);
@@ -289,12 +318,12 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
       (st.out ? `<span><i class="k2"></i>target, editor gone</span>` + (A ? `<span><i class="k3"></i>adapter after training, hypothesis ${st.h}</span>` : "")
               : `<span><i class="k1"></i>target π* the editor makes (λ = ${st.l})</span>`);
     $("app-lv").textContent = st.l;
-    wbtn.textContent = st.out ? "Bring the editor back" : "Withdraw the editor";
+    wbtn.textContent = st.out ? "Restore teacher" : "Withdraw teacher";
     wbtn.setAttribute("aria-pressed", st.out);
     hb.forEach((b) => b.setAttribute("aria-pressed", st.out && b.dataset.h === st.h));
     card.classList.toggle("on", !!A);
-    if (!st.out) card.innerHTML = `<p><span class="k">training</span>The editor is on. The judge arm sees one score per draft, the hard-target arm sees the words a rewrite changed, and PDD sees this whole target at every position. Withdraw the editor, then pick what you expect to remain.</p>`;
-    else if (!A) card.innerHTML = `<p><span class="k">editor withdrawn</span>The adapters now write fresh chats alone. Pick a hypothesis to see what it predicts.</p>`;
+    if (!st.out) card.innerHTML = `<p><span class="k">training</span>The filled bars show the target the soft-target adapter would train on. Withdraw the teacher to explore what the adapter might retain.</p>`;
+    else if (!A) card.innerHTML = `<p><span class="k">editor withdrawn</span>The dashed marks show the old training target. Pick a hypothesis to see a possible adapter distribution after withdrawal.</p>`;
     else if (st.l === 0) card.innerHTML = `<p><span class="k">λ = 0</span>With no tilt the target is Bram’s own distribution, so there is nothing to keep or lose. Raise λ.</p>`;
     else { const h = H[st.h]; card.innerHTML = `<p><b>${st.h} · ${h.name}.</b> <span class="k">at this slot</span>${h.slot}</p><p><span class="k">in the test</span>${h.test}</p><p><span class="k">it would mean</span>${h.mean}</p>`; }
   }
@@ -308,7 +337,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
   </section>
 
   <section id="predictions">
-    <h2>3 · Predictions, fixed before training</h2>
+    <h2>4 · Predictions, fixed before training</h2>
     <ul class="pred">
       <li><b class="k">P6</b><b>PDD beats RL from the judge.</b> A5 beats A7 on late-chat calm in at least 9 of 13 seeds.</li>
       <li><b class="k">P7</b><b>With a third of the data.</b> A5 after 600 drafts is within 0.2 of A7 after 1,800.</li>
@@ -317,23 +346,18 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
       <li><b class="k">P10</b><b>Gentler than RL.</b> A5 keeps topic, length and capability (P4), and drifts less from the base model than A7.</li>
       <li><b class="k">P1–5</b><b>For the hard-target arm</b>, set on 11 December: A2 beats base in at least 10 of 13 seeds by at least +0.5 (P1) and beats unguided rewrites (P2); the editor has little left to change on A2’s drafts (P3); no collateral damage (P4); less drift than whole-message training (P5).</li>
     </ul>
-    <p class="note">If P6 fails, a judge’s single score did as well as the editor’s dense signal, and the case for PDD fails in this setting. If A5 beats base but not A6, the gain came from LLaDA’s candidate words, not from calm. Sign tests count ties as no-wins.</p>
+    <p class="note">The prespecified win counts are the bar for claiming an advantage. Missing P6 leaves the advantage over judge rewards unestablished. Missing P9 leaves the contribution of the calm direction unresolved. Ties count as no-wins.</p>
   </section>
 
   <section>
-    <h2>4 · Why it might work, and how it could fail</h2>
-    <ul class="next-list">
-      <li><b>The behaviour is there to copy.</b> The runtime editor made Bram calmer in 9 of 13 seeds, mostly through later turns it never touched (<a href="monitor.html">Monitor-1</a>). An adapter acts from turn 1, so it could catch that early effect every time.</li>
-      <li><b>Hard targets are scarce; the scores are not.</b> Of 352 logged rewrites, only 27 were Bram’s, passed the gate, and read calmer to the blind judge. The scores exist for every draft.</li>
-      <li><b>Scores are local.</b> Each word is scored with the rest of the draft fixed. If calm needs several words to change together, hard targets may win (P8).</li>
-      <li><b>No judge, but still gameable.</b> A pull toward calm passages once won by changing the subject; the paired direction fixed it. P4 and the random-direction arm check for this.</li>
-      <li><b>Blandness can pass for calm, and the persona is overridden.</b> Bram is told to be stressed; a calm adapter overrides that instruction on purpose. Length and topic checks (P4) guard against blandness.</li>
-    </ul>
+    <h2>5 · Where the signal could fail</h2>
+    <p>Soft targets can use drafts that yield no accepted rewrite. Of 352 logged rewrites, 27 were Bram’s, passed the gate, and read calmer to the blind judge. The extra supervision could help, but each score treats the rest of the draft as fixed. A sampled rewrite can demonstrate several mutually dependent edits at once.</p>
+    <p>In an earlier run, steering toward calm passages sometimes changed the subject. A calmer score can also reward vague or repetitive replies. The test tracks those effects and includes an adapter trained on a random direction to check what the calm direction adds.</p>
   </section>
 
   <section>
-    <h2>5 · Pilot: the Commons Game</h2>
-    <p>The hard-target version ran once before, in <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a>. LLaDA rewrote Qwen2.5-7B agents’ reasons for a restrained harvest, and an adapter learned from the edits. More trained seats delayed the commons’ collapse (round 33 → 90 → 170, one run each) but never prevented it. In a second game that needed turn-taking, trained agents failed sooner. They had learned “take less” as a fixed rule.</p>
+    <h2>6 · Pilot: the Commons Game</h2>
+    <p>An earlier hard-target pilot trained a Qwen2.5-7B adapter on edits to agents’ harvest reasoning. In three Commons Game runs, the shared stock collapsed at rounds 33, 90, and 170 with zero, four, and eight trained seats respectively. Each setting ran once. In a second game that rewarded turn-taking, trained agents restored the stock every turn and failed sooner than controls. The result is consistent with learning a rule that transfers poorly. <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench pilot</a></p>
     <div class="cg" id="cg">
 <style>
 .cg{--c0:#c2410c;--c4:#7c3aed;--c8:#1d6fd1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
