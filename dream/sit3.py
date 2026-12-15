@@ -55,12 +55,15 @@ Predictions (fixed before the run):
   blank lines. Topic kept means nothing for a blank start, and a blank chain can sit unchanged under either rule. So N5
   and N6 count the four starts with content: N5 holds if random is lower for at least 3 of those 4; N6 counts freezes
   among their 32 chains, and the empty start's freezes are reported apart. N1-N4 and N2's count of 5 starts stand.
-  Speed (smoke test, 40 chains): about 3.3 minutes a round with measurements every 5 rounds, so a night that starts at
-  13:30 and stops at 08:30 gives about 350 rounds. LLaDA is compute-bound at this batch size, so batching saves little
-  per chain (5.5 s against night 2's 7.3 s a round).
+  Speed (first rounds of the run, 40 chains): about 3.7 minutes a round, 4.6 with measurements, so about 3.9 on
+  average with measurements every 5 rounds. A stop at 08:30 would have given about 294 rounds, so the stop was moved
+  to 10:30 on the 15th at round 1, before any result. Rounds 2-20 ran at about 4.1 minutes, which put 10:30 at about
+  305 rounds, too near the 300 needed, so after round 50 the stop moved again, to 11:30 (about 318 rounds). Both moves
+  were made on pace alone; no measurement had been read. LLaDA is compute-bound at this batch size,
+  so batching saves little per chain (about 5.8 s against night 2's 7.3 s a round).
   NQ2 (a question) does LLaDA's own surprise rank the end texts the way Qwen's perplexity does?
 
-  python3 -m dream.sit3 run --run-id longsit-3 --until 2026-12-15T08:30      # the night (resumes after a crash)
+  python3 -m dream.sit3 run --run-id longsit-3 --until 2026-12-15T11:30      # the night (resumes after a crash)
   python3 -m dream.sit3 run --run-id longsit-3-smoke --rounds 3 --every 1     # smoke test and timing
   python3 -m dream.sit3 score --run-id longsit-3                              # Mixtral, blind (MLX, after the sit)
   python3 -m dream.sit3 analyze --run-id longsit-3                            # N1-N6, NQ1-NQ2 -> summary.json
@@ -71,6 +74,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import random
 import re
 import statistics as st
@@ -263,16 +267,22 @@ def run(a):
             files[i].write(json.dumps(row, ensure_ascii=False) + "\n")
         for f in files:
             f.flush()
-        if rnd % 50 == 0 or rnd == a.rounds - 1:
-            np.savez(vec_path, **V)
+        if measure:                                       # every measured round, atomically, so a kill or crash loses none
+            save_vecs(np, vec_path, V)
         if rnd % 10 == 0 or rnd < 3:
             el = (time.time() - t0) / max(1, rnd - start_round + 1)
             print(f"r{rnd} {el:.1f}s/round  frozen {sum(frozen)}  " + time.strftime("%H:%M"), flush=True)
-    np.savez(vec_path, **V)
+    save_vecs(np, vec_path, V)
     for f in files:
         f.close()
     (out / "run-end.json").write_text(json.dumps({"last_round": rnd, "ended": time.strftime("%FT%T%z")}))
     return 0
+
+
+def save_vecs(np, path, V):
+    tmp = path.with_name(path.stem + ".tmp.npz")
+    np.savez(tmp, **V)
+    os.replace(tmp, path)
 
 
 def score(a):
