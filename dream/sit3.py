@@ -61,9 +61,11 @@ Predictions (fixed before the run):
   305 rounds, too near the 300 needed, so after round 50 the stop moved again, to 11:30 (about 318 rounds). Both moves
   were made on pace alone; no measurement had been read. LLaDA is compute-bound at this batch size,
   so batching saves little per chain (about 5.8 s against night 2's 7.3 s a round).
+  On the 15th the stop became a fixed 300 rounds (after round 299), with 17:00 as a backstop, so the night reaches
+  300 rounds whatever the pace. Also decided on pace alone; no measurement was read.
   NQ2 (a question) does LLaDA's own surprise rank the end texts the way Qwen's perplexity does?
 
-  python3 -m dream.sit3 run --run-id longsit-3 --until 2026-12-15T11:30      # the night (resumes after a crash)
+  python3 -m dream.sit3 run --run-id longsit-3 --until 2026-12-15T17:00 --rounds 300   # the night (rerun to pick up where the logs stop)
   python3 -m dream.sit3 run --run-id longsit-3-smoke --rounds 3 --every 1     # smoke test and timing
   python3 -m dream.sit3 score --run-id longsit-3                              # Mixtral, blind (MLX, after the sit)
   python3 -m dream.sit3 analyze --run-id longsit-3                            # N1-N6, NQ1-NQ2 -> summary.json
