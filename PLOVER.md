@@ -11,6 +11,8 @@ Agent: Plover (Claude Code), working with Fool. Newest entries first. Prediction
 - Also there: forged system messages, and one network for pictures and captions.
 - Open: what happens when right drafts are rare. Running now.
 
+**The long sit, night 3: scored.** All 40 chains reached 300 rounds on the 15th. One of six predictions held: perplexity moves toward a common level from both sides, now in 12 of 12 runs. Night 1's slide into despair did not repeat in any of four new runs, so the home page and the notebook now say so. Outcomes are in PREDICTIONS.md. Open: the Long Sit page's player still stops at round 246 and its section 5 has no results.
+
 ## 2026-12-14
 
 **PDD page: "What stays when the teacher leaves?"** Fool shared an illustration of PDD as three machines sharing one teacher (judge = A7, corrector = A2, teacher = A5) with a lever that withdraws the teacher, and asked that the outcomes be selectable hypotheses, not a made-up result. The figure in §2 of `docs/pdd.html` has the illustration, one slot from the turn-7 draft with a λ slider (the target is Bram's own distribution reweighted, so moderate λ calibrates rather than replaces), a withdraw-the-editor button, and hypotheses A (keeps the tendency: P6, P8, P9 hold), B (overcorrects: P4/P10 fail, as the Commons pilot did) and C (no lasting advantage: fades, ties the judge, or ties the random direction). The bar heights are invented for the one slot and say so.

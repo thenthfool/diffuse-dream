@@ -632,6 +632,16 @@ Fool, 2026-12-14: "I want to get some really clear and legible experimental resu
 - **NQ2** (a question) does LLaDA's own surprise rank the end texts the way Qwen's perplexity does?
 - **Amendment** (14 Dec, 13:20, before the run; from the smoke test's round −1, not from any result): with nothing to start from, LLaDA sometimes writes a Chinese assistant greeting and sometimes only blank lines. Topic kept means nothing for a blank start, and a blank chain can sit unchanged under either rule, so **N5** and **N6** count the four starts with content: N5 holds if random is lower for at least 3 of those 4; N6 counts freezes among their 32 chains, with the empty start's reported apart. At round 1 the measured pace (about 3.9 minutes a round) put an 08:30 stop at about 294 rounds, under the 300 needed, so the stop moved to 10:30 on the 15th. Rounds 2–20 ran at about 4.1 minutes, which put 10:30 at about 305 rounds, so after round 50 the stop moved again, to 11:30 (about 318 rounds). Both moves were made on pace alone, with no measurement read. On the 15th, with Fool's approval, the stop became a fixed 300 rounds (after round 299), with 17:00 as a backstop, so the night reaches 300 rounds whatever the pace. That change was also made on pace alone, with no measurement read.
 
+### Night 3 outcomes (finished 2026-12-15, 300 rounds, all 40 chains; written up 2026-12-18)
+- **N1 held**: the SD of the settled cells' perplexity fell from 167 to 4.1. Most of that is the blank start, whose first texts are near-unreadable to Qwen; without it, 5.6 → 2.4, still under half. Lying awake fell (17.5 → 10.9), good news fell (16.2 → 10.7) and the quarrel rose (4.4 → 5.9), each in 4 of 4 seeds.
+- **N2 not met**: settled ended lower than random for 2 of 5 starts (good news, quarrel).
+- **N3 not met**: the sign held in 4 of 4 for lying awake and good news, but the quarrel ended at 5 in two of four seeds.
+- **N4 not met**: lying awake ended darker in 0 of 4 seeds. Every run started and ended at mood 3; two dipped to 2 on the way. Read by eye: worried, sleepless or wandered off, none in despair. Night 1 had sunk by round 150 ("My life is over"), so 300 rounds was long enough to see it.
+- **N5 not met**: topic kept was lower under random for 2 of 4 starts (good news 3.8 against 1.3, recipe 6.3 against 6.0).
+- **N6 not met**: none of the 32 chains with content froze. Two settled blank-start chains did.
+- **NQ1**: yes. Mean squared distance between starts in layer 24 fell 0.23 → 0.16 (settled) and 0.23 → 0.14 (random), and distance to the blank start fell 0.34 → 0.20 and 0.32 → 0.17.
+- **NQ2**: loosely. Rank correlation 0.37 over 40 chains.
+
 ## A transfer map of behaviours, preregistered 2026-12-12 (`dream/transfer.py`)
 The filter room (Quill, Bram, Ivy; house and demo, 45 turns) with one extra persona line for every member: none, calm, fun, topic or brief. 6 seeds × 2 rooms × 5 arms = 60 chats. Mixtral-8x7B rates calm, entertaining, coherent and on topic (0–9); brevity is words per message. Gain = arm minus none, same room and seed. T(s → t) = gain on t under s ÷ gain on t under t. An edge counts only if its sign agrees in both rooms.
 - **TR1** each prompt moves its own target: calm, fun and brief beat none on their own measure in at least 10 of 12 chats; topic in at least 7 of 12
