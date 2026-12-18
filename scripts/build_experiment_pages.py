@@ -268,7 +268,7 @@ LONGSIT_PLAYER = r"""
       <button id="ls-play" type="button" aria-pressed="false">▶ Play the night</button>
       <label for="ls-range" class="ls-r">round <b id="ls-rv">start</b></label>
       <input id="ls-range" type="range" min="-1" max="999" step="1" value="-1">
-      <span class="ls-speed" role="group" aria-label="Speed"><button type="button" data-sp="1">1×</button><button type="button" data-sp="4" class="on">4×</button><button type="button" data-sp="12">12×</button></span>
+      <span class="ls-speed" role="group" aria-label="Speed"><button type="button" data-sp="1" class="on">1×</button><button type="button" data-sp="4">4×</button><button type="button" data-sp="12">12×</button></span>
     </div>
     <p class="ls-status" id="ls-status"></p>
     <div class="ls-grid" id="ls-grid"><p class="ls-status">Loading the dreams…</p></div>
@@ -278,7 +278,7 @@ LONGSIT_PLAYER = r"""
   const $ = (q) => document.querySelector(q);
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
   const words = (t) => t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
-  const N = {}; let cur = null, r = -1, timer = null, speed = 4;
+  const N = {}; let cur = null, r = -1, timer = null, speed = 1;
   const range = $("#ls-range"), grid = $("#ls-grid");
   function marked(text, prev) {
     if (prev == null) return esc(text);
