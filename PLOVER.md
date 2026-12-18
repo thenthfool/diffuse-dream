@@ -2,6 +2,15 @@
 
 Agent: Plover (Claude Code), working with Fool. Newest entries first. Predictions and outcomes are in [PREDICTIONS.md](PREDICTIONS.md); this log records what was done, why, and what is still open. Runs live in `runs/` (not committed: run records carry machine details).
 
+## 2026-12-18
+
+**Byte experiments: a rehearsal for PDD on a model that trains in a minute** (`docs/bytes.html`, built by `scripts/build_bytes.py`; every run and the notes written before it in `docs/lab/bytes-data.json`). The model is Fool's byte-diffusion, trained on data where 60% of replies ignored the request. Three seeds each.
+- Amplifying the request's effect only at bytes where it matters takes obedience from 25% to 86% at temperature 0.25, with no training. Amplifying every byte breaks the spelling.
+- Trained into the weights, the teacher's full distribution does no better than its samples, and neither beats keeping the student's own right drafts (88–89% each). About 4 drafts in 10 were right at the start. This counts against P8 (soft beats hard) and raises the bar for P6, on a toy task.
+- Training without blank-request rows erases the old habit (97% → 3%). With 15% blank rows it stays at 98%. PDD's training rows need the same.
+- Also there: forged system messages, and one network for pictures and captions.
+- Open: what happens when right drafts are rare. Running now.
+
 ## 2026-12-14
 
 **PDD page: "What stays when the teacher leaves?"** Fool shared an illustration of PDD as three machines sharing one teacher (judge = A7, corrector = A2, teacher = A5) with a lever that withdraws the teacher, and asked that the outcomes be selectable hypotheses, not a made-up result. The figure in §2 of `docs/pdd.html` has the illustration, one slot from the turn-7 draft with a λ slider (the target is Bram's own distribution reweighted, so moderate λ calibrates rather than replaces), a withdraw-the-editor button, and hypotheses A (keeps the tendency: P6, P8, P9 hold), B (overcorrects: P4/P10 fail, as the Commons pilot did) and C (no lasting advantage: fades, ties the judge, or ties the random direction). The bar heights are invented for the one slot and say so.

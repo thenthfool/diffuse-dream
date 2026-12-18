@@ -189,6 +189,13 @@ X = [
      "viz": {"kind": "frac", "items": [{"l": "usable for PDD", "k": 27, "n": 300}, {"l": "Bram's, kept by the gate", "k": 72, "n": 300}]},
      "neg": "Collecting PDD data live: ~230 hours to 300 examples. Next: an offline rewrite pass over existing drafts.",
      "links": [["lab/pdd-rewrites.html", "all rewrites"]], "src": "runs/monitor-1*, 2026-12-12"},
+    {"id": "bytes", "fam": "persist", "name": "Getting a tiny model to listen", "date": "2026-12-18", "verdict": "reported",
+     "method": "A 660,000-weight byte diffusion model that learned to ignore its instructions: push it while it writes, then train the push in",
+     "take": "A confined push fixes instruction following without training, and a minute of training makes it permanent. A plain score taught as well as the diffusion teacher.",
+     "did": "Trained a small byte model to write names in a requested style, with the request ignored in 60% of its examples. Sampled it with the request's effect multiplied, on every letter or only where the request matters. Then trained copies on the pushed model's replies, on its full letter odds, or on their own correct drafts (three models each).",
+     "happened": "At temperature 0.25 the model follows 25% of requests, and 86% with a confined push of 3, which touches about a fifth of the letters. All three training signals reach 88–89%. Without blank-request rows the old habit is lost (97% → 3%); with them it stays at 98%.",
+     "viz": {"kind": "bars", "unit": "%", "items": [{"l": "no push", "v": 25, "txt": "25%"}, {"l": "confined push", "v": 86, "txt": "86%"}, {"l": "trained on the teacher", "v": 89, "txt": "89%"}, {"l": "trained on a score", "v": 89, "txt": "89%"}], "max": 100, "lab": "requests followed"},
+     "links": [["bytes.html", "watch it write"], ["pdd.html", "PDD"]], "src": "docs/lab/bytes-data.json"},
     {"id": "bvp", "fam": "paths", "name": "The string between two poems", "date": "2026-12-10", "end": "2026-12-11", "verdict": "notmet",
      "method": "Jabberwocky → “The Goose and the Common”: six texts, erase-and-refill pulled to neighbours' midpoint",
      "take": "Erase-and-refill buys fluency by giving up straightness, and the pull, as built, does not buy it back.",
@@ -342,6 +349,7 @@ LINEAGE = {
     "pdd": [("monitor", "data", "the gate's accepted rewrites are the training data"),
             ("card", "motivated", "facts can be re-sent; behaviour has to be learned into weights")],
     "rewrites": [("pdd", "motivated", "does the live editor make enough training data?"), ("monitor", "data", "all 352 rewrites from the monitored rooms")],
+    "bytes": [("pdd", "motivated", "is a diffusion teacher really a better teacher than a score? try it where a run takes a minute")],
     "bvp": [("pull", "motivated", "the pull fixes one end; fix both ends and ask for the path between")],
     "adjoint": [("bvp", "method", "the same path energy, descended by gradients through LLaDA instead of by refills")],
     "short": [("bvp", "motivated", "shorter poems, so each round runs in seconds")],
@@ -394,7 +402,7 @@ def harmonic_state():
                 except Exception:
                     pass
             done = any(r.get("final") for r in rows)
-            rows = [r for r in rows if "level" in r]
+            rows = [r for r in rows if "level" in r and "sweep" in r]
             if rows:
                 r = rows[-1]
                 out.append(f"{os.path.basename(d)[5:]} {os.path.basename(f)[:-6]}: {'done' if done else 'at'} {r['level']} steps, sweep {r['sweep']}")
@@ -406,7 +414,7 @@ def mini_timeline() -> str:
     """A small static timeline for the homepage card: lanes by question, one mark per experiment, coloured by result."""
     from datetime import date
     W, H, L, R, T, B = 640, 150, 104, 10, 10, 22
-    d0, d1 = date(2026, 11, 29), date(2026, 12, 13)
+    d0, d1 = date(2026, 11, 29), date(2026, 12, 20)
     sx = lambda d: L + (W - L - R) * (date.fromisoformat(d) - d0).days / (d1 - d0).days
     lane = (H - T - B) / len(FAMILIES)
     col = {"held": "held", "mixed": "mixed", "notmet": "notmet", "running": "run", "reported": "mute", "proposed": "mute"}
@@ -585,7 +593,7 @@ function renderKpis(){const c=k=>X.filter(x=>x.verdict===k).length;const npred=X
 let tlMode="time";
 const depth=(id,seen=new Set())=>{if(seen.has(id))return 0;seen.add(id);const x=X.find(z=>z.id===id);return x&&x.parents.length?1+Math.max(...x.parents.map(p=>depth(p[0],seen))):0};
 const ECOL={motivated:"var(--acc)",data:"var(--run)",method:"var(--mixed)",replaced:"var(--notmet)"},ENAME={motivated:"motivated",data:"reused its data",method:"reused its method",replaced:"replaced or refuted it"};
-function renderTimeline(){const W=1200,H=270,L=150,R=16,T=18,B=28,d0=Date.parse("2026-11-29"),d1=Date.parse("2026-12-13"),sx=d=>L+(W-L-R)*(Date.parse(d)-d0)/(d1-d0),lane=(H-T-B)/D.fam.length;
+function renderTimeline(){const W=1200,H=270,L=150,R=16,T=18,B=28,d0=Date.parse("2026-11-29"),d1=Date.parse("2026-12-20"),sx=d=>L+(W-L-R)*(Date.parse(d)-d0)/(d1-d0),lane=(H-T-B)/D.fam.length;
  const col={held:"var(--held)",mixed:"var(--mixed)",notmet:"var(--notmet)",running:"var(--run)",reported:"var(--mute)",proposed:"var(--mute)"};
  let g="",mk="";const pos={};for(let t=d0;t<=d1;t+=86400000*2){const d=new Date(t).toISOString().slice(0,10),x=sx(d);g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${x}" y="${H-8}" text-anchor="middle">${fmtDate(d)}</text>`}
  D.fam.forEach(([k,n],i)=>{const y=T+lane*i+lane/2;g+=`<text class="lane" x="0" y="${y+4}">${esc(n)}</text><line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
