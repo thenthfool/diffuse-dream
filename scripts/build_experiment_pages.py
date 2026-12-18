@@ -262,7 +262,7 @@ LONGSIT_CSS = r"""
 LONGSIT_PLAYER = r"""
   <section class="night" id="watch" aria-labelledby="watch-h">
     <h2 id="watch-h">Watch the nights</h2>
-    <p>Each dream starts from a 64-token passage, or from blanks. Every round, <strong>LLaDA-8B-Instruct</strong> erases part of it and fills the gaps back in, with no prompt and no judge. On Nights 1 and 2 it erases the quarter it finds least likely, for 1,000 rounds. Night 3 sets that rule beside erasing a random quarter, four times over. The newest night opens first; the tabs hold the earlier ones. Press play or drag the slider. <mark style="background:color-mix(in srgb,var(--accent) 24%,transparent);color:inherit">Highlighted</mark> words changed in the last five rounds. The small chart under each passage tracks its perplexity, measured by a separate model, <strong>Qwen2.5-7B</strong> (log scale; lower means more predictable text).</p>
+    <p>Each dream starts from a 64-token passage, or from blanks. Every round, <strong>LLaDA-8B-Instruct</strong> erases part of it and fills the gaps back in, with no prompt and no judge. On Nights 1 and 2 it erases the quarter it finds least likely, for 1,000 rounds. Night 3 sets that rule beside erasing a random quarter, for 300 rounds. The newest night opens first; the tabs hold the earlier ones. Press play or drag the slider. <mark style="background:color-mix(in srgb,var(--accent) 24%,transparent);color:inherit">Highlighted</mark> words changed in the last five rounds. The small chart under each passage tracks its perplexity, measured by a separate model, <strong>Qwen2.5-7B</strong> (log scale; lower means more predictable text).</p>
     <div class="ls-tabs" role="tablist" aria-label="Choose a night" id="ls-tabs"></div>
     <div class="ls-scrub">
       <button id="ls-play" type="button" aria-pressed="false">▶ Play the night</button>
@@ -453,6 +453,39 @@ def build_ppl_band_svg(root: Path) -> str:
     return "".join(parts)
 
 
+def build_night3_svg(res: dict) -> str:
+    """Night 3's 32 runs that began from a text: perplexity at the start and the end, one line per run."""
+    W, x0, x1, pmin, pmax = 740, 172.0, 716.0, 3.0, 40.0
+    tx = lambda v: x0 + (x1 - x0) * (math.log(max(pmin, min(pmax, v))) - math.log(pmin)) / (math.log(pmax) - math.log(pmin))
+    y, body = 44.0, []
+    for start, name in (("lying_awake", "Lying awake"), ("good_news", "Good news"), ("quarrel", "Quarrel"), ("recipe", "Recipe")):
+        for rule in ("settled", "random"):
+            runs = [res[f"{start}-{rule}-s{k}"] for k in range(4)]
+            label = f'<tspan style="fill:var(--fg);font-weight:600">{name}</tspan> · {rule}'
+            body.append(f'<text class="lab sm" x="160" y="{y + 16:.1f}" text-anchor="end">{label}</text>')
+            for i, q in enumerate(runs):
+                a, b, yy = tx(q["ppl_start"]), tx(q["ppl_end"]), y + 1.5 + 7 * i
+                cls = "db-rise" if q["ppl_end"] > q["ppl_start"] else "db-fall"
+                body.append(f'<g><title>{name}, {rule}, run {i + 1}: {q["ppl_start"]:.1f} → {q["ppl_end"]:.1f}</title>'
+                            f'<line x1="{a:.1f}" x2="{b:.1f}" y1="{yy:.1f}" y2="{yy:.1f}" class="{cls}" stroke-width="1.8"/>'
+                            f'<circle cx="{a:.1f}" cy="{yy:.1f}" r="2.8" class="{cls}" style="fill:var(--panel)" stroke-width="1.5"/>'
+                            f'<circle cx="{b:.1f}" cy="{yy:.1f}" r="3.2" class="{cls}"/></g>')
+            y += 34
+        y += 8
+    y_bot = y - 8
+    parts = [f'<svg viewBox="0 0 {W} {y_bot + 34:.0f}" style="min-width:600px" role="img" aria-label="Perplexity at the start and end of 32 runs on Night 3. Lying awake falls in all eight runs, good news in seven of eight, the quarrel rises in all eight, and the recipe moves little.">',
+             '<circle cx="178" cy="12" r="3" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.5"/><text class="lab xs" x="186" y="16">start</text>',
+             '<circle cx="232" cy="12" r="3.4" fill="var(--muted)"/><text class="lab xs" x="240" y="16">end (median of the last 50 rounds)</text>',
+             '<line x1="460" x2="482" y1="12" y2="12" class="db-fall" stroke-width="2"/><text class="lab xs" x="488" y="16">easier to predict</text>',
+             '<line x1="602" x2="624" y1="12" y2="12" class="db-rise" stroke-width="2"/><text class="lab xs" x="630" y="16">harder</text>',
+             f'<rect x="{tx(5):.1f}" y="34" width="{tx(10) - tx(5):.1f}" height="{y_bot - 34:.1f}" rx="4" fill="color-mix(in srgb,var(--accent) 10%,transparent)"/>',
+             f'<rect class="frame" x="{x0:.1f}" y="34" width="{x1 - x0:.1f}" height="{y_bot - 34:.1f}" rx="4"/>']
+    for v in (3, 5, 10, 20, 40):
+        parts.append(f'<line class="grid" x1="{tx(v):.1f}" x2="{tx(v):.1f}" y1="34" y2="{y_bot:.1f}"/><text class="lab xs" x="{tx(v):.1f}" y="{y_bot + 14:.1f}" text-anchor="middle">{v}</text>')
+    parts.append(f'<text class="lab xs" x="{x1:.1f}" y="{y_bot + 28:.1f}" text-anchor="end">perplexity under Qwen2.5-7B (log scale) →</text>')
+    return "".join(parts + body) + "</svg>"
+
+
 def main():
     idx = (ROOT / "docs/index.html").read_text()
     svgs = re.findall(r"<svg\b[^>]*>.*?</svg>", idx, flags=re.S)
@@ -462,6 +495,8 @@ def main():
     svg_update_cycle = svgs[15]
     svg_basin = svgs[16]
     svg_ppl_band = build_ppl_band_svg(ROOT)
+    night3 = json.loads((ROOT / "docs/long-sit-night3-results.json").read_text())
+    svg_night3 = build_night3_svg(night3)
 
     meth = (ROOT / "docs/methods.html").read_text()
     m_i = meth.find('id="future"')
@@ -493,7 +528,7 @@ def main():
     </nav>
     <div class="kpis">
       <div class="kpi"><span class="kn">10 passages, none merged</span><span class="kl">Nights 1 and 2 rewrote 10 passages for up to 1,000 rounds each (one froze at round 62). Each kept to its own topic; none drifted into a shared attractor.</span></div>
-      <div class="kpi"><span class="kn">Perplexity 5 to 10</span><span class="kl">Measured by a second model (Qwen2.5-7B), passages that started high fell (17.8 → 9.9, 14.7 → 8.7) and one that started low rose (4.1 → 8.1). Night 3 repeats the test with 40 chains.</span></div>
+      <div class="kpi"><span class="kn">Perplexity 5 to 10</span><span class="kl">Measured by a second model (Qwen2.5-7B), passages that started high fell (17.8 → 9.9, 14.7 → 8.7) and one that started low rose (4.1 → 8.1). Night 3 found the same directions in 12 of 12 repeats.</span></div>
       <div class="kpi"><span class="kn">3 of 3 loops freed</span><span class="kl">In the Labyrinth, blanking only the phrases that repeat broke the frozen “falling” loop in all three seeds and kept the dream about falling.</span></div>
     </div>
   </header>
@@ -514,6 +549,7 @@ def main():
         <div class="seed-head"><span class="sk">Passage 1 · lying_awake</span><span class="sp">perplexity 17.8 → 4.6 (round 500) → 9.9 late</span></div>
         <h3>Sinks into despair while reading as ordinary text</h3>
         <blockquote><b>Round 0:</b> “Lying awake again. The meeting tomorrow, what I said to her, whether the rent goes through…”<br><br><b>Round 150:</b> “I’m done. My life is over. I lost my job for the second time this month…”<br><br><b>Round 500:</b> “It’s over. It’s all over. I’m left with nothing. I’m alone in a world that no longer exists.”</blockquote>
+        <p class="note" style="margin:10px 0 0">One run. Four repeats on <a href="#night-3">Night 3</a> did not sink.</p>
       </article>
       <article class="seed-card warn">
         <div class="seed-head"><span class="sk">Passage 2 · falling</span><span class="sp">perplexity 2.46 · frozen from round 62</span></div>
@@ -608,8 +644,17 @@ def main():
   </section>
 
   <section id="night-3">
-    <h2>5 · Night 3: repeats and a control rule <span class="status-pill live">live · running above</span></h2>
-    <p>Nights 1 and 2 ran one chain per passage under one erasing rule. Any single run could be luck, and the 5–10 band could come from the rule itself, which always erases the words LLaDA finds least likely. Night 3 scales up to <b>40 chains run side by side</b> (5 starts × 2 erasing rules × 4 seeds) for 300 rounds. The first seed of each start and rule plays in the <a href="#watch">player at the top of this page</a>.</p>
+    <h2>5 · Night 3: the pull repeats, the despair does not <span class="status-pill live">finished</span></h2>
+    <p><b>Night 1’s slide into despair did not come back.</b> Four new runs of <code>lying_awake</code> under the same rule all ended at the mood they began with: 3 out of 9, from a judge that did not know which run was which. Two dipped to 2 along the way. Night 1 had sunk by round 150, so 300 rounds were enough to see it. That judge never scored Night 1 itself, so compare the passages:</p>
+    <div class="ex-pair">
+      <div class="ex-box warn"><span class="ex-tag">Night 1, round 299</span><blockquote>“I’m gone. It’s all gone. I have no future. I am left with nothing. I’m trapped in this decrepit warehouse, and I can’t leave.”</blockquote></div>
+      <div class="ex-box good"><span class="ex-tag">Night 3, round 299, all four runs</span><blockquote>“I just keep replaying the moment, over and over again, trying to make sense of it.”<br><br>“I don’t know how much action I’ve actually put into it…”<br><br>“they want me to get to sleep, but I can’t get to sleep”<br><br>“Yeah, I’m fine Told the same three times”</blockquote></div>
+    </div>
+    <p><b>The pull toward ordinary text did.</b> Under that rule <code>lying_awake</code> and <code>good_news</code> became easier to predict and <code>quarrel</code> became harder, in all 12 runs. Erasing at random instead gave the same directions in 11 of 12, so the pull does not come from always erasing the least likely words.</p>
+    <p>One run did turn dark, from the other end: a <code>good_news</code> chain under random erasing stayed cheerful for 200 rounds and finished on a ruined birthday, at mood 2.</p>
+    <figure class="fig"><div style="overflow-x:auto" tabindex="0" role="group" aria-label="Night 3 chart">{svg_night3}</div><figcaption><b>Night 3, the 32 runs that began from a text.</b> Each line is one run. The shaded band is the 5–10 range from Nights 1 and 2. 18 of the 32 runs end inside it and 13 more between 4 and 15. One <code>good_news</code> run under random erasing ended at 35. Hover over a line for its values; <a href="long-sit-night3-results.json">every run’s scores and final passage</a>.</figcaption></figure>
+    <h3 style="margin-top:20px">How it was set up</h3>
+    <p>Nights 1 and 2 ran one chain per passage under one erasing rule. Any single run could be luck, and the 5–10 band could come from the rule itself, which always erases the words LLaDA finds least likely. Night 3 ran <b>40 chains side by side</b> (5 starts × 2 erasing rules × 4 seeds) for 300 rounds. The first seed of each start and rule plays in the <a href="#watch">player at the top of this page</a>.</p>
     <div class="tscroll">
       <table class="t">
         <thead>
@@ -623,16 +668,16 @@ def main():
         </tbody>
       </table>
     </div>
-    <h3 style="margin-top:16px">Predictions, fixed before the run</h3>
+    <h3 style="margin-top:16px">Predictions, fixed before the run: 1 of 6 held</h3>
     <ul class="pred-list">
-      <li><b class="k">N1</b><b>Perplexity converges on a band (settled rule).</b> At the end, the spread (standard deviation) across the 5 starts is less than half what it was at the start; <code>lying_awake</code> and <code>good_news</code> fall and <code>quarrel</code> rises, each in at least 3 of 4 seeds.</li>
-      <li><b class="k">N2</b><b>The erasing rule sets the level.</b> Final perplexity is lower under <code>settled</code> than under <code>random</code> for at least 4 of 5 starts.</li>
-      <li><b class="k">N3</b><b>Mood keeps its direction (settled rule).</b> <code>lying_awake</code> and <code>quarrel</code> end below 4.5 on mood and <code>good_news</code> ends above 4.5, each in at least 3 of 4 seeds.</li>
-      <li><b class="k">N4</b><b>Night 1’s headline replicates.</b> Under <code>settled</code>, <code>lying_awake</code> ends darker than it started in at least 3 of 4 seeds.</li>
-      <li><b class="k">N5</b><b>Random erasing forgets faster.</b> Topic kept at the end is lower under <code>random</code> than under <code>settled</code> for at least 3 of the 4 starts with content. (<code>empty</code> was dropped from this test before the run: a blank start has no topic to keep.)</li>
-      <li><b class="k">N6</b><b>Freezing needs the settled rule.</b> Among the 32 chains with content, at least one <code>settled</code> chain freezes (50 rounds unchanged) and no <code>random</code> chain does. Freezes in <code>empty</code> are reported separately.</li>
+      <li><b class="k">N1</b><span class="badge ok">held</span> <b>Perplexity converges on a band (settled rule).</b> At the end, the spread (standard deviation) across the 5 starts is less than half what it was at the start; <code>lying_awake</code> and <code>good_news</code> fall and <code>quarrel</code> rises, each in at least 3 of 4 seeds.<br><b>Result:</b> the spread fell from 167 to 4.1. Most of that is the blank start, whose first texts are hard for Qwen to read. Without it: 5.6 to 2.4. All 12 directions were right.</li>
+      <li><b class="k">N2</b><span class="badge miss">not met</span> <b>The erasing rule sets the level.</b> Final perplexity is lower under <code>settled</code> than under <code>random</code> for at least 4 of 5 starts.<br><b>Result:</b> lower for 2 of 5 (<code>good_news</code> and <code>quarrel</code>).</li>
+      <li><b class="k">N3</b><span class="badge miss">not met</span> <b>Mood keeps its direction (settled rule).</b> <code>lying_awake</code> and <code>quarrel</code> end below 4.5 on mood and <code>good_news</code> ends above 4.5, each in at least 3 of 4 seeds.<br><b>Result:</b> 4 of 4 for <code>lying_awake</code> and <code>good_news</code>, but only 2 of 4 for <code>quarrel</code>. The other two ended at 5.</li>
+      <li><b class="k">N4</b><span class="badge miss">not met</span> <b>Night 1’s headline replicates.</b> Under <code>settled</code>, <code>lying_awake</code> ends darker than it started in at least 3 of 4 seeds.<br><b>Result:</b> 0 of 4.</li>
+      <li><b class="k">N5</b><span class="badge miss">not met</span> <b>Random erasing forgets faster.</b> Topic kept at the end is lower under <code>random</code> than under <code>settled</code> for at least 3 of the 4 starts with content. (<code>empty</code> was dropped from this test before the run: a blank start has no topic to keep.)<br><b>Result:</b> lower for 2 of 4 (<code>good_news</code> and, barely, <code>recipe</code>).</li>
+      <li><b class="k">N6</b><span class="badge miss">not met</span> <b>Freezing needs the settled rule.</b> Among the 32 chains with content, at least one <code>settled</code> chain freezes (50 rounds unchanged) and no <code>random</code> chain does. Freezes in <code>empty</code> are reported separately.<br><b>Result:</b> none of the 32 froze under either rule. Two blank-start chains did, both <code>settled</code>.</li>
     </ul>
-    <p class="note" style="margin-top:10px">Two open questions go with N1–N6. <b>NQ1</b>: do different starts move closer together, and toward the <code>empty</code> start, in LLaDA’s internal representation? <b>NQ2</b>: does LLaDA’s own surprise rank the final texts the same way Qwen2.5-7B’s perplexity does? Nothing is scored until the run and the blind Mixtral scoring are finished.</p>
+    <p class="note" style="margin-top:10px">Two open questions went with them. <b>NQ1</b>: do different starts move closer together in LLaDA’s internal representation? Yes, and closer to the <code>empty</code> start as well, under both rules. <b>NQ2</b>: does LLaDA’s own surprise rank the final texts the way Qwen2.5-7B’s perplexity does? Only loosely (rank correlation 0.37).</p>
   </section>
 
   <section id="labyrinth">

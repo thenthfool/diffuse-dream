@@ -46,17 +46,28 @@ NIGHTS = {
         ("hope", "Hope", "Dickinson’s poem holds for about 200 rounds, then wears down to its refrain, “It sings a tune "
                            "without any words”, said again and again. Close to a loop, but it never quite freezes."),
     ]},
-    3: {"run": "longsit-3", "label": "Night 3", "when": "14 December 2026", "format": "sit3", "dreams": [
+    3: {"run": "longsit-3", "label": "Night 3", "when": "14–15 December 2026", "format": "sit3", "dreams": [
         (f"{start}-{rule}-s0", f"{name} · {rule}", note + (
             " Settled rule: each round erases the quarter LLaDA finds least likely, as on nights 1–2." if rule == "settled"
-            else " Random rule: each round erases a random quarter.") + " Seed 0 of 4.")
-        for start, name, note in [
-            ("lying_awake", "Lying awake", "Night 1’s sinking passage, again."),
-            ("good_news", "Good news", "Night 2’s good news, again."),
-            ("quarrel", "Quarrel", "Night 2’s looping quarrel, again."),
-            ("recipe", "Recipe", "Night 2’s recipe, again."),
-            ("empty", "Empty", "Starts from nothing: what LLaDA writes unprompted.")]
-        for rule in ("settled", "random")]},
+            else " Random rule: each round erases a random quarter.") + " First of four runs.")
+        for start, rule, name, note in [
+            ("lying_awake", "settled", "Lying awake", "Night 1’s sinking passage, and this time it does not sink. The meeting is gone by round 21, "
+                "but the voice goes on replaying something, “over and over again”, puzzled rather than hopeless."),
+            ("lying_awake", "random", "Lying awake", "The worry keeps finding new causes: a demanding boss, a starving cat, a crying sister, then a "
+                "thirsty cat. All the way through it ends on “What should I do?”"),
+            ("good_news", "settled", "Good news", "The test is gone by round 7 and the parking lot by round 71. What is left is one good day, long ago: "
+                "“I haven’t felt that good about myself since.”"),
+            ("good_news", "random", "Good news", "Content note: the model’s first words mention suicide, which is gone by round 9. It settles into a visit "
+                "to a relative who is glad of the company: a grandmother, an aunt, then just “she”."),
+            ("quarrel", "settled", "Quarrel", "A loop, as on Night 2. The argument moves from the promise to its wording: who told whom to say “I won’t "
+                "be home by eight”."),
+            ("quarrel", "random", "Quarrel", "The accusations wear away. By the end nobody is arguing, and the voices only repeat that it is time to go home."),
+            ("recipe", "settled", "Recipe", "Garlic in boiling water for all 300 rounds. Pasta joins at round 211 and makes it a meal."),
+            ("recipe", "random", "Recipe", "Still a recipe, but not the same one: garlic, then potatoes, onion soup, carrots, and at last onions and potatoes."),
+            ("empty", "settled", "Empty", "Started from nothing and wrote a chemistry exercise in Chinese: what do hydrogen and chlorine make? It "
+                "reworded the question and its answer for 300 rounds."),
+            ("empty", "random", "Empty", "Started from nothing and wrote a Chinese assistant’s greeting, happy to help, with three questions about your "
+                "problem. It reworded them for 300 rounds.")]]},
 }
 MIN_LIST = 20
 
@@ -105,6 +116,27 @@ def night(n, spec):
     return out
 
 
+def night3_results():
+    """Every one of night 3's 40 chains in one line each: perplexity at the start and end, and the blind judge's scores."""
+    import statistics as st
+    d = R / "longsit-3"
+    if not (d / "scores.jsonl").exists():
+        return
+    scores = [json.loads(l) for l in (d / "scores.jsonl").read_text().splitlines()]
+    out = {}
+    for f in sorted(d.glob("*-s?.jsonl")):
+        rows = [json.loads(l) for l in f.read_text().splitlines() if l.strip()]
+        last, mine = rows[-1]["round"], sorted((s for s in scores if s["chain"] == f.stem), key=lambda s: s["round"])
+        out[f.stem] = {"ppl_start": round(rows[0]["ppl"], 2),
+                       "ppl_end": round(st.median(r["ppl"] for r in rows if r["round"] > last - 50 and r.get("ppl") is not None), 2),
+                       "froze": any(r.get("frozen_since") is not None for r in rows),
+                       "scored_rounds": [s["round"] for s in mine], "mood": [s["mood"] for s in mine],
+                       "topic_end": mine[-1]["topic"], "last_text": clean(rows[-1]["text"])}
+    p = ROOT / "docs/long-sit-night3-results.json"
+    p.write_text("{\n" + ",\n".join(f"{json.dumps(k)}:{json.dumps(v, ensure_ascii=False)}" for k, v in out.items()) + "\n}\n")
+    print(f"wrote {p.relative_to(ROOT)} ({p.stat().st_size:,} bytes), {len(out)} chains")
+
+
 def main():
     listed = []
     for n, spec in NIGHTS.items():
@@ -122,6 +154,7 @@ def main():
         print(f"wrote {p.relative_to(ROOT)} ({p.stat().st_size:,} bytes): " +
               ", ".join(f"{k} {v.get('last', '-')}{' done' if v.get('done') else ''}" for k, v in o["dreams"].items()))
     (ROOT / "docs/long-sit-nights.json").write_text(json.dumps({"nights": listed}))
+    night3_results()
     print("listed nights:", listed, "(the player opens on the last)")
 
 

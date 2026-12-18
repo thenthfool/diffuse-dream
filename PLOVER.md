@@ -11,7 +11,7 @@ Agent: Plover (Claude Code), working with Fool. Newest entries first. Prediction
 - Also there: forged system messages, and one network for pictures and captions.
 - Open: what happens when right drafts are rare. Running now.
 
-**The long sit, night 3: scored.** All 40 chains reached 300 rounds on the 15th. One of six predictions held: perplexity moves toward a common level from both sides, now in 12 of 12 runs. Night 1's slide into despair did not repeat in any of four new runs, so the home page and the notebook now say so. Outcomes are in PREDICTIONS.md. Open: the Long Sit page's player still stops at round 246 and its section 5 has no results.
+**The long sit, night 3: scored.** All 40 chains reached 300 rounds on the 15th. One of six predictions held: perplexity moves toward a common level from both sides, now in 12 of 12 runs. Night 1's slide into despair did not repeat in any of four new runs, so the home page and the notebook now say so. Outcomes are in PREDICTIONS.md. The Long Sit page now has the results and a chart of all 32 text-started runs, its player runs to the last round, and every run's scores are in `docs/long-sit-night3-results.json`.
 
 ## 2026-12-14
 
