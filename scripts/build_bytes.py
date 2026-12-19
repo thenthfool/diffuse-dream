@@ -46,6 +46,48 @@ def bars(groups, names, label):
     return f'<div class="legend">{key}<span><i class="dot"></i>one run</span></div>' + "".join(o)
 
 
+ROUNDS = (0, 1, 2, 4, 8)
+METHODS = (("e8", "soft", "c1", "copy the teacher"), ("e8", "keep4", "c2", "keep good drafts"), ("e10", "push-keep4", "c3", "push, then keep"))
+
+
+def obey(exp, rate, arm):
+    """Requests followed, in percent: [round][seed]."""
+    return [seeds(f"{exp}-f{rate}-{arm}", "start" if r == 0 else f"round{r}", "asked") for r in ROUNDS]
+
+
+def race(rate, title):
+    """One panel: requests followed after each round, for three ways to train. Faint lines are single runs."""
+    W, H, x0, x1, top, bot = 380, 290, 38, 218, 34, 246
+    X, Y = lambda r: x0 + (x1 - x0) * r / 8, lambda v: bot - (bot - top) * v / 100
+    teach = mean(seeds(f"e8-f{rate}-soft", "teacher", "asked"))
+    o = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{title}. ' + "; ".join(
+        f"{n}: {mean(obey(e, rate, a)[1]):.0f}% after one round, {mean(obey(e, rate, a)[-1]):.0f}% after eight" for e, a, _, n in METHODS) + f'; the teacher itself: {teach:.0f}%."><text x="{x0}" y="17" class="ph">{title}</text>']
+    for v in (0, 25, 50, 75, 100):
+        o.append(f'<line x1="{x0}" x2="{x1}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="gl"/><text x="{x0 - 6}" y="{Y(v) + 4:.1f}" text-anchor="end">{v}%</text>')
+    for r in (1, 2, 4, 8):
+        o.append(f'<text x="{X(r):.1f}" y="{bot + 17}" text-anchor="middle">{r}</text>')
+    o.append(f'<text x="{(x0 + x1) / 2:.0f}" y="{bot + 34}" text-anchor="middle">rounds of training</text>')
+    o.append(f'<line x1="{x0}" x2="{x1}" y1="{Y(teach):.1f}" y2="{Y(teach):.1f}" class="tch"/>')
+    ends = [(Y(teach), "the teacher", teach, "mute")]
+    for e, a, c, n in METHODS:
+        v = obey(e, rate, a)
+        pts = lambda f: " ".join(f"{X(r):.1f},{Y(f(q)):.1f}" for r, q in zip(ROUNDS, v))
+        o += [f'<polyline points="{pts(lambda q: q[s])}" style="stroke:var(--{c})" class="one"/>' for s in range(3)]
+        o.append(f'<polyline points="{pts(mean)}" style="stroke:var(--{c})" class="avg"/>' + "".join(
+            f'<circle cx="{X(r):.1f}" cy="{Y(mean(q)):.1f}" r="3.6" style="fill:var(--{c})"><title>{n}, round {r}: {mean(q):.0f}% (three runs: {", ".join(f"{x:.0f}%" for x in q)})</title></circle>' for r, q in zip(ROUNDS, v) if r))
+        ends.append((Y(mean(v[-1])), n, mean(v[-1]), c))
+    ends.sort()
+    ys = [e[0] for e in ends]
+    for _ in range(60):                                  # nudge labels apart
+        for i in range(len(ys) - 1):
+            if ys[i + 1] - ys[i] < 16:
+                d = (16 - ys[i + 1] + ys[i]) / 2
+                ys[i], ys[i + 1] = ys[i] - d, ys[i + 1] + d
+    for y, (_, n, v, c) in zip(ys, ends):
+        o.append(f'<rect x="{x1 + 8}" y="{y - 5:.1f}" width="9" height="9" rx="2" fill="var(--{c})"/><text x="{x1 + 21}" y="{y + 4:.1f}" class="pt"><tspan style="font-weight:600">{v:.0f}%</tspan> {n}</text>')
+    return "".join(o) + "</svg>"
+
+
 def table(head, rows):
     return ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head) + "</tr></thead><tbody>"
             + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>")
@@ -108,6 +150,21 @@ def values():
                                                                  ("a separate count for picture and caption", "separate"), ("separate, and sometimes one part fully visible", "full"))])
     for a in ("stock", "full"):
         v[f"pics_{a}"] = str(sum(r["drawn_right"] for r in D["pictures"][a]["rows"]))
+    v["race20"], v["race10"] = race("0.2", "2 in 10 examples follow the request"), race("0.1", "1 in 10 examples follow the request")
+    at = lambda exp, rate, arm, k: f"{mean(obey(exp, rate, arm)[k]):.0f}%"
+    for rate, n in (("0.2", "20"), ("0.1", "10")):
+        v[f"teach{n}"] = pct(seeds(f"e8-f{rate}-soft", "teacher", "asked"))
+        v[f"copy{n}"] = "–".join(x.rstrip("%") for x in sorted(at("e8", rate, a, -1) for a in ("hard", "soft"))) + "%"
+        v[f"few{n}"], v[f"many{n}"] = at("e8", rate, "keep", -1), at("e8", rate, "keep4", -1)
+        v[f"both1_{n}"], v[f"both8_{n}"] = at("e10", rate, "push-keep4", 1), at("e10", rate, "push-keep4", -1)
+        v[f"keep1_{n}"], v[f"copy1_{n}"] = at("e8", rate, "keep4", 1), at("e8", rate, "soft", 1)
+    none = [r["result"] for k, r in D["runs"].items() if k.startswith(("e8-f0.03", "e8-f0.01", "e10-f0.03", "e10-f0.01"))]
+    assert none and all(x[f"round{i}"]["asked"] == 0 and x["teacher"]["asked"] == 0 for x in none for i in (1, 2, 4, 8)), "the text says nothing worked there"
+    assert all(y[1] == 0 for x in none for y in x["yield"]), "the text says no draft was right there"
+    v["chart_copy"] = bars([(t, n, seeds(p, "exact")) for t, n, p in (
+        ("Not lined up", "groups of four", "e4-packed"), ("Lined up", "padded to whole groups", "e4-aligned"), ("Not lined up", "4 times the training", "e9-long"),
+        ("Not lined up", "groups of two", "e9-patch2"), ("Not lined up", "no groups", "e9-patch1"), ("Not lined up", "an extra layer, our idea", "e9-lookup"))],
+        ("Names spelled exactly right",), "Names spelled exactly right for six ways of training")
     v["packed"], v["aligned"] = (pct(seeds(f"e4-{a}", "exact")) for a in ("packed", "aligned"))
     return v
 
@@ -118,9 +175,9 @@ HTML = r"""<!doctype html>
 <meta name="description" content="A 660,000-weight diffusion model that writes raw bytes learned to ignore its instructions. Pushing on a fifth of its letters fixes that, and a minute of training makes it stick.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
-:root{--bg:#fbfaf7;--panel:#fff;--fg:#17212b;--mute:#5b6876;--line:#d9e0e6;--soft:#eef2f5;--acc:#0f766e;--c1:#257de0;--c2:#f47230;--bad:#b42318;
+:root{--bg:#fbfaf7;--panel:#fff;--fg:#17212b;--mute:#5b6876;--line:#d9e0e6;--soft:#eef2f5;--acc:#0f766e;--c1:#257de0;--c2:#f47230;--c3:#0f9d8a;--bad:#b42318;
 --display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--serif:"Newsreader",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#0f151b;--panel:#162029;--fg:#e4eaef;--mute:#93a1ae;--line:#26323d;--soft:#1c2833;--acc:#2dd4bf;--c1:#4b93e6;--c2:#dd7738;--bad:#ff9b8f}}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151b;--panel:#162029;--fg:#e4eaef;--mute:#93a1ae;--line:#26323d;--soft:#1c2833;--acc:#2dd4bf;--c1:#4b93e6;--c2:#dd7738;--c3:#25a894;--bad:#ff9b8f}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17.5px/1.66 var(--serif);-webkit-font-smoothing:antialiased}
 main{max-width:820px;margin:0 auto;padding:2rem 1.4rem 5rem}a{color:var(--acc);text-underline-offset:2px}
 .eyebrow{font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
@@ -154,6 +211,8 @@ figure{margin:1.3rem 0}figcaption{font:13.5px/1.5 var(--body);color:var(--mute);
 .cells{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
 .cells b{font:600 clamp(11px,2.5vw,17px)/1 var(--mono);aspect-ratio:1/1.12;display:grid;place-items:center;border-radius:5px;background:var(--soft);color:var(--mute);border:2px solid transparent}
 .cells b.on{background:color-mix(in srgb,var(--c1) 12%,var(--panel));color:var(--fg)}.cells b.push{border-color:var(--c2)}.cells b.new{background:color-mix(in srgb,var(--c1) 34%,var(--panel))}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}.duo svg{display:block;width:100%;height:auto}.duo text{font:12.5px var(--body);fill:var(--mute)}.duo .ph{font:600 13.5px var(--body);fill:var(--fg)}.duo .pt{fill:var(--fg)}.duo .gl{stroke:var(--line)}.duo .tch{stroke:var(--mute);stroke-width:1.6;stroke-dasharray:5 4}.duo polyline{fill:none}.duo .avg{stroke-width:2.6}.duo .one{stroke-width:1;opacity:.35}
+@media(max-width:700px){.duo{grid-template-columns:1fr}.duo svg{max-width:440px}}
 .ok{color:var(--acc);font-weight:600}.no{color:var(--bad);font-weight:600}
 details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-weight:600}details td:not(:first-child){font:13.5px var(--mono);text-align:left}details th{text-align:left}
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px}.pic{font:13px/1.35 var(--body);min-width:0}.pic b{display:block;margin-bottom:5px;font-weight:600}
@@ -167,7 +226,7 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 <div class="abstract">
 <p>This model has 660,000 weights and trains in about a minute on a laptop. It turns three words into a name, in a style we ask for. We trained it on data where six replies in ten ignored the request, so it learned to ignore requests too: it follows {{base_cool}} of them.</p>
 <p><b>Pushing on about a fifth of its letters raises that to {{best_cool}}, with no training. A minute of training then makes the change permanent.</b></p>
-<p>We built it as a cheap rehearsal for <a href="pdd.html">PDD</a>, which bets that a diffusion model can teach more than a score can. Here a plain score taught just as well.</p>
+<p>We built it as a cheap rehearsal for <a href="pdd.html">PDD</a>, which bets that a diffusion model can teach more than a score can. Here a plain score taught just as well, and better when good replies were rare, as long as it got enough tries.</p>
 </div>
 
 <h2>1 · Watch it write</h2>
@@ -193,26 +252,40 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 <figure class="fig">{{chart_train}}<figcaption>After four rounds, sampled without any push at temperature 0.25. The old habit is snake_case, the style most of the first training data used. “Letter odds” means the teacher’s full probabilities for each blank, where “replies” means only the letters it picked. The first row is {{start_obey}} here and {{base_cool}} above because the same models were sampled again.</figcaption></figure>
 <p><b>The model forgets what nobody rehearses.</b> Trained on requests alone, it loses its old habit for the times when there is no request: {{start_habit}} falls to {{hard_habit}}. Leaving the request blank in 15% of the training rows keeps the habit at {{hardblank_habit}} and costs nothing.</p>
 <p><b>The teacher’s extra detail did not help.</b> Full letter odds did no better than copying the teacher’s replies. Nor did either beat the simplest use of a score: let the model write its own drafts, keep the ones that are right, and train on those. About {{first_yield}} drafts in 10 were right from the start, counting requests for the old style, so there was plenty to learn from. A cruder way of learning from the score, which also pushed bad drafts down, wrecked the model within one round.</p>
-<div class="key"><b>What this means for PDD.</b> If a base model already writes a calm reply some of the time, training on those replies is the method to beat. If a diffusion teacher has an edge, it should show where good drafts are too rare to collect. We are testing that now.</div>
-<h2>4 · Can a user fake the instructions?</h2>
+
+<h2 id="rare">4 · When good replies are rare</h2>
+<p>That was an easy test for the score, with 4 drafts in 10 right from the start. So we trained new models on data where only 2 or 1 in 10 examples follow the request. On their own, these models follow about 1 request in 100, or none. Then we taught them three ways: copy the pushed teacher, keep their own good drafts, or do both, pushing the model while it drafts and keeping only what is right.</p>
+<figure class="fig"><div class="duo">{{race20}}{{race10}}</div><figcaption>Share of requests followed, without any push, at temperature 0.25. Thick lines are the mean of three models, thin lines the separate runs. “Keep good drafts” and “push, then keep” get 2,048 drafts a round. Hover over a point for its values.</figcaption></figure>
+<p><b>A teacher made from the model can pass on only what the model knows.</b> The pushed models follow {{teach20}} and {{teach10}} of requests. Models that copy them, in either of the two ways above, end up close by: {{copy20}} and {{copy10}}.</p>
+<p><b>A score starts slowly and then climbs past the teacher.</b> After eight rounds it reaches {{many20}} and {{many10}}. It needs the tries, though. With 512 drafts a round instead of 2,048, it gets to {{few20}} and only {{few10}}.</p>
+<p><b>Together they start fastest.</b> Pushing helps the model stumble on good drafts, and the score picks them out. After one round that gives {{both1_20}} and {{both1_10}}, where the score alone gives {{keep1_20}} and {{keep1_10}}. In the harder case it stays ahead to the end, at {{both8_10}}. In the easier one it slips back to {{both8_20}}. Perhaps the push overdoes it once the model already listens; we have not tested that.</p>
+<p>Below that, nothing worked. With 3 or 1 in 100 examples following the request, no draft was ever right, and the teacher had nothing to teach. We ran those once each.</p>
+<div class="key"><b>What this means for PDD.</b> A score belongs in the comparison, with enough drafts to work from. The two may also do best together: let the editor find better replies, and let a judge choose. One difference matters. The teacher here is a pushed copy of the student, while PDD’s editor is a different model, which may know things the student does not.</div>
+
+<h2>5 · Can a user fake the instructions?</h2>
 <p>Chat models learn who is speaking from special marker tokens that a user cannot type. A model that reads raw bytes has no such symbols: any byte the system can write, a user can paste. So we pasted fake instructions into the user’s message, first with only the marker byte, then as an exact copy of a real system message.</p>
 {{table_forge}}
 <p class="note">Share of replies in the style the real instruction asked for; in brackets, replies that are also spelled exactly right. Three models per row.</p>
 <p>The attack rarely takes over. In the worst row {{forge_mean}} of replies obeyed the fake, and {{forge_max}} in the worst single model. More often it breaks the reply. In the models we read, some replies stopped after two or three letters and others mixed the two styles, like <code>SAVe-page-tIMe</code>. What holds up best is a learned label that travels beside each byte and says who wrote it, because a user cannot type a label. Even then, a third or more of the replies contain a spelling mistake.</p>
 
-<h2>5 · The same network reads pictures</h2>
+<h2>6 · The same network reads pictures</h2>
 <p>To a byte model a small picture is just 192 more bytes. We trained one network on 8×8 pictures with captions and asked for combinations it had never seen. With the usual training noise it fails. What fixes it is blanking the picture and the caption by separate random amounts, so that the model often sees one while guessing the other.</p>
 <figure class="fig">{{gallery}}<figcaption>All 12 unseen combinations, first drawing each, from one model of each kind. Right means that the closest of all 72 pictures is the one asked for: {{pics_stock}} of 12 with one mask count, {{pics_full}} of 12 with separate counts.</figcaption></figure>
 {{table_pic}}
 <p class="note">Unseen combinations, mean of three models, eight tries at each of the 12. With so few combinations, differences under about 10 points are noise.</p>
 
-<h2>6 · Limits</h2>
+<h2 id="copying">7 · Copying letters that do not line up</h2>
+<p>The network reads bytes in groups of four. When the words and the reply sit at different offsets within those groups, copying a letter seems to take a separate rule for every offset. With the same training, exact replies fell from {{aligned}} to {{packed}}, although the style was still right almost every time.</p>
+<figure class="fig">{{chart_copy}}<figcaption>300 requests per model, on words it had never seen, three models per row.</figcaption></figure>
+<p>It turned out to be slow learning and not a dead end. Four times the training fixes it completely. Reading in groups of two fixes it at no extra cost on texts this short. An extra attention layer that we expected to help made it worse. The other text tests on this page line everything up.</p>
+
+<h2>8 · Limits</h2>
 <ul>
 <li><b>These are toy tasks.</b> Three words, four styles, a tiny network. They show which mechanisms work, not how much they would help a large chat model.</li>
-<li><b>The training methods tie at the top.</b> They all stop near 89% because of spelling, so this test cannot say which of them is best.</li>
-<li><b>Layout matters more than we expected.</b> The network reads bytes in groups of four. When the words and the reply sat at different offsets within those groups, exact replies fell from {{aligned}} to {{packed}}. All the text tests above pad each part to whole groups of four.</li>
+<li><b>The methods in section 3 tie at the top.</b> They all stop near 89% because of spelling, so that test cannot say which of them is best. Section 4 can.</li>
+<li><b>Single runs mislead.</b> The first run of “push, then keep” reached 90% and stayed there. The next two did not.</li>
 </ul>
-<p class="note">We wrote down guesses before each experiment, and many missed. We expected the full letter odds to beat copied replies, and the teacher to beat the score after one round. Neither happened. Every run’s results, and the notes written before each experiment, are in <a href="lab/bytes-data.json">one data file</a>.</p>
+<p class="note">We wrote down guesses before each experiment, and many missed. We expected the full letter odds to beat copied replies, and the teacher to beat the score after one round. Neither happened. We also expected copying across offsets to stay unreliable after four times the training, and it became perfect. Every run’s results, and the notes written before each experiment, are in <a href="lab/bytes-data.json">one data file</a>.</p>
 </main>
 <script>
 const ROWS={{samples}},LANES=[["none","No push"],["plain","Every letter pushed, ×5"],["confined","Confined push, ×5"]];
