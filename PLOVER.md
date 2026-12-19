@@ -10,7 +10,8 @@ Agent: Plover (Claude Code), working with Fool. Newest entries first. Prediction
 - Training without blank-request rows erases the old habit (97% → 3%). With 15% blank rows it stays at 98%. PDD's training rows need the same.
 - Also there: forged system messages, and one network for pictures and captions.
 - When right drafts are rare (added later the same day): copies of the teacher stop near its own level (69–73% where 2 in 10 training examples follow the request, 16–21% at 1 in 10). Keeping right drafts climbs past it given 2,048 drafts a round (86%, 38%). Pushing the model while it drafts and keeping what is right starts fastest (84%, 36% after one round) and ends best only in the harder case (75%, 48%). At 3 in 100 and below nothing worked. Caveat for PDD: this teacher is a pushed copy of the student, not a different model.
-- Copying letters across patch offsets was slow learning, not a limit: four times the training, or groups of two bytes, fixes it.
+- Copying letters across patch offsets was slow learning, not a limit: four times the training, or groups of two bytes, fixes it. Much of the gap was our schedule: with the same 1,500 steps and a learning rate that fades later, 82% of names are right, not 11%.
+- Watched it learn (a stop every 50 steps): the style comes first, then the letters, then whole names in a jump of a few hundred steps. On the page as a slider.
 
 **The long sit, night 3: scored.** All 40 chains reached 300 rounds on the 15th. One of six predictions held: perplexity moves toward a common level from both sides, now in 12 of 12 runs. Night 1's slide into despair did not repeat in any of four new runs, so the home page and the notebook now say so. Outcomes are in PREDICTIONS.md. The Long Sit page now has the results and a chart of all 32 text-started runs, its player runs to the last round, and every run's scores are in `docs/long-sit-night3-results.json`.
 

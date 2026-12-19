@@ -143,6 +143,9 @@ def values():
             ("special bytes, either order", "either-markers"), ("a learned label, either order", "either-roles"))])
     fake = [seeds(f"e2-{a}", "imitated", "user_style") for a in ("first-markers", "first-roles", "either-markers", "either-roles")]
     v["forge_mean"], v["forge_max"] = f"{max(mean(f) for f in fake):.0f}%", f"{max(max(f) for f in fake):.0f}%"
+    v["learning"] = json.dumps([{"want": D["learning"][s]["want"], "asked": [a.removeprefix("Use ").rstrip(".") for a in D["learning"][s]["asked"]],
+                                 "stops": [[q["step"], q["style"], q["letters"], q["exact"], [x[:18] for x in q["replies"]]] for q in D["learning"][s]["stops"]]}
+                                for s in "012"], ensure_ascii=True, separators=(",", ":")).replace("</", "<\\/")
     v["gallery"] = gallery()
     e1 = lambda arm, m: pct(seeds(f"e1-{arm}", "held", m))
     v["table_pic"] = table(("training noise", "picture → caption", "caption → picture"), [
@@ -162,9 +165,10 @@ def values():
     assert none and all(x[f"round{i}"]["asked"] == 0 and x["teacher"]["asked"] == 0 for x in none for i in (1, 2, 4, 8)), "the text says nothing worked there"
     assert all(y[1] == 0 for x in none for y in x["yield"]), "the text says no draft was right there"
     v["chart_copy"] = bars([(t, n, seeds(p, "exact")) for t, n, p in (
-        ("Not lined up", "groups of four", "e4-packed"), ("Lined up", "padded to whole groups", "e4-aligned"), ("Not lined up", "4 times the training", "e9-long"),
+        ("Not lined up", "groups of four", "e4-packed"), ("Lined up", "padded to whole groups", "e4-aligned"), ("Not lined up", "learning rate fades later", "e12-late1500"), ("Not lined up", "4 times the training", "e9-long"),
         ("Not lined up", "groups of two", "e9-patch2"), ("Not lined up", "no groups", "e9-patch1"), ("Not lined up", "an extra layer, our idea", "e9-lookup"))],
-        ("Names spelled exactly right",), "Names spelled exactly right for six ways of training")
+        ("Names spelled exactly right",), "Names spelled exactly right for seven ways of training")
+    v["late"] = pct(seeds("e12-late1500", "exact"))
     v["packed"], v["aligned"] = (pct(seeds(f"e4-{a}", "exact")) for a in ("packed", "aligned"))
     return v
 
@@ -205,7 +209,7 @@ figure{margin:1.3rem 0}figcaption{font:13.5px/1.5 var(--body);color:var(--mute);
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:.8rem;font:14px var(--body)}
 .ctl button{font:600 13.5px var(--body);color:var(--fg);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;min-height:38px}
 .ctl button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--panel)}.ctl button:focus-visible,.ctl input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
-.ctl .go{margin-left:auto}.ctl input{flex:1;min-width:120px;accent-color:var(--acc)}
+.ctl button.prime{background:var(--acc);border-color:var(--acc);color:var(--panel)}.ctl .go{margin-left:auto}.ctl input{flex:1;min-width:120px;accent-color:var(--acc)}
 .ask{font:15px/1.5 var(--body);margin:.2rem 0 .9rem}.ask code,.want{font:600 14.5px var(--mono)}
 .lane{margin:0 0 .95rem}.lane .t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font:600 13.5px var(--body);margin-bottom:5px}.lane .t span{font-weight:400;color:var(--mute)}
 .cells{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
@@ -213,6 +217,10 @@ figure{margin:1.3rem 0}figcaption{font:13.5px/1.5 var(--body);color:var(--mute);
 .cells b.on{background:color-mix(in srgb,var(--c1) 12%,var(--panel));color:var(--fg)}.cells b.push{border-color:var(--c2)}.cells b.new{background:color-mix(in srgb,var(--c1) 34%,var(--panel))}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}.duo svg{display:block;width:100%;height:auto}.duo text{font:12.5px var(--body);fill:var(--mute)}.duo .ph{font:600 13.5px var(--body);fill:var(--fg)}.duo .pt{fill:var(--fg)}.duo .gl{stroke:var(--line)}.duo .tch{stroke:var(--mute);stroke-width:1.6;stroke-dasharray:5 4}.duo polyline{fill:none}.duo .avg{stroke-width:2.6}.duo .one{stroke-width:1;opacity:.35}
 @media(max-width:700px){.duo{grid-template-columns:1fr}.duo svg{max-width:440px}}
+.lrow{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;margin:0 0 8px;font:13px/1.3 var(--body);color:var(--mute)}.lrow b{display:block;color:var(--fg);font-weight:600}
+.lc{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px}.lc i{font:600 clamp(10px,2.3vw,16px)/1 var(--mono);font-style:normal;aspect-ratio:1/1.15;display:grid;place-items:center;border-radius:4px;background:var(--soft);color:var(--mute)}.lc i.y{background:color-mix(in srgb,var(--c3) 30%,var(--panel));color:var(--fg)}.lc i.n{background:color-mix(in srgb,var(--c2) 16%,var(--panel));color:var(--fg)}.lc i.z{background:color-mix(in srgb,var(--c1) 26%,var(--panel));color:var(--mute)}
+#curve{display:block;width:100%;height:190px;margin:12px 0 2px;cursor:ew-resize;touch-action:pan-y}#curve text{font:12.5px var(--body);fill:var(--mute)}#curve .e{font-weight:600;fill:var(--fg)}
+@media(max-width:560px){.lrow{grid-template-columns:minmax(0,1fr);gap:3px;margin-bottom:11px}.lrow b{display:inline;margin-right:6px}.lc{gap:2px}}
 .ok{color:var(--acc);font-weight:600}.no{color:var(--bad);font-weight:600}
 details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-weight:600}details td:not(:first-child){font:13.5px var(--mono);text-align:left}details th{text-align:left}
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px}.pic{font:13px/1.35 var(--body);min-width:0}.pic b{display:block;margin-bottom:5px;font-weight:600}
@@ -227,6 +235,7 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 <p>This model has 660,000 weights and trains in about a minute on a laptop. It turns three words into a name, in a style we ask for. We trained it on data where six replies in ten ignored the request, so it learned to ignore requests too: it follows {{base_cool}} of them.</p>
 <p><b>Pushing on about a fifth of its letters raises that to {{best_cool}}, with no training. A minute of training then makes the change permanent.</b></p>
 <p>We built it as a cheap rehearsal for <a href="pdd.html">PDD</a>, which bets that a diffusion model can teach more than a score can. Here a plain score taught just as well, and better when good replies were rare, as long as it got enough tries.</p>
+<p>In a hurry for the fun part? <a href="#learn">Watch it learn to spell</a>.</p>
 </div>
 
 <h2>1 · Watch it write</h2>
@@ -277,9 +286,21 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 <h2 id="copying">7 · Copying letters that do not line up</h2>
 <p>The network reads bytes in groups of four. When the words and the reply sit at different offsets within those groups, copying a letter seems to take a separate rule for every offset. With the same training, exact replies fell from {{aligned}} to {{packed}}, although the style was still right almost every time.</p>
 <figure class="fig">{{chart_copy}}<figcaption>300 requests per model, on words it had never seen, three models per row.</figcaption></figure>
-<p>It turned out to be slow learning and not a dead end. Four times the training fixes it completely. Reading in groups of two fixes it at no extra cost on texts this short. An extra attention layer that we expected to help made it worse. The other text tests on this page line everything up.</p>
+<p>It turned out to be slow learning and not a dead end, and part of the fault was ours. We had set the learning rate to fade out on a fixed clock, and it faded just as copying was about to click. With the same number of steps and a later fade, {{late}} of names come out right. Four times the training gets them all.</p>
+<p>Reading in groups of two fixes it at no extra cost on texts this short. An extra attention layer that we expected to help made it worse. The other text tests on this page line everything up.</p>
 
-<h2>8 · Limits</h2>
+<h2 id="learn">8 · Watch it learn</h2>
+<p>Everything above shows models that have finished training. Here is one from its first moment, in the same copying task. Press play, or drag through training yourself. It has never seen any of these four names.</p>
+<div class="fig" id="learner">
+  <div class="ctl"><button class="prime" id="lplay">Play training</button><input type="range" id="lstep" min="0" value="0" aria-label="Training step"><span id="lcount"></span></div>
+  <div id="lrows" aria-live="off"></div>
+  <svg id="curve" role="img" aria-label="Share of replies with the right style, share of letters in place, and share of whole names right, over training"></svg>
+  <div class="ctl" style="margin:8px 0 0" role="group" aria-label="Which run"><span>Trained three times:</span><button data-run="0" aria-pressed="true">run 1</button><button data-run="1" aria-pressed="false">run 2</button><button data-run="2" aria-pressed="false">run 3</button></div>
+</div>
+<p class="note">Real replies, recorded while it trained. Green letters are in the right place, orange ones are not. The curves count 200 requests the model never trained on. The recording stops at step 2,500; earlier runs of the same recipe that went on to 6,000 steps got every name right.</p>
+<p><b>It learns the look before the letters.</b> Within a few hundred steps the capitals, dashes and underscores are right almost every time, while not a single name is. Then the letters settle, and whole names follow quickly. Part of that last jump is arithmetic: a name of 14 characters needs all 14, so even with 95% of them right, only about half the names are.</p>
+
+<h2>9 · Limits</h2>
 <ul>
 <li><b>These are toy tasks.</b> Three words, four styles, a tiny network. They show which mechanisms work, not how much they would help a large chat model.</li>
 <li><b>The methods in section 3 tie at the top.</b> They all stop near 89% because of spelling, so that test cannot say which of them is best. Section 4 can.</li>
@@ -309,6 +330,26 @@ $("next").onclick=()=>{k=(k+1)%8;stop();step=0;play()};
 document.querySelectorAll("#player [data-s]").forEach(b=>b.onclick=()=>{style=b.dataset.s;stop();step=0;play()});
 document.querySelector("#all tbody").innerHTML=ROWS.map(r=>`<tr><td>${r.want}</td>`+LANES.map(([id])=>`<td class="${txt(r.g[id])==r.want?"ok":""}">${txt(r.g[id]).replace(/&/g,"&amp;").replace(/</g,"&lt;")}</td>`).join("")+"</tr>").join("");
 draw();
+(()=>{const L={{learning}},N=18,rows=$("lrows"),sl=$("lstep"),svg=$("curve"),still2=matchMedia("(prefers-reduced-motion:reduce)").matches;let run=0,i=0,t=null,seq=0;
+const G="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-",vis=c=>{const k=c?c.charCodeAt(0):0;return !c?"":k>32&&k<127?c:k==32?"":"·"};
+function build(){const r=L[run];rows.innerHTML=r.want.map((w,k)=>`<div class="lrow"><div><b>${r.asked[k]}</b>${w}</div><div class="lc">${"<i></i>".repeat(N)}</div></div>`).join("");sl.max=r.stops.length-1}
+function put(el,c,w){el.textContent=vis(c);el.className=c||w?(c===w?"y":c?"n":""):""}
+function show(anim){const r=L[run],s=r.stops[i],me=++seq;[...rows.querySelectorAll(".lc")].forEach((row,k)=>{const w=r.want[k],got=s[4][k];row.setAttribute("role","img");row.setAttribute("aria-label",`asked for ${w}, wrote ${[...got].map(vis).join("")}`);
+[...row.children].forEach((el,j)=>{const c=got[j]||"",target=w[j]||"";if(anim&&!still2&&el.textContent!==vis(c)){el.className="z";el.textContent=G[Math.random()*G.length|0];setTimeout(()=>{if(me===seq)put(el,c,target)},40+Math.random()*(t?90:260))}else put(el,c,target)})});
+$("lcount").textContent=`step ${s[0].toLocaleString("en")}`;sl.value=i;curve()}
+function curve(){const r=L[run],W=svg.clientWidth||700,H=190,x0=44,x1=W-(W<480?126:138),top=10,bot=H-26,last=r.stops[r.stops.length-1][0],X=v=>x0+(x1-x0)*v/last,Y=v=>bot-(bot-top)*v;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+let o="";[0,.5,1].forEach(v=>o+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${x0-6}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`);
+for(let v=0;v<=last;v+=W<480?1250:500)o+=`<text x="${X(v)}" y="${H-8}" text-anchor="middle">${v.toLocaleString("en")}</text>`;
+const s=r.stops[i],S=[[1,"c1","style"],[2,"c3","letters"],[3,"fg","whole names"]];
+S.forEach(([k,c])=>{const P=q=>q.map(a=>`${X(a[0]).toFixed(1)},${Y(a[k]).toFixed(1)}`).join(" ");o+=`<polyline points="${P(r.stops)}" fill="none" stroke="var(--${c})" stroke-width="1.5" opacity=".28"/><polyline points="${P(r.stops.slice(0,i+1))}" fill="none" stroke="var(--${c})" stroke-width="2.6"/>`});
+o+=`<line x1="${X(s[0])}" x2="${X(s[0])}" y1="${top-4}" y2="${bot}" stroke="var(--fg)" stroke-dasharray="3 3"/>`;S.forEach(([k,c])=>o+=`<circle cx="${X(s[0])}" cy="${Y(s[k])}" r="4.2" fill="var(--${c})"/>`);
+S.forEach(([k,c,n],m)=>o+=`<rect x="${x1+12}" y="${top+22+m*26}" width="10" height="10" rx="2" fill="var(--${c})"/><text x="${x1+27}" y="${top+31+m*26}"><tspan class="e">${Math.round(100*s[k])}%</tspan> ${n}</text>`);svg.innerHTML=o;
+svg.onpointerdown=svg.onpointermove=e=>{if(e.type=="pointermove"&&!e.buttons)return;halt();const b=svg.getBoundingClientRect(),v=(e.clientX-b.left-x0)/(x1-x0)*last;let best=0;r.stops.forEach((q,j)=>{if(Math.abs(q[0]-v)<Math.abs(r.stops[best][0]-v))best=j});if(best!==i){i=best;show(true)}}}
+function halt(){clearInterval(t);t=null;$("lplay").textContent="Play training"}
+$("lplay").onclick=()=>{if(t){halt();return}if(i>=L[run].stops.length-1)i=0;$("lplay").textContent="Pause";const n=L[run].stops.length;t=setInterval(()=>{i++;if(i>=n-1){i=n-1;halt()}show(true)},Math.max(150,9000/n));show(true)};
+sl.oninput=()=>{halt();i=+sl.value;show(true)};
+document.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>{halt();run=+b.dataset.run;i=Math.min(i,L[run].stops.length-1);document.querySelectorAll("[data-run]").forEach(x=>x.setAttribute("aria-pressed",x===b));build();show(true)});
+addEventListener("resize",curve);build();show(false)})();
 </script></body></html>
 """
 
