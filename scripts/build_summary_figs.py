@@ -1,7 +1,7 @@
 """Agent: Turnstone (Gemini) · 2026-12-10
 
 Generate illustrated experiment cards (setup diagram + concrete verbatim example + live data chart)
-directly from runs/ for docs/index.html (#run-summary):
+directly from runs/ for docs/overview.html (#run-summary):
   1. The Long Sit & The Labyrinth (unattended single-text loop)
   2. Pulled Toward Calm & Fun (Grid 13/14 proxy gaming + Lively-1 tone-vs-ideas boundary)
   3. A Judge in the Loop (Monitor-1 3-agent chat + 5-arm timing/random controls)
@@ -559,7 +559,7 @@ def build_section() -> str:
 def main():
     snippet = build_section()
     if "--inject" in sys.argv:
-        p = ROOT / "docs/index.html"
+        p = ROOT / "docs/overview.html"
         txt = p.read_text()
         start_tag = "<!-- SUMMARY_FIGS_START -->"
         end_tag = "<!-- SUMMARY_FIGS_END -->"
@@ -569,7 +569,7 @@ def main():
             txt = txt[:i] + snippet + txt[j:]
         else:
             anchor = '<section class="prose" id="argument">'
-            assert anchor in txt, "Could not find #argument anchor in docs/index.html"
+            assert anchor in txt, "Could not find #argument anchor in docs/overview.html"
             txt = txt.replace(anchor, snippet + "\n\n" + anchor, 1)
         p.write_text(txt)
         print(f"Injected illustrated experiment cards into {p} ({len(snippet):,} bytes)")

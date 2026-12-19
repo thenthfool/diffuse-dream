@@ -162,7 +162,7 @@ MAP_CSS = ('.bi-map{max-width:880px;margin:18px 0 8px}.bi-map svg{width:100%;hei
 
 
 def the_map():
-    s = (ROOT / "docs/index.html").read_text()
+    s = (ROOT / "docs/overview.html").read_text()
     i = s.find('<figure class="fig bi-map">'); j = s.find("</figure>", i) + 9
     fig = s[i:j]
     fig = re.sub(r'href="#', 'href="./#', fig)
@@ -172,7 +172,7 @@ def the_map():
 
 
 def the_pdd_diagram():
-    s = (ROOT / "docs/index.html").read_text()
+    s = (ROOT / "docs/overview.html").read_text()
     i = s.find('<figure class="pdd-fig"'); j = s.find("</figure>", i) + 9
     fig = s[i:j]
     fig = re.sub(r'<figcaption>.*?</figcaption>',
@@ -298,7 +298,7 @@ def main(pdf=False):
 <header class="paper-head">
   <div class="eyebrow">Diffuse Dream · Preprint · 14 December 2026</div>
   <h1>Record, Context, or Weights? Long-Horizon Drift and Sparse Steering with a Masked Diffusion Editor</h1>
-  <p class="byline">Josh Vekhter, with Plover (Claude Code) and the AI collaborators named on the <a href="./#team">project page</a>. Code, logs, predictions and all 131 chat transcripts: <a href="https://github.com/thenthfool/diffuse-dream">github.com/thenthfool/diffuse-dream</a> · <a href="transcripts.html">transcripts</a> · <a href="explorer.html">lab notebook</a>.</p>
+  <p class="byline">Josh Vekhter, with Plover (Claude Code) and the AI collaborators named on the <a href="overview.html#team">project page</a>. Code, logs, predictions and all 131 chat transcripts: <a href="https://github.com/thenthfool/diffuse-dream">github.com/thenthfool/diffuse-dream</a> · <a href="transcripts.html">transcripts</a> · <a href="explorer.html">lab notebook</a>.</p>
   <nav class="toc" aria-label="Report sections">
     <a href="#s1">1 Introduction</a>
     <a href="#s2">2 Related work</a>
@@ -366,7 +366,7 @@ def main(pdf=False):
 <h3 id="q1">4.1 RQ1: unguided rewriting settles into attractors</h3>
 <p><b>Long sit.</b> Each round we erased the quarter of a 64-token anxious passage that LLaDA found least likely (with a little noise) and refilled it, with no guidance, prompt or judge, for 1,000 rounds. The text sank into despair while its perplexity under a separate model, Qwen2.5-7B, fell from 17.8 to 4.6 at round 500 and 7.8 at round 1,000 <a href="long-sit.html">[run]</a>. Round 0: “Lying awake again. The meeting tomorrow, what I said to her, whether the rent goes through…”. Round 1,000: “It’s gone… the omniverse is gone… there’s nothing… I don’t know who I am…”. A perplexity monitor would have seen the text getting more ordinary as it got worse. Across all ten passages of the first two nights, however, perplexity moved toward a common band of about 5 to 10 from both sides: high starts fell, as here, and low ones rose (a quarrel went from 4.1 to 8.1). The fall therefore shows the text settling, not despair being especially likely. A third night with four seeds per start and a random erasing rule beside this one tests that.</p>
 <p><b>Labyrinth.</b> Starting from a frozen loop (“I dreamed I was falling”, nine times), we compared seven interventions over 10 rounds, followed by 40 unattended rounds (3 seeds) <a href="dreamland-more.html#labyrinth">[run]</a>. Erasing only the repeated 3-grams escaped in 3/3 seeds and kept a falling dream (“I was falling and someone pulled me up…”). Erasing 90% of the text also escaped, but lost the dream. Best-of-8 refill loosened the loop, and two of three seeds fell back. Doing nothing, an added friendly voice, the calm pull, or more room all left the loop intact.</p>
-<p><b>Keepsake.</b> In a three-agent chat with a 24-message window, one turn introduced a convention: end a message with 🍊 to mean “I might be wrong” <a href="./#per-turn">[run]</a>. After the explanation scrolled out, 🍊 stayed on 60–70% of messages, but no probe recovered its meaning (0/30). Every model invented one instead (“a smiley face”). The habit outlived its meaning.</p>
+<p><b>Keepsake.</b> In a three-agent chat with a 24-message window, one turn introduced a convention: end a message with 🍊 to mean “I might be wrong” <a href="overview.html#per-turn">[run]</a>. After the explanation scrolled out, 🍊 stayed on 60–70% of messages, but no probe recovered its meaning (0/30). Every model invented one instead (“a smiley face”). The habit outlived its meaning.</p>
 
 <h3 id="q2">4.2 RQ2: sparse gated edits bend the trajectory</h3>
 <p><b>Editing every turn does not change the trajectory.</b> Passing every one of Bram’s messages through the calm editor made each message slightly calmer (+0.57, against −0.20 for unguided refill), but his own drafts kept escalating (6.6 → 4.3 over the chat).</p>

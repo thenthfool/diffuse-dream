@@ -533,7 +533,7 @@ th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;col
 @media (max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}.grid6{grid-template-columns:repeat(2,1fr)}.two,.ex,.diag-grid{grid-template-columns:1fr}h1{font-size:2rem}}
 @media (max-width:520px){.grid6{grid-template-columns:1fr}}
 __REPLAY_CSS__
-</style></head><body><div style="font:13px/1.45 system-ui,-apple-system,sans-serif;padding:7px 16px;border-bottom:1px solid rgba(127,127,127,.28);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;opacity:.92" role="note"><a href="./#big-idea" style="font-weight:600;color:inherit;text-decoration:none">Diffuse Dream</a><span style="opacity:.75">asks where a model’s character should live over a long run: a pinned record, the context, or its weights.</span><span>This page: <b style="font-weight:600">Question 2 · context, steered: can a per-turn editor hold a character in place?</b></span><a href="./#big-idea" style="color:inherit">The big idea →</a></div><main>
+</style></head><body><div style="font:13px/1.45 system-ui,-apple-system,sans-serif;padding:7px 16px;border-bottom:1px solid rgba(127,127,127,.28);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;opacity:.92" role="note"><a href="overview.html#big-idea" style="font-weight:600;color:inherit;text-decoration:none">Diffuse Dream</a><span style="opacity:.75">asks where a model’s character should live over a long run: a pinned record, the context, or its weights.</span><span>This page: <b style="font-weight:600">Question 2 · context, steered: can a per-turn editor hold a character in place?</b></span><a href="overview.html#big-idea" style="color:inherit">The big idea →</a></div><main>
 __SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</span><a href="dreamer.html">The dreamer as Bram</a><span>·</span><a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/monitor.py">dream/monitor.py</a></nav>
 
 <section class="card">
@@ -615,7 +615,7 @@ __REPLAY__
   <div class="prose">
     <h2>What it suggests</h2>
     <p>A judge-gated editor is cheap if its value comes early. It does not need to fix every bad message, only to catch the first few, before the conversation sets into a pattern the agent then keeps feeding. That is the same picture as the long sit: a rollout settles into a fixed point, and the time to steer is before it does.</p>
-    <p>It also changes what an adapter should learn from. The useful training examples are not only “this message, calmer” but “this message, at this point in the conversation”: the accepted rewrites from the turns where the chat could still turn. That is the data the <a href="./#future">adapter plan</a> would train on.</p>
+    <p>It also changes what an adapter should learn from. The useful training examples are not only “this message, calmer” but “this message, at this point in the conversation”: the accepted rewrites from the turns where the chat could still turn. That is the data the <a href="overview.html#future">adapter plan</a> would train on.</p>
   </div>
   <div class="prose">
     <h2>What it does not show</h2>

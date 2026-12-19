@@ -4,7 +4,7 @@ Build the two dedicated experiment pages:
   - docs/long-sit.html  (The Long Sit & The Labyrinth)
   - docs/pdd.html       (Progressive Denoising Distillation: Inpainting -> LoRA)
 
-Reuses the exact real-data SVG charts from docs/index.html and docs/methods.html
+Reuses the exact real-data SVG charts from docs/overview.html and docs/methods.html
 so every number and curve stays synced with the rest of the site.
 
 Usage:
@@ -487,7 +487,7 @@ def build_night3_svg(res: dict) -> str:
 
 
 def main():
-    idx = (ROOT / "docs/index.html").read_text()
+    idx = (ROOT / "docs/overview.html").read_text()
     svgs = re.findall(r"<svg\b[^>]*>.*?</svg>", idx, flags=re.S)
     svg_setup_sit = svgs[2]
     svg_longsit_curve = svgs[11]
