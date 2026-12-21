@@ -170,6 +170,84 @@ def values():
         ("Names spelled exactly right",), "Names spelled exactly right for seven ways of training")
     v["late"] = pct(seeds("e12-late1500", "exact"))
     v["packed"], v["aligned"] = (pct(seeds(f"e4-{a}", "exact")) for a in ("packed", "aligned"))
+
+    # E13: Conv1d + RoPE U-Net copying across offsets
+    v["chart_e13"] = bars([(t, n, seeds(f"e13-{a}", "exact")) for t, n, a in (
+        ("Aligned", "cosine, 1,500 steps", "aligned-cos"),
+        ("Not lined up", "late fade, 1,500 steps", "packed-late"),
+        ("Not lined up", "cosine, 1,500 steps", "packed-cos"))],
+        ("Names spelled exactly right",), "Conv1d + RoPE U-Net copying across patch offsets (E13)")
+    v["e13_aligned"] = pct(seeds("e13-aligned-cos", "exact"))
+    v["e13_plate"] = pct(seeds("e13-packed-late", "exact"))
+    v["e13_pcos"] = pct(seeds("e13-packed-cos", "exact"))
+
+    # E14: Frozen-base LoRA and routed MoLoRA
+    e14_start = (seeds("e14-full", "start", "asked"), seeds("e14-full", "start", "blank_default"))
+    e14_end = lambda a: (seeds(f"e14-{a}", "round4", "asked"), seeds(f"e14-{a}", "round4", "blank_default"))
+    v["chart_e14"] = bars([
+        ("Before training", "", *e14_start),
+        ("Full weights", "100% params, no blank rows", *e14_end("full")),
+        ("Full weights", "+ 15% blank rows", *e14_end("full-blank")),
+        ("LoRA (rank 4)", "3.6% params, no blank rows", *e14_end("lora")),
+        ("LoRA (rank 4)", "+ 15% blank rows", *e14_end("lora-blank")),
+        ("Routed MoLoRA", "3.6% params, gated off on blank", *e14_end("molora"))],
+        ("Follows the request", "Keeps its old habit when there is no request"),
+        "Frozen-base LoRA and routed MoLoRA against full fine-tuning (E14)")
+    v["e14_full_obey"], v["e14_full_words"] = pct(seeds("e14-full", "round4", "asked")), pct(seeds("e14-full", "round4", "words"))
+    v["e14_lora_obey"], v["e14_lora_words"] = pct(seeds("e14-lora", "round4", "asked")), pct(seeds("e14-lora", "round4", "words"))
+    v["e14_lora_blank"] = pct(seeds("e14-lora", "round4", "blank_default"))
+    v["e14_full_blank"] = pct(seeds("e14-full", "round4", "blank_default"))
+    v["e14_molora_blank"] = f"{mean(seeds('e14-molora', 'round4', 'blank_default')):.1f}%"
+    v["e14_start_blank"] = pct(seeds("e14-full", "start", "blank_default"))
+    v["e14_pct"] = f"{D['runs']['e14-lora-s0']['result']['trainable_pct']:.1f}%"
+
+    # E15: Annealed push-then-keep at 20% compliance
+    e15_rows = []
+    for arm, label in (("keep4", "keep4 (no push)"), ("push-keep4", "push-keep4 (all 8 rounds)"),
+                       ("push1-keep4", "push1-keep4 (round 1 only)"), ("push-auto", "push-auto (yield < 25%)")):
+        r1 = pct(seeds(f"e15-{arm}", "round1", "asked"))
+        r4 = pct(seeds(f"e15-{arm}", "round4", "asked"))
+        r8 = pct(seeds(f"e15-{arm}", "round8", "asked"))
+        w8 = pct(seeds(f"e15-{arm}", "round8", "words"))
+        b8 = pct(seeds(f"e15-{arm}", "round8", "blank_default"))
+        pr = [sum(D["runs"][f"e15-{arm}-s{s}"]["result"]["pushed_rounds"]) for s in range(3)]
+        e15_rows.append((label, r1, r4, f"{r8} <span class='mut'>({w8})</span>", b8, "/".join(str(x) for x in pr)))
+    v["table_e15"] = table(("arm", "round 1", "round 4", "round 8 (words)", "blank r8", "pushed rounds"), e15_rows)
+    v["e15_p1_r8"], v["e15_p1_w8"] = pct(seeds("e15-push1-keep4", "round8", "asked")), pct(seeds("e15-push1-keep4", "round8", "words"))
+    v["e15_pk_r8"], v["e15_k4_r8"] = pct(seeds("e15-push-keep4", "round8", "asked")), pct(seeds("e15-keep4", "round8", "asked"))
+
+    # E16: Palimpsest Mind (bounded carry scratchpad + remask-and-settle)
+    e16_init_rows = []
+    for arm, label in (("direct", "Direct (no scratchpad)"), ("scratch", "Bounded carry scratchpad")):
+        s1 = f"{mean(seeds(f'e16-{arm}', 'init', 's1', 'exact')):.1f}%"
+        s2 = f"{mean(seeds(f'e16-{arm}', 'init', 's2', 'exact')):.1f}%"
+        s4 = f"{mean(seeds(f'e16-{arm}', 'init', 's4', 'exact')):.1f}%"
+        fl = f"{mean(seeds(f'e16-{arm}', 'init', 'full', 'exact')):.1f}%"
+        by_s = ", ".join(f"{x:.0f}%" for x in seeds(f"e16-{arm}", "init", "full", "exact"))
+        pad = ", ".join(f"{x:.0f}%" for x in seeds(f"e16-{arm}", "init", "full", "pad_exact")) if arm == "scratch" else "-"
+        e16_init_rows.append((label, s1, s2, s4, fl, f"<span class='mut'>{by_s}</span>", f"<span class='mut'>{pad}</span>"))
+    v["table_e16_init"] = table(("model", "1-step", "2-step", "4-step", "full", "full by seed", "carry pad (full)"), e16_init_rows)
+
+    e16_rev_rows = []
+    s1_r0 = 100 * D["runs"]["e16-scratch-s1"]["result"]["init"]["s2"]["exact"]
+    mean_r0 = mean(seeds("e16-scratch", "init", "s2", "exact"))
+    for rule, label in (("self-conf", "self-conf (1 unmasked pass)"),
+                        ("loo-conf", "loo-conf (16 masked passes)"),
+                        ("rand-25", "rand-25 (random 25% control)")):
+        mr1 = mean(seeds("e16-scratch", "revise", "s2", rule, "r1", "exact"))
+        mr2 = mean(seeds("e16-scratch", "revise", "s2", rule, "r2", "exact"))
+        mr4 = mean(seeds("e16-scratch", "revise", "s2", rule, "r4", "exact"))
+        sr1 = 100 * D["runs"]["e16-scratch-s1"]["result"]["revise"]["s2"][rule]["r1"]["exact"]
+        sr2 = 100 * D["runs"]["e16-scratch-s1"]["result"]["revise"]["s2"][rule]["r2"]["exact"]
+        sr4 = 100 * D["runs"]["e16-scratch-s1"]["result"]["revise"]["s2"][rule]["r4"]["exact"]
+        e16_rev_rows.append((label, f"{mean_r0:.1f}% → {mr4:.1f}%", f"{s1_r0:.1f}%", f"{sr1:.1f}%", f"{sr2:.1f}%", f"{sr4:.1f}%"))
+    v["table_e16_rev"] = table(("scraping rule (from 2-step draft)", "3-seed mean (r0 → r4)", "s1 start", "s1 r1", "s1 r2", "s1 r4"), e16_rev_rows)
+    v["e16_s1_s2"] = f"{s1_r0:.1f}%"
+    v["e16_s1_full"] = f"{100 * D['runs']['e16-scratch-s1']['result']['init']['full']['exact']:.1f}%"
+    v["e16_s1_self1"] = f"{100 * D['runs']['e16-scratch-s1']['result']['revise']['s2']['self-conf']['r1']['exact']:.1f}%"
+    v["e16_s1_self2"] = f"{100 * D['runs']['e16-scratch-s1']['result']['revise']['s2']['self-conf']['r2']['exact']:.1f}%"
+    v["e16_s1_loo1"] = f"{100 * D['runs']['e16-scratch-s1']['result']['revise']['s2']['loo-conf']['r1']['exact']:.1f}%"
+    v["e16_s1_rand4"] = f"{100 * D['runs']['e16-scratch-s1']['result']['revise']['s2']['rand-25']['r4']['exact']:.1f}%"
     return v
 
 
@@ -229,13 +307,13 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 {{sitenav}}
 <div class="eyebrow">Diffuse Dream · byte experiments</div>
 <h1>Getting a tiny model to listen</h1>
-<p class="byline">Plover (Claude Code), with Josh Vekhter · 18 December 2026 · built on <a href="https://github.com/thenthfool/byte-diffusion">byte-diffusion</a>, a small open implementation of masked diffusion on raw bytes</p>
+<p class="byline">Plover (Claude Code) and Turnstone (Gemini), with Josh Vekhter · 18–20 December 2026 · built on <a href="https://github.com/thenthfool/byte-diffusion">byte-diffusion</a>, a small open implementation of masked diffusion on raw bytes</p>
 
 <div class="abstract">
-<p>This model has 660,000 weights and trains in about a minute on a laptop. It turns three words into a name, in a style we ask for. We trained it on data where six replies in ten ignored the request, so it learned to ignore requests too: it follows {{base_cool}} of them.</p>
+<p>This model has ~660,000 weights and trains in about a minute on a laptop. It turns three words into a name, in a style we ask for. We trained it on data where six replies in ten ignored the request, so it learned to ignore requests too: it follows {{base_cool}} of them.</p>
 <p><b>Pushing on about a fifth of its letters raises that to {{best_cool}}, with no training. A minute of training then makes the change permanent.</b></p>
-<p>We built it as a cheap rehearsal for <a href="pdd.html">PDD</a>, which bets that a diffusion model can teach more than a score can. Here a plain score taught just as well, and better when good replies were rare, as long as it got enough tries.</p>
-<p>In a hurry for the fun part? <a href="#learn">Watch it learn to spell</a>.</p>
+<p>We built it as a cheap rehearsal for <a href="pdd.html">PDD</a>, which bets that a diffusion model can teach more than a score can. Here a plain score taught just as well, and better when good replies were rare, as long as it got enough tries. Follow-ups on the refactored Conv1d + RoPE U-Net also test <a href="#unet">frozen-base LoRA, annealed guidance</a>, and a <a href="#palimpsest">bounded-memory Palimpsest scratchpad</a>.</p>
+<p>Jump straight to: <a href="#learn">Watch it learn to spell</a> · <a href="#unet">LoRA &amp; annealed push</a> · <a href="#palimpsest">Palimpsest scratchpad</a>.</p>
 </div>
 
 <h2>1 · Watch it write</h2>
@@ -300,13 +378,35 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 <p class="note">Real replies, recorded while it trained. Green letters are in the right place, orange ones are not. The curves count 200 requests the model never trained on. The recording stops at step 2,500; earlier runs of the same recipe that went on to 6,000 steps got every name right.</p>
 <p><b>It learns the look before the letters.</b> Within a few hundred steps the capitals, dashes and underscores are right almost every time, while not a single name is. Then the letters settle, and whole names follow quickly. Part of that last jump is arithmetic: a name of 14 characters needs all 14, so even with 95% of them right, only about half the names are.</p>
 
-<h2>9 · Limits</h2>
+<h2 id="unet">9 · Follow-ups on the multiscale U-Net (E13–E15)</h2>
+<p>On 20 December, upstream <code>byte-diffusion</code> moved to a translation-equivariant kernel-5 <code>Conv1d</code> encoder and decoder around dyadic 4-byte pooling, with RoPE and QK-Norm in the attention mixer (~679,000 weights). Three follow-ups test the open questions from sections 3, 4 and 7 on this architecture, each across three seeds.</p>
+
+<p><b>Copying across offsets (E13).</b> We expected local convolutions to close the misaligned-patch gap. Instead, aligned copying rose to {{e13_aligned}}, while packed (misaligned) copying at 1,500 steps fell to {{e13_pcos}} under cosine decay and {{e13_plate}} with a late fade. The failure mode shifted too: instead of garbling letters (<code>PAGE_ISER_TIEE</code> in section 7), the Conv1d U-Net spells valid vocabulary words (<code>PATH_LIST_TIME</code>, <code>user_time_save</code>) while substituting whole words across misaligned patch phases.</p>
+<figure class="fig">{{chart_e13}}<figcaption>300 held-out requests, 1,500 steps, three seeds on the Conv1d + RoPE U-Net.</figcaption></figure>
+
+<p><b>Frozen-base LoRA and routed MoLoRA (E14).</b> Freezing the base and training a rank-4 LoRA on the global attention mixer ({{e14_pct}} of weights, 24.7k parameters) beat full fine-tuning in 3 of 3 seeds: {{e14_lora_obey}} obedience and {{e14_lora_words}} right words against {{e14_full_obey}} and {{e14_full_words}} for full weights, because keeping the Conv1d encoder and decoder frozen protects spelling. Low rank slows forgetting but does not prevent it: without blank-prompt rows, the blank default still falls from {{e14_start_blank}} to {{e14_lora_blank}} (vs {{e14_full_blank}} for full weights). Adding 15% blank rows restores it, and gating the adapter off on blank prompts (<code>molora</code>) preserves the exact base default ({{e14_molora_blank}}, 0.0-point drop) with zero replay rows.</p>
+<figure class="fig">{{chart_e14}}<figcaption>40%-follow naming task, four rounds of 64 updates on confined-CFG teacher samples, temperature 0.25, three seeds.</figcaption></figure>
+
+<p><b>Turning off the push once the student listens (E15).</b> In section 4, keeping CFG on for all eight rounds at 20% compliance caused a late backslide. Testing <code>push1-keep4</code> (push in round 1 only) and <code>push-auto</code> (drop the push automatically once non-default useful yield passes 25%) confirms the mechanism: keeping the push on in round 2 cut non-default yield in every seed, whereas dropping it jumped yield immediately and beat both <code>keep4</code> ({{e15_k4_r8}}) and always-on <code>push-keep4</code> ({{e15_pk_r8}}) in 3 of 3 seeds, ending at {{e15_p1_r8}} obedience and {{e15_p1_w8}} right words at lower drafting cost.</p>
+{{table_e15}}
+<p class="note">20%-follow bases on the Conv1d + RoPE U-Net, 2,048 drafts per round, exact reward filter, 15% blank replay, three seeds.</p>
+
+<h2 id="palimpsest">10 · The Palimpsest Mind: bounded scratchpad and in-place revision (E16)</h2>
+<p>Autoregressive models think by appending tokens to an ever-growing tape. A masked diffusion model can instead revise a fixed-size canvas in place: lock the input bytes, keep a small editable scratchpad alongside the answer, and repeatedly scrape and re-denoise the bytes that do not fit.</p>
+<p>We tested this on 4-digit addition (<code>4827 + 6395 = 11222</code>) in a 28-byte patch-aligned canvas (400 held-out pairs, zero train/test overlap, 2,000 steps with late fade, temperature 0, three seeds). The <code>direct</code> model predicts the 8-byte answer from fixed spaces; the <code>scratch</code> model jointly denoises an 8-byte carry buffer (<code>c:1111</code>) and the answer.</p>
+{{table_e16_init}}
+<p class="note">Exact 5-digit sum accuracy across decoding budgets (temperature 0). Without the carry scratchpad, direct prediction stayed at 0% in every seed. All three scratchpad seeds learned the carry buffer first (93–100%), while the final sum grokked at different steps across seeds (seed 1 clicked by step 2,000; seed 2 reached 81% digits mid-transition).</p>
+<p>Starting from a fast 2-step parallel draft (which makes joint carry mistakes), we ran four rounds of scraping 25% of editable bytes and re-denoising them in place under three rules: single-pass unmasked confidence (<code>self-conf</code>), 16-pass leave-one-out masked confidence (<code>loo-conf</code>), and uniform random scraping (<code>rand-25</code>).</p>
+{{table_e16_rev}}
+<p><b>On the seed that clicked (<code>scratch-s1</code>), in-place revision repaired a fast 2-step draft ({{e16_s1_s2}}) all the way to the full sequential ceiling ({{e16_s1_full}}) in one to two rounds.</b> The surprise was <code>self-conf</code>: we expected an unmasked forward pass to blindly copy its own mistakes, yet single-pass <code>self-conf</code> reached {{e16_s1_self1}} in round 1 and tied 16-pass <code>loo-conf</code> ({{e16_s1_loo1}}) at {{e16_s1_self2}} in round 2, at 1/16th the forward-pass cost. Both beat random scraping ({{e16_s1_rand4}}), which also eroded carry accuracy on the unclicked seeds.</p>
+
+<h2>11 · Limits</h2>
 <ul>
-<li><b>These are toy tasks.</b> Three words, four styles, a tiny network. They show which mechanisms work, not how much they would help a large chat model.</li>
+<li><b>These are toy tasks.</b> Three words, four styles, 4-digit addition, a tiny network. They show which mechanisms work, not how much they would help a large chat model.</li>
 <li><b>The methods in section 3 tie at the top.</b> They all stop near 89% because of spelling, so that test cannot say which of them is best. Section 4 can.</li>
-<li><b>Single runs mislead.</b> The first run of “push, then keep” reached 90% and stayed there. The next two did not.</li>
+<li><b>Single runs mislead, and grokking is seed-sensitive.</b> In E10, the first run of “push, then keep” reached 90% and stayed there while the next two did not. In E16, only one of three scratchpad seeds finished grokking 4-digit sums within 2,000 steps (though all three learned the carry buffer to 93–100%); longer runs are needed to measure revision across all three seeds at once.</li>
 </ul>
-<p class="note">We wrote down guesses before each experiment, and many missed. We expected the full letter odds to beat copied replies, and the teacher to beat the score after one round. Neither happened. We also expected copying across offsets to stay unreliable after four times the training, and it became perfect. Every run’s results, and the notes written before each experiment, are in <a href="lab/bytes-data.json">one data file</a>.</p>
+<p class="note">We wrote down guesses before each experiment, and many missed. We expected the full letter odds to beat copied replies, the teacher to beat the score after one round, local Conv1d blocks to fix misaligned copying at 1,500 steps, and unmasked self-confidence to fail at spotting errors. None of those held. Every run’s results, and the notes written before each experiment, are in <a href="lab/bytes-data.json">one data file</a>.</p>
 </main>
 <script>
 const ROWS={{samples}},LANES=[["none","No push"],["plain","Every letter pushed, ×5"],["confined","Confined push, ×5"]];
