@@ -248,6 +248,28 @@ def values():
     v["e16_s1_self2"] = f"{100 * D['runs']['e16-scratch-s1']['result']['revise']['s2']['self-conf']['r2']['exact']:.1f}%"
     v["e16_s1_loo1"] = f"{100 * D['runs']['e16-scratch-s1']['result']['revise']['s2']['loo-conf']['r1']['exact']:.1f}%"
     v["e16_s1_rand4"] = f"{100 * D['runs']['e16-scratch-s1']['result']['revise']['s2']['rand-25']['r4']['exact']:.1f}%"
+
+    # E17: Palimpsest contradiction repair (4,000 steps, planted errors on ground-truth canvases)
+    e17_s0 = D["runs"]["e17-scratch-s0"]["result"]
+    e17_rows = []
+    for kind, label in (("clean-0", "clean-0 (no error)"),
+                        ("flip-sum-1", "flip-sum-1 (1 bad sum digit)"),
+                        ("flip-sum-2", "flip-sum-2 (2 bad sum digits)"),
+                        ("flip-pad-1", "flip-pad-1 (1 bad carry bit)"),
+                        ("flip-both-2", "flip-both-2 (1 carry + 1 sum)")):
+        c = e17_s0["contradict"][kind]
+        r0 = f"{100 * c['r0']['both_exact']:.0f}%"
+        sc1, sc4 = 100 * c["self-conf"]["r1"]["both_exact"], 100 * c["self-conf"]["r4"]["both_exact"]
+        th4, scr4 = 100 * c["self-thresh"]["r4"]["both_exact"], c["self-thresh"]["r4"]["scraped"]
+        lo1 = 100 * c["loo-conf"]["r1"]["both_exact"]
+        ra1, ra4 = 100 * c["rand-25"]["r1"]["both_exact"], 100 * c["rand-25"]["r4"]["both_exact"]
+        e17_rows.append((label, r0, f"{sc1:.1f}% → {sc4:.1f}%", f"{th4:.1f}% <span class='mut'>({scr4:.2f} B)</span>",
+                         f"{lo1:.1f}%", f"{ra1:.1f}% → {ra4:.1f}%"))
+    v["table_e17"] = table(("planted contradiction (s0)", "start", "self-conf (r1 → r4)", "self-thresh r4 (bytes)", "loo-conf r1", "rand-25 (r1 → r4)"), e17_rows)
+    v["e17_s0_full"] = f"{100 * e17_s0['init']['full']['exact']:.1f}%"
+    v["e17_s1_full"] = f"{100 * D['runs']['e17-scratch-s1']['result']['init']['full']['exact']:.1f}%"
+    v["e17_s2_full"] = f"{100 * D['runs']['e17-scratch-s2']['result']['init']['full']['exact']:.1f}%"
+    v["e17_s0_clean_scr"] = f"{e17_s0['contradict']['clean-0']['self-thresh']['r4']['scraped']:.2f}"
     return v
 
 
@@ -307,7 +329,7 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 {{sitenav}}
 <div class="eyebrow">Diffuse Dream · byte experiments</div>
 <h1>Getting a tiny model to listen</h1>
-<p class="byline">Plover (Claude Code) and Turnstone (Gemini), with Josh Vekhter · 18–20 December 2026 · built on <a href="https://github.com/thenthfool/byte-diffusion">byte-diffusion</a>, a small open implementation of masked diffusion on raw bytes</p>
+<p class="byline">Plover (Claude Code) and Turnstone (Gemini), with Josh Vekhter · 18–21 December 2026 · built on <a href="https://github.com/thenthfool/byte-diffusion">byte-diffusion</a>, a small open implementation of masked diffusion on raw bytes</p>
 
 <div class="abstract">
 <p>This model has ~660,000 weights and trains in about a minute on a laptop. It turns three words into a name, in a style we ask for. We trained it on data where six replies in ten ignored the request, so it learned to ignore requests too: it follows {{base_cool}} of them.</p>
@@ -391,7 +413,7 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 {{table_e15}}
 <p class="note">20%-follow bases on the Conv1d + RoPE U-Net, 2,048 drafts per round, exact reward filter, 15% blank replay, three seeds.</p>
 
-<h2 id="palimpsest">10 · The Palimpsest Mind: bounded scratchpad and in-place revision (E16)</h2>
+<h2 id="palimpsest">10 · The Palimpsest Mind: bounded scratchpad and in-place revision (E16–E17)</h2>
 <p>Autoregressive models think by appending tokens to an ever-growing tape. A masked diffusion model can instead revise a fixed-size canvas in place: lock the input bytes, keep a small editable scratchpad alongside the answer, and repeatedly scrape and re-denoise the bytes that do not fit.</p>
 <p>We tested this on 4-digit addition (<code>4827 + 6395 = 11222</code>) in a 28-byte patch-aligned canvas (400 held-out pairs, zero train/test overlap, 2,000 steps with late fade, temperature 0, three seeds). The <code>direct</code> model predicts the 8-byte answer from fixed spaces; the <code>scratch</code> model jointly denoises an 8-byte carry buffer (<code>c:1111</code>) and the answer.</p>
 {{table_e16_init}}
@@ -400,11 +422,16 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 {{table_e16_rev}}
 <p><b>On the seed that clicked (<code>scratch-s1</code>), in-place revision repaired a fast 2-step draft ({{e16_s1_s2}}) all the way to the full sequential ceiling ({{e16_s1_full}}) in one to two rounds.</b> The surprise was <code>self-conf</code>: we expected an unmasked forward pass to blindly copy its own mistakes, yet single-pass <code>self-conf</code> reached {{e16_s1_self1}} in round 1 and tied 16-pass <code>loo-conf</code> ({{e16_s1_loo1}}) at {{e16_s1_self2}} in round 2, at 1/16th the forward-pass cost. Both beat random scraping ({{e16_s1_rand4}}), which also eroded carry accuracy on the unclicked seeds.</p>
 
+<p><b>Planted contradictions (E17).</b> Repairing a 2-step draft is the easy case. In E17 we trained three fresh seeds for 4,000 steps and then silently corrupted finished ground-truth canvases with 1 or 2 wrong bytes (a bad carry bit, bad sum digits, or both at once) without telling the model which positions were wrong. Doubling training still showed sharp grokking variance: <code>scratch-s0</code> reached {{e17_s0_full}} exact sum and carry, while <code>s1</code> ({{e17_s1_full}}) and <code>s2</code> ({{e17_s2_full}}) mastered the carry buffer (99–100%) while plateauing on the sum.</p>
+{{table_e17}}
+<p class="note">Exact carry-and-sum match (<code>both_exact</code>) on 400 held-out pairs for the converged seed <code>scratch-s0</code>. <code>self-thresh</code> scrapes only bytes with unmasked <code>p(x_i | x) &lt; 0.90</code> (up to 4 bytes per round).</p>
+<p><b>On the converged seed, single-pass <code>self-conf</code> spotted and repaired 98.5% to 100% of silent 1- and 2-byte contradictions in a single round,</b> nearly tying 16-pass <code>loo-conf</code> (100.0% across all four) and far ahead of random scraping (41.5% to 69.0% even after four rounds). Two caveats also stood out cleanly. First, a Palimpsest denoiser pulls any canvas toward its own internal fixed point, good or bad: on the two unconverged seeds, scraping actively erased even clean ground-truth pages down to {{e17_s1_full}} and {{e17_s2_full}}. Second, on <code>clean-0</code> in <code>s0</code>, <code>self-thresh</code> kept 100.0% accuracy yet still scraped {{e17_s0_clean_scr}} bytes per round, because absorbing-mask training never supervises logits at visible positions (leaving unmasked <code>p(x_i | x)</code> at 0.73–0.89 on the four lower sum digits).</p>
+
 <h2>11 · Limits</h2>
 <ul>
 <li><b>These are toy tasks.</b> Three words, four styles, 4-digit addition, a tiny network. They show which mechanisms work, not how much they would help a large chat model.</li>
 <li><b>The methods in section 3 tie at the top.</b> They all stop near 89% because of spelling, so that test cannot say which of them is best. Section 4 can.</li>
-<li><b>Single runs mislead, and grokking is seed-sensitive.</b> In E10, the first run of “push, then keep” reached 90% and stayed there while the next two did not. In E16, only one of three scratchpad seeds finished grokking 4-digit sums within 2,000 steps (though all three learned the carry buffer to 93–100%); longer runs are needed to measure revision across all three seeds at once.</li>
+<li><b>Single runs mislead, and grokking is seed-sensitive.</b> In E10, the first run of “push, then keep” reached 90% and stayed there while the next two did not. In both E16 (2,000 steps) and E17 (4,000 steps), only one of three scratchpad seeds finished grokking 4-digit sums while the other two learned the carry buffer (93–100%) and plateaued on the sum; revision only helps once the underlying rule has clicked.</li>
 </ul>
 <p class="note">We wrote down guesses before each experiment, and many missed. We expected the full letter odds to beat copied replies, the teacher to beat the score after one round, local Conv1d blocks to fix misaligned copying at 1,500 steps, and unmasked self-confidence to fail at spotting errors. None of those held. Every run’s results, and the notes written before each experiment, are in <a href="lab/bytes-data.json">one data file</a>.</p>
 </main>
