@@ -1,0 +1,16 @@
+<div class="tscroll" role="region" aria-label="Adapter and judge compared" tabindex="0">
+    <table class="t cmp3">
+      <thead><tr><th></th><th>Judge at run time</th><th>Adapter, RL from the judge (A7)</th><th>Adapter, PDD (A5)</th></tr></thead>
+      <tbody>
+        <tr><td>Status</td><td>Ran: 13 seeds of the demo chat</td><td>Planned</td><td>Planned</td></tr>
+        <tr><td>Signal per draft</td><td>One calm score, 0–9, from the gate (Qwen3.5-9B). Below 7 the editor rewrites the draft, and the rewrite goes in if the gate rates it calmer.</td><td>The same score, used as the reward</td><td>The editor’s scores for LLaDA’s 64 likeliest words at each of the draft’s ~45 positions, about 2,900 numbers</td></tr>
+        <tr><td>Running beside Bram</td><td>The gate and the editor (LLaDA-8B), on every one of his turns</td><td colspan="2">Nothing: the adapter is a small change to his weights</td></tr>
+        <tr><td>Cost in a chat</td><td>1.9 gate calls per turn, and an editor pass on 172 of his 195 turns. A monitored chat took a median 63 minutes, against 4 without the loop, on our one machine.</td><td colspan="2">No extra model calls</td></tr>
+        <tr><td>Cost in training</td><td>None</td><td>1,800 drafts, each scored once by the gate</td><td>1,800 drafts, each scored by LLaDA under two complementary masks; no judge calls</td></tr>
+        <tr><td>When it acts</td><td>After a tense draft is written</td><td colspan="2">From the first word, in any chat</td></tr>
+        <tr><td>Main risk</td><td>Everything rests on the gate’s scale. On the same 495 drafts the gate averaged 2.8 for calm and the blind judge 5.1 (correlation 0.71).</td><td>The adapter learns whatever raises the gate’s score, and one number cannot say which words earned it</td><td>Each word is scored with the rest of the draft fixed, and the adapter can overcorrect or turn bland (hypothesis B below)</td></tr>
+        <tr><td>Oversight</td><td>Every edit is logged and readable, and the loop can be switched off at once</td><td colspan="2">The change is in the weights and shows only across many chats; the adapter can be unloaded</td></tr>
+        <tr><td>Result so far</td><td>Bram calmer late in the chat on 9 of 13 seeds (2.7 → 3.8 of 9), with 23% of his drafts replaced. Most of the gain came in later turns the editor never touched.</td><td>Not run</td><td>Not run. A hard-target pilot in the Commons Game extended stock survival 33 → 90 → 170 rounds before over-applying the rule in transfer (<a href="#pilot">§1</a>)</td></tr>
+      </tbody>
+    </table>
+    </div>

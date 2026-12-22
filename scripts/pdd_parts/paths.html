@@ -1,0 +1,40 @@
+<figure class="pdd-fig" aria-label="Forward and backward paths for judge reward, soft targets, and direct backpropagation">
+      <ul class="signal-rows" role="list">
+        <li>
+          <strong>A7 · Autoregressive judge</strong>
+          <div>
+            <dl class="gradient-traces">
+              <div><dt>Forward</dt><dd>Sample four replies per context → Qwen judge scores each reply</dd></div>
+              <div class="backward"><dt>Backward in Bram</dt><dd>LoRA weights ← sampled-token log probabilities ← policy loss</dd></div>
+            </dl>
+            <p class="signal-example">The scores determine a reply-level advantage for each sample. The fixed rewards enter Bram’s policy-gradient estimate.</p>
+          </div>
+        </li>
+        <li>
+          <strong>A5 · Diffusion inpainting</strong>
+          <div>
+            <dl class="gradient-traces">
+              <div><dt>Forward</dt><dd>Mask part of Bram’s draft → LLaDA reads both sides → propose refill tokens</dd></div>
+              <div class="backward"><dt>Backward in LLaDA</dt><dd>Masked input embeddings ← frozen LLaDA ← calmness loss</dd></div>
+              <div><dt>Save targets</dt><dd>Use the input gradient to score candidates and reweight Bram’s base probabilities.</dd></div>
+              <div class="backward"><dt>Backward in Bram</dt><dd>LoRA weights ← next-token logits ← KL loss against the saved targets</dd></div>
+            </dl>
+            <p class="signal-example">These are two separate backward passes. LLaDA’s gradient helps decide what to teach. Bram’s loss updates his LoRA.</p>
+          </div>
+        </li>
+        <li>
+          <strong>A8 · Direct backprop</strong>
+          <div>
+            <dl class="gradient-traces">
+              <div><dt>Forward</dt><dd>Bram’s logits → sampled tokens → frozen LLaDA feature vector → squared distance to target</dd></div>
+              <div class="backward"><dt>Backward to LoRA</dt><dd>LoRA weights ← Bram’s logits ← straight-through token step ← frozen LLaDA ← calmness loss</dd></div>
+            </dl>
+            <p class="signal-example">This follow-up sends the feature-loss gradient into the adapter. A differentiable autoregressive judge would be the matched control.</p>
+          </div>
+        </li>
+      </ul>
+      <figcaption>Right arrows show what moves forward and left arrows show what the loss differentiates through. Base and evaluator weights stay frozen.</figcaption>
+    </figure>
+    <p><b>What makes the direct path possible?</b> A sampled token ID breaks the gradient path. A straight-through estimator can feed real tokens to the evaluator on the forward pass and use a soft approximation on the backward pass. The proposed A8 arm would do this with LLaDA’s calm objective. A matched judge arm would need access to an open-weight judge with a differentiable score, such as a score computed from rubric-label logits. The backward pass is approximate and adds compute. <a href="https://arxiv.org/abs/1611.01144">Straight-through Gumbel-Softmax</a></p>
+    <p><b>Could the features come from a different encoder?</b> A JEPA-style predictor is a possible follow-up for learning the feature space. The current design uses LLaDA’s hidden states and a target derived from paired calm and agitated text. <a href="https://arxiv.org/abs/2301.08243">I-JEPA, an example of prediction in representation space</a></p>
+    <p><b>How to tell what helps.</b> Use the same score for judge-based RL and backpropagation through the judge to isolate the training method. Then compare the direct judge and diffusion arms with the same base, LoRA rank, and held-out chats. Report drafts and total compute needed to reach comparable calm while preserving topic and capability, with both evaluators removed from generation.</p>

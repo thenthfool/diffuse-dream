@@ -50,7 +50,7 @@ X = [
      "method": "Five starts, two erasing rules, four seeds each: 40 chains rewritten together for 300 rounds",
      "take": "Night 1's slide into despair did not repeat in four new runs. The pull toward a middle level of predictability did, and the erasing rule does not decide it.",
      "did": "The loop of nights 1-2, batched: lying awake, good news, a quarrel, a recipe and an empty start, each under the settled rule (erase the least-likely quarter, as before) and a random rule (erase a random quarter), four seeds each. Perplexity under Qwen2.5-7B (the separate model nights 1-2 also used) and LLaDA's own surprise every 5 rounds; mood, topic kept and coherence scored blind by Mixtral afterwards.",
-     "happened": "Under the settled rule, lying awake and good news became more predictable and the quarrel less so in all 12 runs. The lying-awake runs stayed worried or wandered off, but none ended darker than it began in 300 rounds, where night 1 had sunk by round 150. Neither erasing rule gave consistently lower perplexity, and no chain that started from a text froze. The starts also moved closer together in LLaDA's layer-24 space (squared distance 0.23 to 0.16 settled, 0.14 random), and LLaDA's own surprise ranked the final texts only loosely as Qwen's perplexity did (rank correlation 0.37).",
+     "happened": "Under the settled rule, lying awake and good news became more predictable and the quarrel less so in all 12 runs. The lying-awake runs stayed worried or wandered off, but none ended darker than it began in 300 rounds, where night 1 had sunk by round 150. (Scored afterwards by the same judge, night 1 went from 3 to 2, 1 and 2 at rounds 150, 200 and 299.) Neither erasing rule gave consistently lower perplexity, and no chain that started from a text froze. The starts also moved closer together in LLaDA's layer-24 space (squared distance 0.23 to 0.16 settled, 0.14 random), and LLaDA's own surprise ranked the final texts only loosely as Qwen's perplexity did (rank correlation 0.37).",
      "viz": {"kind": "frac", "items": [{"l": "repeats of night 1 that ended darker", "k": 0, "n": 4}, {"l": "predictions that held", "k": 1, "n": 6}]},
      "preds": [["N1", "held", "perplexity regresses to a common level: spread across starts 167 → 4.1 (mostly the blank start; 5.6 → 2.4 without it), directions right in 12 of 12 runs"],
                ["N2", "notmet", "the erasing rule sets the level: settled ended lower than random for 2 of 5 starts (needed 4)"],
@@ -58,7 +58,7 @@ X = [
                ["N4", "notmet", "night 1's headline replicates: lying awake ended darker in 0 of 4 seeds (needed 3)"],
                ["N5", "notmet", "random erasing forgets the start faster: lower topic kept for 2 of the 4 starts with content (needed 3; amended before the run)"],
                ["N6", "notmet", "freezing needs the settled rule: none of the 32 chains with content froze under either rule; two blank-start chains did, both settled (amended before the run)"]],
-     "links": [["https://github.com/thenthfool/diffuse-dream/blob/main/dream/sit3.py", "design and predictions"]], "src": "dream/sit3.py; runs/longsit-3"},
+     "links": [["long-sit.html#night-3", "results and player"], ["https://github.com/thenthfool/diffuse-dream/blob/main/dream/sit3.py", "design and predictions"]], "src": "dream/sit3.py; runs/longsit-3"},
     {"id": "long-sit-2", "fam": "alone", "name": "The long sit, night 2", "date": "2026-12-13", "verdict": "mixed",
      "method": "Six new starting passages, each rewritten 1,000 times by LLaDA with no guidance",
      "take": "Moods kept their sign: good news brightened, the quarrel looped, rest became a teaching. Nothing sank like night 1's worry, and nothing froze.",
@@ -166,9 +166,9 @@ X = [
      "links": [["overview.html#per-turn", "keepsake"]], "src": "report §3, Q3"},
     {"id": "pdd", "fam": "persist", "name": "Train the chat adapter (PDD)", "date": "2026-12-11", "verdict": "proposed",
      "method": "Train a LoRA on the editor's own per-token signal instead of a judge's one-number reward, then remove the editor",
-     "take": "A diffusion editor knows which words to change and, through its calm gradient, which way each candidate moves calm. That is a far richer training signal than RL from an LLM judge.",
+     "take": "A judge gives a reply one grade; a diffusion editor says what it would rather see at every word. The test is which one teaches a change that stays. Asking for calm in the prompt already works better than the live editor, so that needs to be in the comparison.",
      "did": "Spec v2 (14 Dec, dream/pdd.py): three levels of signal (hard targets on changed tokens; soft targets that tilt the base model by the guidance scores, the closed-form KL-regularized RL optimum; pathwise gradients through LLaDA), against RL from the judge at a matched 1,800-draft budget, on 13 fresh seeds. Tokenizer bridge pre-check: 99.4% of Bram's Llama-3 tokens align with a LLaDA token.",
-     "happened": "Not run. Prior evidence from the Commons Game pilot (Flockbench): flocks trained to take less delayed the commons' collapse (round 33 → 90 → 170) but never prevented it.",
+     "happened": "No adapter trained yet. The first 600 drafts for the judge arm are written and graded: 84% scored 1 or 2 out of 9, and all four drafts tied in 31 of 150 groups. The editor's targets for one real reply (22 Dec) also push hard on words that have nothing to do with calm, so they need limiting before training. Prior evidence from the Commons Game pilot (Flockbench): flocks trained to take less delayed the commons' collapse (round 33 → 90 → 170) but never prevented it.",
      "viz": {"kind": "stat", "v": "P6", "l": "the editor's dense signal beats RL from the judge in ≥ 9 of 13 seeds"},
      "preds": [["P1", "proposed", "hard targets (A2) beat base in ≥ 10 of 13 seeds, mean gain ≥ +0.5"],
                ["P2", "proposed", "A2 beats the unguided-rewrite adapter in ≥ 9 of 13"],
@@ -293,16 +293,17 @@ X = [
                ["HB1", "notmet", "bigger poems, scored at 25 steps: 191 against the crossfade start's 183 (limit 91.7)"], ["HB2", "notmet", "bigger poems: the written poems' places end at median 225, from 6.6 (limit 19.7)"],
                ["HB3", "reported", "yes, and faster: written/crossfade 0.06 at 6 steps, 0.94 at 12, 1.04 at 25 (nursery: 0.37 at 25)"]],
      "links": [["lab/interpolations.html", "play it against the other methods"], ["lab/harmonic-paths.html", "every chain"]], "src": "dream/harmonic.py --init; runs/harm-nursery-vibes, runs/harm-sky*, runs/harm-decay*"},
-    {"id": "harm-writer", "fam": "paths", "name": "Written midpoints during refinement", "date": "2026-12-14", "verdict": "running",
+    {"id": "harm-writer", "fam": "paths", "name": "Written midpoints during refinement", "date": "2026-12-14", "end": "2026-12-15", "verdict": "mixed",
      "method": "When the harmonic chain doubles its resolution, a writer drafts each new poem between its two neighbours, instead of a token crossfade",
-     "take": "Queued: if the new nodes are poems from the start, does the written path's lead survive refinement on the longer pair?",
+     "take": "Let the writer fill in the gaps and stop there. Recursive writing stayed readable on both pairs; LLaDA's relaxation added nothing on the short pair and wrecked the longer one.",
      "did": "The harmonic chain from a written path, as before, but each refinement doubles the steps (6, 12, 24, 48) and every new node is written: Gemma-2-9B is shown the two converged neighbours and asked for the poem halfway between them, drafts four, and the draft that fits and scores best on the chain's own objective (closeness to the neighbours' midpoint in LLaDA's layer 24, plus LLaDA's surprise) is kept. Two arms per pair: writer (then LLaDA's relaxation, as before) and subdivide (nothing else: the written path recursively subdivided by the writer).",
-     "happened": "Queued on 14 December behind night 2 of the long sit and the Twinkle chain, one GPU job at a time. A smoke test (nursery pair, two drafts per node, one refinement, no relaxation) wrote all six new nodes as poems, none a copy, at perplexity 4 to 23, where crossfade nodes sat in the hundreds; the energy N·D rose 2.8× in that one doubling.",
-     "preds": [["WR1", "proposed", "longer pair: median perplexity at 24 steps at most 91.7, half the crossfade start's (crossfade refinement: 191)"],
-               ["WR2", "proposed", "nursery pair: median at 48 steps at most 21.6, two thirds of crossfade refinement's 32.4"],
-               ["WR3", "proposed", "written chains are still rough: energy N·D grows at least 1.74× per doubling in both subdivide arms"],
-               ["WR4", "proposed", "the writer does not just copy: under a quarter of kept nodes repeat a neighbour word for word"],
-               ["WR5", "proposed", "a question: once the nodes are written, does LLaDA's relaxation still help?"]],
+     "happened": "Nursery pair at 48 steps: median perplexity 7.0 with relaxation and 7.8 without, against 32.4 for crossfade refinement. Longer pair at 24 steps: 15.1 without relaxation and 164.3 with it. In that arm none of the writer's four drafts fitted the chain's length at 12 of 18 new nodes, so those fell back to a crossfade. Relaxation also made the chains rougher: the energy N·D ended at 33.5 against 18.2 (nursery) and 20.1 against 10.9 (longer pair). One seed per arm. Scored from the logs on 22 December.",
+     "viz": {"kind": "bars", "unit": "", "items": [{"l": "only write", "v": 15.1, "txt": "15"}, {"l": "write, then relax", "v": 164.3, "txt": "164"}, {"l": "crossfade, then relax", "v": 190.8, "txt": "191"}], "max": 191, "lab": "perplexity, longer pair (lower reads better)"},
+     "preds": [["WR1", "notmet", "longer pair: median perplexity 164.3 at 24 steps (limit 91.7, half the crossfade start's); without relaxation it is 15.1"],
+               ["WR2", "held", "nursery pair: median 7.0 at 48 steps (limit 21.6, two thirds of crossfade refinement's 32.4)"],
+               ["WR3", "held", "written chains are still rough: energy N·D grew 2.4× and 3.1× in the last doubling of the two subdivide arms (limit 1.74×)"],
+               ["WR4", "held", "the writer does not just copy: 18 of 99 kept nodes repeat a neighbour word for word; the worst arm is just inside the limit, 10 of 42 against a quarter"],
+               ["WR5", "reported", "a question: relaxation does not help once the nodes are written. It barely moved the nursery pair (7.8 to 7.0) and spoiled the longer one (15.1 to 164.3)"]],
      "links": [["lab/harmonic-paths.html", "every chain"]], "src": "dream/harmonic.py --refine writer; runs/harm-*-writer, runs/harm-*-subdiv"},
     {"id": "harmonic", "fam": "paths", "name": "Harmonic paths", "date": "2026-12-12", "verdict": "held",
      "method": "50 steps between short poems; each node the neighbours' average among fluent texts; coarse to fine",
@@ -580,7 +581,7 @@ function renderMatrix(){let h="";for(const [k,name,qq] of D.fam){const xs=X.filt
  document.getElementById("matrix").innerHTML=h||`<p class="empty">No experiment matches.</p>`;
  document.querySelectorAll(".row").forEach(r=>{const t=()=>{const id=r.dataset.id;open.has(id)?open.delete(id):open.add(id);renderMatrix()};r.onclick=t;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}}});
  document.querySelectorAll("#matrix [data-go]").forEach(b=>b.onclick=e=>{e.stopPropagation();go(b.dataset.go)})}
-function go(id){fam="all";ver="all";q="";document.querySelector(".filters input").value="";open.add(id);renderFilters();renderMatrix();const el=document.getElementById("r-"+id);el.scrollIntoView({behavior:"smooth",block:"center"});el.focus({preventScroll:true})}
+function go(id,jump){fam="all";ver="all";q="";document.querySelector(".filters input").value="";open.add(id);renderFilters();renderMatrix();const el=document.getElementById("r-"+id);el.style.scrollMarginTop="16px";el.scrollIntoView(jump?{block:"start"}:{behavior:"smooth",block:"center"});el.focus({preventScroll:true})}
 function renderFilters(){const f=document.getElementById("filters");const keepQ=f.querySelector("input")?.value||"";
  f.innerHTML=[["all","All questions"],...D.fam.map(([k,n])=>[k,n])].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${fam===k}">${esc(n)}</button>`).join("")+
   `<span style="width:8px"></span>`+[["all","Any result"],...VK.map(k=>[k,D.verdicts[k][0]+" "+({held:"held",mixed:"mixed",notmet:"not met",reported:"reported",running:"running",proposed:"proposed"})[k]])].map(([k,n])=>`<button class="chip" data-v="${k}" aria-pressed="${ver===k}">${esc(n)}</button>`).join("")+
@@ -616,7 +617,7 @@ function renderFindings(){document.getElementById("findings").innerHTML=D.findin
  document.getElementById("retired").innerHTML=X.filter(x=>x.neg).map(x=>`<li>${esc(x.neg)} <button data-go="${x.id}">${esc(x.name)}</button></li>`).join("");
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))}
 renderKpis();renderFilters();renderMatrix();renderTimeline();renderFindings();
-const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(X.some(x=>x.id===h))go(h)};fromHash();addEventListener("hashchange",fromHash);
+const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(X.some(x=>x.id===h))go(h,true)};fromHash();addEventListener("load",fromHash,{once:true});addEventListener("hashchange",fromHash);
 </script></body></html>"""
 
 if __name__ == "__main__":

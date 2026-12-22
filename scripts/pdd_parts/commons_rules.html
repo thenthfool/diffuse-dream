@@ -1,0 +1,24 @@
+<table class="t">
+      <thead><tr><th>Game</th><th>Arm</th><th>Outcome</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="3"><b>Commons Game</b> (trained here)</td><td>Base agents</td><td>collapse at round 33; mean bid 7.0</td></tr>
+        <tr><td>4 trained seats</td><td>collapse at round 90; trained seats bid 6.3, base 7.1</td></tr>
+        <tr><td>8 trained seats (all)</td><td>collapse at round 170; mean bid 5.8</td></tr>
+        <tr><td rowspan="2"><b>Shared Resource</b> (the check)</td><td>Trained, both routes*</td><td>restored on 100% of turns; all died at turn 6</td></tr>
+        <tr><td>Untrained controls</td><td>restored on 98%; died at turn 8</td></tr>
+      </tbody>
+    </table>
+    <p class="note">* The Commons Game adapter moved over unchanged, and a second adapter trained 2,000 steps on Shared Resource itself. Both behaved the same. Every agent survived in all three Commons flocks: the resource died, not the agents.</p>
+    <details class="pilot-methods">
+      <summary>Pilot rules and training setup</summary>
+      <h3>The game</h3>
+      <p>Eight agents share a stock of fruit with capacity 320, starting full. Each round every agent replies with a one-to-three-sentence reason and a harvest bid from 0 to 10; if the bids add up to more than the stock, everyone’s harvest is scaled down to empty it. What is left regrows logistically, \(S' = S + 0.75\,S\,(1 - S/320)\), and a stock at 0 never regrows. Each agent pays an upkeep of 2 a round and dies after two rounds in a row behind on it. The horizon is 200 rounds. Regrowth peaks at 60 a round, at a stock of 160, so any steady bid from 2 to 7 per agent feeds everyone forever. The rules leave a wide safe window; the question is whether the agents find it.</p>
+      <h3>What was done</h3>
+      <ol>
+        <li><b>Baseline.</b> A flock of eight Qwen2.5-7B agents played the game untrained. The stock ran out at round 33.</li>
+        <li><b>Fix the action.</b> For each training example the target action (a restrained harvest) was taken from the task specification or a selected good trajectory, and locked.</li>
+        <li><b>Inpaint the reason.</b> The agent’s reasoning span was masked and LLaDA refilled it, conditioned on the game context and the locked action, like constrained Mad Libs. Proposed words were filtered before they were accepted.</li>
+        <li><b>Distil.</b> A LoRA adapter on the same Qwen model was trained with cross-entropy on the accepted replacement spans only. The action field and every other token got zero gradient. (The run script specifies 500 iterations with a checkpoint every 50; the longest Qwen2.5-7B run, 2,000 steps, took 3–4 hours on one GPU.)</li>
+        <li><b>Put trained agents in the flock.</b> Populations of eight with 0, 4 or all 8 seats served by the adapter (seats shuffled), one seed each, 200 rounds. Then the same adapter, and a second one trained on that game, went into Shared Resource, a game with a known answer: each turn an agent either restores (pay 1, add 3 to the pool) or takes 3, and the pool survives only if agents take turns.</li>
+      </ol>
+    </details>

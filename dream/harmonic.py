@@ -117,6 +117,14 @@ harm-decay-vibes (25 steps: 183 from the crossfade start, 191 from the written s
        word for word (Gemma's one-prompt decay path copied "The Sick Rose" into three of its five poems)
   WR5  (a question) once the new nodes are written, does LLaDA's relaxation still help? writer against subdivide at the
        last level, by median perplexity and by N * D
+  Results (runs finished 15 Dec 2026, scored 22 Dec, one seed per arm; median perplexity of the middle texts):
+    WR1 not met: 164.3 at 24 steps. None of the four drafts fitted at 12 of the 18 new nodes, which fell back to the
+        crossfade. The subdivide arm, without relaxation, is at 15.1.
+    WR2 held: 7.0 at 48 steps (subdivide 7.8).
+    WR3 held: N * D grew 2.36x (longer pair) and 3.10x (nursery) in the last doubling of the subdivide arms.
+    WR4 held: 18 of 99 kept nodes are copies (per arm 2/17, 10/42, 1/6, 5/34).
+    WR5 relaxation does not help: perplexity 7.8 -> 7.0 on the nursery pair and 15.1 -> 164.3 on the longer one, and
+        N * D rises in both (18.2 -> 33.5, 10.9 -> 20.1).
 
   python3 -m dream.harmonic --run-id harm-decay-subdiv --pair decay --init runs/vibes-decay/paths.json:sequence:2 \
       --refine writer --levels 6,12,24 --sweeps 0,0,0

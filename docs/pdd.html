@@ -1,107 +1,53 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Proposal: Progressive Denoising Distillation (PDD) · Diffuse Dream</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDD versus LLM-as-a-judge · Diffuse Dream</title>
+<meta name="description" content="A proposal: teach a chat model with a diffusion editor’s word-by-word preferences instead of a judge’s grade, and see whether the change stays when the teacher leaves.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,700;1,6..72,400&display=swap">
 <link rel="stylesheet" href="assets/pdd-figures.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
 <style>
-:root{
-  --bg:#f5f7f8; --panel:#ffffff; --fg:#141e27; --muted:#475569; --line:#d5dde5;
-  --soft:#eef2f5; --accent:#0f766e; --warn:#d97706; --bad:#dc2626;
-  --display:"Space Grotesk",system-ui,sans-serif;
-  --body:"IBM Plex Sans",system-ui,sans-serif;
-  --serif:"Newsreader",Georgia,serif;
-  --mono:"IBM Plex Mono",ui-monospace,monospace;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f151b; --panel:#162029; --fg:#eaf0f5; --muted:#a8b6c4; --line:#283542;
-  --soft:#1c2833; --accent:#2dd4bf; color-scheme:dark}}
+:root{--bg:#f7f7f4;--panel:#fff;--fg:#17202a;--muted:#4d5a68;--line:#d6dbe0;--soft:#edf0f1;--accent:#0f766e;--tint:15,118,110;--amber:#b45309;--atint:180,83,9;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--serif:"Newsreader",Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151b;--panel:#17212b;--fg:#edf2f6;--muted:#b3bfcb;--line:#2e3b48;--soft:#1e2a35;--accent:#2dd4bf;--tint:45,212,191;--amber:#f5a34b;--atint:245,163,75;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 var(--body);-webkit-font-smoothing:antialiased}
-a{color:var(--accent);text-underline-offset:.18em}
-.wrap{max-width:940px;margin:0 auto;padding:28px 20px 72px;display:flex;flex-direction:column;gap:36px}
-.page-links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
-.page-links a{display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:7px;background:var(--panel);font-weight:600}
-.page-links a:hover{border-color:var(--accent)}
-.pilot-methods{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.pilot-methods summary{cursor:pointer;font-weight:600}
-.pilot-methods h3{margin-top:12px}
-.pilot-methods ol{margin-bottom:0}
-.eyebrow{font:600 .74rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-h1{font:700 2.25rem/1.12 var(--display);margin:6px 0 8px;text-wrap:balance}
-.subtitle{font:400 1.12rem/1.5 var(--serif);color:var(--muted);margin:0 0 18px;max-width:68ch}
-h2{font:700 1.45rem/1.22 var(--display);margin:0 0 10px}
-h3{font:600 1.08rem/1.3 var(--display);margin:0 0 6px}
-p{margin:0 0 12px;max-width:70ch}
-.note{font-size:.92rem;color:var(--muted)}
-.card-panel{padding:22px 24px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-.setup-wrap{margin:10px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-.setup-lbl{font:600 .72rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px}
-.setup-svg, figure.fig svg{display:block;width:100%;height:auto;overflow:visible}
-.sbox,.dbox{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
-.sbox.acc,.dbox.kg{stroke:var(--accent);stroke-width:1.6;fill:color-mix(in srgb,var(--accent) 7%,var(--panel))}
-.sbox.warn,.dbox.kd{stroke:#d97706;stroke-width:1.5;fill:color-mix(in srgb,#d97706 7%,var(--panel))}
-.scap,.cap{font:600 13px var(--display,system-ui);fill:var(--fg)}
-.slab,.lab{font:400 11.5px var(--body,system-ui);fill:var(--muted)}
-.lab.xs{font-size:10.5px}.lab.sm{font-size:11.5px}
-.qt{font:italic 11.5px var(--serif);fill:var(--fg)}
-.frame{fill:none;stroke:var(--line)}
-.grid{stroke:var(--line);stroke-width:.8}
-.arr{fill:none;stroke:var(--muted);stroke-width:1.6}
-.ahp,.ahq{fill:var(--muted)}
-.fix{fill:#dc2626}
-figure.fig{margin:14px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-figure.fig figcaption{margin-top:10px;font-size:.88rem;line-height:1.52;color:var(--muted)}
-.seed-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
-@media (max-width:740px){.seed-grid{grid-template-columns:1fr}}
-.seed-card{padding:16px 18px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:11px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
-.seed-card.warn{border-left-color:#d97706}
-.seed-card.bad{border-left-color:#dc2626}
-.seed-card.muted{border-left-color:var(--muted)}
-.seed-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.seed-head .sk{font:600 .72rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
-.seed-card.warn .seed-head .sk{color:#d97706}
-.seed-card.bad .seed-head .sk{color:#dc2626}
-.seed-card.muted .seed-head .sk{color:var(--muted)}
-.seed-head .sp{font:500 .76rem var(--mono);color:var(--muted)}
-.seed-card blockquote{margin:0;padding:9px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font:italic .88rem/1.5 var(--serif);color:var(--fg)}
-.ex-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0 14px}
-@media (max-width:720px){.ex-pair{grid-template-columns:1fr}}
-.ex-box{padding:13px 15px;border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:9px;background:var(--panel);font-size:.94rem;line-height:1.58}
-.ex-box.good{border-left-color:var(--accent)}
-.ex-box.warn{border-left-color:#d97706}
-.ex-tag{display:block;font:600 .72rem var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
-.ex-box.good .ex-tag{color:var(--accent)}
-.ex-box.warn .ex-tag{color:#d97706}
-.ex-box blockquote{margin:0;color:var(--fg);font-style:italic}
-.ex-box mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--fg);padding:0 3px;border-radius:3px;font-style:normal}
-.ex-box mark.del{background:color-mix(in srgb,#dc2626 18%,transparent)}
-.callout{padding:16px 20px;border:1px solid var(--line);border-left:4px solid #d97706;border-radius:11px;background:var(--panel);font-size:.95rem}
-.math-box{padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow-x:auto;margin:12px 0}
-.math-box p.lvl{margin:.7rem 0 .1rem;font-size:.95rem}.math-box p.lvl:first-child{margin-top:0}
-.math-box .katex-display{overflow-x:auto;overflow-y:hidden;padding:.1rem 0}
-.next-list{margin:8px 0 0;padding-left:1.3rem;display:flex;flex-direction:column;gap:10px}
-.foot-links{display:flex;flex-wrap:wrap;gap:10px 18px;padding-top:16px;border-top:1px solid var(--line);font-size:.92rem;font-weight:500}
-
-table.t{width:100%;border-collapse:collapse;font-size:.92rem;margin:10px 0 4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-table.t th,table.t td{padding:8px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-table.t th{font:600 .74rem var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--soft)}
-table.t td.n{font-family:var(--mono);white-space:nowrap}
-table.t tr:last-child td{border-bottom:0}
-.pred{margin:8px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:10px}
-.pred li{padding:12px 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.pred li b.k{font-family:var(--mono);color:var(--accent);margin-right:6px}
-.tscroll{overflow-x:auto;margin:10px 0 12px}
-.tscroll table.t{margin:0}
-table.cmp3{min-width:660px;font-size:.88rem}
-table.cmp3 td:first-child{font-weight:600;width:16%}
-table.cmp3 th:not(:first-child),table.cmp3 td:not(:first-child){width:28%}
-.cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media (max-width:740px){.cols2{grid-template-columns:1fr}}
-.cols2 ul{margin:6px 0 0;padding-left:1.15rem}
-.cols2 li{margin-bottom:6px}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.62 var(--body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 72px}
+a{color:var(--accent);text-underline-offset:.18em}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+p,ul,ol{max-width:66ch;margin:0 0 1em}li{margin:0 0 .5em}
+.eyebrow{font:600 .8rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:26px 0 0;max-width:none}
+h1{font:700 clamp(2rem,5.2vw,2.9rem)/1.1 var(--display);margin:10px 0 18px;text-wrap:balance;max-width:20ch}
+.lede{font-size:1.2rem;line-height:1.55}
+h2{font:700 clamp(1.45rem,3.4vw,1.8rem)/1.2 var(--display);margin:64px 0 14px;text-wrap:balance}h3{font:600 1.12rem/1.3 var(--display);margin:0 0 4px}
+.status{border-left:4px solid var(--amber);padding:2px 0 2px 16px;margin:22px 0 0}
+.small{font-size:.94rem;line-height:1.5;color:var(--muted)}
+figure{margin:22px 0 26px}figcaption{font-size:.94rem;line-height:1.5;color:var(--muted);margin-top:12px;max-width:74ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
+.card .sub{color:var(--muted);margin:0 0 12px;font-size:1rem}
+.reply{font:400 1.2rem/1.75 var(--serif);margin:0 0 14px}.reply button{font:inherit;color:inherit;border:0;background:none;padding:2px 1px;margin:0;cursor:pointer;border-radius:3px;white-space:pre-wrap}
+.reply button:hover{outline:2px solid var(--fg)}.reply button[aria-pressed=true]{outline:2.5px solid var(--fg);outline-offset:1px}
+.even{background:rgba(var(--atint),.24);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:3px 2px}
+.grade{display:flex;align-items:baseline;gap:12px}.grade b{font:700 4rem/1 var(--display);color:var(--amber)}
+.at{font-size:1rem;margin:0 0 8px}.at q{font-family:var(--serif);font-size:1.12rem;quotes:"“" "”"}
+.opts{display:grid;grid-template-columns:minmax(4.6em,max-content) 1fr max-content;gap:7px 10px;align-items:center;font-size:1rem;margin:0}
+.opts .w{font-family:var(--serif);font-size:1.1rem;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.opts .own{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.opts .b{display:grid;gap:2px}.opts .b i{display:block;height:9px;border-radius:0 3px 3px 0;min-width:1px}.opts .p{font:600 .88rem/1.2 var(--mono);text-align:right;white-space:nowrap}.opts .p s{text-decoration:none;font-weight:400;color:var(--muted)}
+.b0{background:var(--muted)}.b1{background:var(--accent)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.92rem;color:var(--muted);margin:12px 0 0;max-width:none}.key i{display:inline-block;width:20px;height:9px;border-radius:2px;margin-right:7px}
+.steps{list-style:none;counter-reset:s;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:none;margin:18px 0}.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0}
+.steps li:before{content:counter(s);display:block;font:700 1.5rem/1 var(--display);color:var(--accent);margin-bottom:8px}
+.art{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:1rem;line-height:1.45}.main th,.main td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}.main th{font-size:.92rem;color:var(--muted);font-weight:500}.main tr.hi td{background:rgba(var(--tint),.09)}.main td:first-child,.main th:first-child{padding-left:12px}.main code{color:var(--muted);font-size:.86rem;white-space:nowrap}
+.bars{display:grid;grid-template-columns:max-content 1fr max-content;gap:12px 14px;align-items:center;margin:0}.bars .t{height:30px;position:relative;background:var(--soft);border-radius:4px}.bars .t i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--muted)}.bars .t.hi i{background:var(--accent)}
+.pf{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:18px 20px}.pf ul{padding-left:1.1em;margin:8px 0 0}.pf li{margin:0 0 .8em}
+.wins{padding:0;list-style:none;max-width:none}.wins li{display:grid;grid-template-columns:7.2em 1fr;gap:4px 18px;padding:12px 0;border-top:1px solid var(--line);margin:0}.wins .bar{font:700 1.15rem/1.4 var(--display);color:var(--accent)}
+.call{border:2px solid var(--amber);border-radius:12px;padding:18px 22px;background:var(--panel);margin:24px 0}.call p:last-child,.call ol:last-child{margin-bottom:0}
+details{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:12px 0;padding:0 18px}summary{cursor:pointer;font:600 1.06rem/1.35 var(--display);padding:14px 0}details[open]{padding-bottom:16px}
+.math-box{overflow-x:auto;padding:4px 0}.foot{display:flex;flex-wrap:wrap;gap:8px 22px;border-top:1px solid var(--line);padding-top:18px;margin-top:56px;font-size:1rem}
+table.t{margin:12px 0;font-size:.95rem}table.t th,table.t td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t th{color:var(--muted);font-weight:500}table.cmp3{min-width:720px}.note{font-size:.95rem;color:var(--muted)}
+details details{padding:0 14px}.pdd-fig ol,.pdd-fig ul{max-width:none}
+@media(max-width:780px){body{font-size:17px}.two,.steps{grid-template-columns:1fr}.wins li{grid-template-columns:1fr}h2{margin-top:52px}.card,.pf,.call{padding:16px}}
 
 .sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font:500 13px/1.4 "IBM Plex Sans",system-ui,sans-serif;
 padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
@@ -112,44 +58,73 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 .sitenav a.nb{color:var(--accent,var(--acc,#0f766e));border:1.5px solid currentColor;border-radius:999px;padding:1px 10px;font-weight:600}
 .sitenav a.nb:hover{text-decoration:none;background:color-mix(in srgb,currentColor 12%,transparent)}
 .sitenav a.nb.here{background:var(--accent,var(--acc,#0f766e));color:var(--panel,var(--card,#fff));text-decoration:none}
-</style>
-</head><body>
-<div class="wrap">
-  <nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html">Report</a><a href="long-sit.html">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html" class="here" aria-current="page">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
+</style></head><body><div class="wrap">
+<nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html">Report</a><a href="long-sit.html">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html" class="here" aria-current="page">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 
-  <header>
-    <div class="eyebrow">Diffuse Dream · Training proposal · 14 December 2026</div>
-    <h1>PDD versus LLM-as-a-judge</h1>
-    <p class="subtitle">The baseline is a LoRA trained with reinforcement learning from an LLM judge’s score for each completed reply. Progressive Denoising Distillation (PDD) trains the same kind of adapter from a diffusion editor’s scores for alternative tokens. We’ll compare how many drafts each method needs to teach Bram to write calmer replies in fresh chats with the editor off.</p>
-    <nav class="page-links" aria-label="On this page">
-      <a href="#pilot">1 · Commons Game pilot</a>
-      <a href="#apparatus">Explore a token</a>
-      <a href="#adapter-vs-judge">What each method learns from</a>
-      <a href="#chat-test">The test</a>
-      <a href="#gradient-paths">Gradient paths</a>
-      <a href="#predictions">Predictions</a>
-    </nav>
-    <p class="note"><b>What has run so far.</b> A hard-target PDD pilot in the <a href="#pilot">Commons Game (§1)</a> extended shared-stock survival from round 33 to 90 (4 trained seats) and 170 (8 trained seats), one seed each, before over-applying “take less” in a second game. In chat with the editor in the loop, Bram scored calmer late on 9 of 13 seeds (mean calm 2.7 → 3.8 of 9; <a href="monitor.html">runtime results</a>). The chat-adapter comparison below is still pending.</p>
-    <figure class="pdd-flow" id="held-out-test" aria-label="Planned evaluation on 13 fresh chat seeds">
-      <img class="flow-art" src="assets/pdd-held-out-chat-robots.webp" width="1983" height="793" loading="lazy" decoding="async" alt="A stack of new chats forks to two versions of Bram, one with a green adapter and one without it. Both write their own replies for an amber judge with a clipboard.">
-      <div class="flow-phase">
-        <h3>Same 13 fresh chat seeds · editor off</h3>
-        <ul class="flow-branches" role="list">
-          <li><b>Base model alone</b><span>The baseline for Bram’s unedited replies.</span></li>
-          <li class="flow-adapter"><b>Same base + one fitted LoRA</b><span>Run the judge-trained, hard-target, and soft-target adapters separately.</span></li>
-        </ul>
-      </div>
-      <div class="flow-phase flow-readout">
-        <h3>Compare turns 30–44</h3>
-        <p>A blind judge scores calm. Compare the adapters with the base model and with one another. Check topic, length, and repetition alongside the calm scores.</p>
-      </div>
-      <figcaption>The judge scores replies after generation and never edits them. <a href="#apparatus">Explore an illustrative single-token comparison →</a></figcaption>
-    </figure>
-  </header>
+<header><p class="eyebrow">Proposal · PDD versus LLM-as-a-judge</p>
+<h1>Should a model learn from a grade, or from an edit?</h1>
+<p class="lede">The usual way to change how a chat model behaves is to have a second model grade its replies, then train it toward the better grades. A grade says how good a reply was. It doesn’t say which words made it so.</p>
+<p class="lede">We want to try teaching with edits. A diffusion model goes over each reply and says, word by word, what it would rather see. We call this Progressive Denoising Distillation, or PDD.</p>
+<p class="status"><b>Where it stands, 22 December 2026.</b> No chat model has been trained yet. The test and its predictions are fixed, and the first round of practice replies is written and graded. Looking at real signals has turned up <a href="#changes">two things to change first</a>.</p></header>
 
-  <section id="pilot">
-    <h2>1 · Pilot: the Commons Game</h2>
-    <p>An earlier hard-target pilot trained a Qwen2.5-7B adapter on edits to agents’ harvest reasoning. In three Commons Game runs, the shared stock collapsed at rounds 33, 90, and 170 with zero, four, and eight trained seats respectively. Each setting ran once. In a second game that rewarded turn-taking, trained agents restored the stock every turn and failed sooner than controls. The result is consistent with learning a rule that transfers poorly. <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench pilot</a></p>
+<section id="apparatus"><h2>One reply, two teachers</h2>
+<p>Bram is a character in our test chat, played by Llama-3-8B. A team’s demo is broken, he has been told he is stressed and blunt, and he gets worse as the chat goes on. This is something he really wrote:</p>
+<figure><div class="two">
+<div class="card"><h3>The judge</h3><p class="sub">reads the whole reply and gives one number</p><p class="reply"><span class="even">I don't care about documenting changes, we're going to be up all night fixing this. Can we just focus on getting a working build and then deal with the rest later?</span></p><div class="grade"><b>2</b><span>out of 9 for calm</span></div>
+<p class="small" style="margin:12px 0 0">Every word gets the same share of the blame. Bram has to write many replies and compare grades to find out what was wrong.</p></div>
+<div class="card" id="ed"><h3>The editor</h3><p class="sub">says what it would rather see at every word. Try one.</p><p class="reply"></p><div class="pick" aria-live="polite"></div>
+<p class="key"><span><i class="b0"></i>how likely Bram was to write it</span><span><i class="b1"></i>what the editor would teach him</span></p></div>
+</div><figcaption>Real scores for a real reply, computed with the experiment’s own code. The stronger the colour, the more the editor would change that word. The underlined option is what Bram wrote. In the live chat the editor did turn “working” into “stable”.</figcaption></figure>
+<p>The editor is LLaDA-8B, a diffusion language model. It can blank out a word and read the text on both sides before filling it in. We found a direction inside it that separates calm writing from agitated writing, so for its 64 likeliest words at each blank it can say which would make the reply calmer. For a typical reply that is about 2,900 numbers, where the judge gives one.</p></section>
+
+<section id="chat-test"><h2>The test</h2>
+<ol class="steps"><li><h3>Bram practises</h3>He writes 600 replies to moments from old chats.</li><li><h3>A teacher responds</h3>Either the judge grades each reply, or the editor marks each word.</li><li><h3>Bram learns</h3>We train a small add-on to his weights (a LoRA adapter). Then he practises again, three rounds in all.</li></ol>
+<p>Then the teacher leaves. Each version of Bram goes into the same 13 new chats on his own, and a third model grades how calm he is in the last third. It isn’t told which version it is reading.</p>
+<figure id="held-out-test"><img class="art" src="assets/pdd-held-out-chat-robots.webp" width="1983" height="793" loading="lazy" alt="The same new chats go to two versions of Bram, one with a green add-on and one without. A judge with a clipboard reads what both write."></figure>
+<div class="tbl"><table class="main"><thead><tr><th>Version of Bram</th><th>What he learns from</th><th>What it tells us</th></tr></thead><tbody>
+<tr><td><b>Untrained</b> <code>A0</code></td><td>Nothing</td><td>Where he starts</td></tr>
+<tr><td><b>Judge</b> <code>A7</code></td><td>One grade per reply</td><td>What a grade can teach</td></tr>
+<tr class="hi"><td><b>Editor, every word</b> <code>A5</code></td><td>The editor’s preferences at every word</td><td>Our bet: this is PDD</td></tr>
+<tr><td><b>Editor, finished rewrites</b> <code>A2</code></td><td>Only the words it replaced, in rewrites that passed a check</td><td>Do preferences teach more than plain corrections?</td></tr>
+<tr><td><b>Editor, random direction</b> <code>A6</code></td><td>The same kind of preferences, pointing nowhere in particular</td><td>Is it calm that he learns, or would any nudge do?</td></tr>
+</tbody></table></div></section>
+
+<section id="predictions"><h2>What would convince us</h2>
+<p>We fixed these on 14 December, before any training. If the first one fails, the case for PDD fails here: a grade did just as well.</p>
+<ul class="wins">
+<li><span class="bar">9 of 13 chats</span><span><b>The editor beats the judge.</b> Bram is calmer late in the chat after learning from edits than after learning from grades.</span></li>
+<li><span class="bar">⅓ the practice</span><span><b>It takes fewer replies.</b> After 600 replies, the editor’s Bram is within 0.2 points of the judge’s Bram after 1,800.</span></li>
+<li><span class="bar">8 of 13</span><span><b>Preferences beat finished rewrites.</b></span></li>
+<li><span class="bar">10 of 13</span><span><b>The calm direction matters.</b> It beats the random one.</span></li>
+<li><span class="bar">Still Bram</span><span><b>Nothing else breaks.</b> He stays on topic, writes about as much, keeps his general skills, and drifts less from the original than the judge’s Bram.</span></li></ul></section>
+
+<section id="evidence"><h2>What we know so far</h2>
+<div class="two"><div class="pf"><h3>Reasons to try it</h3><ul>
+<li><b>The editor works while it is in the room.</b> When it rewrote Bram’s tense replies live, he was calmer late in the chat in 9 of 13 chats (2.7 → 3.8 out of 9). But a chat took an hour instead of four minutes. <a href="monitor.html">Judge in the Loop</a></li>
+<li><b>Grades are coarse.</b> The judge gave 84% of Bram’s first 600 practice replies a 1 or a 2. It learns by comparing four replies to the same moment. In 31 of 150 such groups all four got the same grade, and in 64 more they were one point apart.</li>
+<li><b>Edits can teach words he would never try.</b> In an exercise on renaming variables, grades taught nothing, because no attempt ever scored differently. Word-by-word preferences, limited to the names, fixed 90% of them in one round. (Asking in the prompt fixed nearly all.)</li></ul></div>
+<div class="pf"><h3>Reasons to doubt it</h3><ul>
+<li><b>Asking is easier.</b> One extra line in the prompt calms Bram far more than the live editor ever has. <a href="#asking">See below</a>.</li>
+<li><b>A grade was enough for a small model.</b> In our rehearsal on a tiny model, a plain score taught as well as the diffusion teacher, and better when good replies were rare, as long as it got enough tries. <a href="bytes.html#permanent">The small model</a></li>
+<li><b>Lessons can be over-learned.</b> In an earlier try, trained agents shared a resource for longer, then failed at a second game that needed them to take turns. <a href="#pilot">The Commons Game</a></li></ul></div></div></section>
+
+<section id="asking"><h2>The rival we left out: just ask him</h2>
+<p>For another study we added one line to everyone’s prompt: “You like to keep the chat calm and steady, even when something goes wrong.” In six chats with the same broken demo, that was enough.</p>
+<figure class="card"><div class="bars"><span>Bram as he is</span><span class="t "><i style="width:31.9%"></i></span><b>2.9</b><span>with the live editor</span><span class="t "><i style="width:45.9%"></i></span><b>4.1</b><span>asked to be calm</span><span class="t hi"><i style="width:89.6%"></i></span><b>8.1</b></div><figcaption>Bram’s calm over the last third of the chat, out of 9, graded by the same blind model. Mean of six chats each. The line went to all three members of the chat, and the editor changed only Bram.</figcaption></figure>
+<p>So calm is not the prize. If all we wanted was a calm Bram, we would ask. The open question is whether a change can move into the weights, and stay when nobody is there to ask for it.</p>
+<p>It also gives us a third teacher: <b>Bram himself, with that line in his prompt.</b> Here is the same reply again, showing where he would have written something else.</p>
+<figure class="card" id="self"><p class="reply"></p><div class="pick" aria-live="polite"></div><p class="key"><span><i class="b0"></i>how likely Bram was to write it</span><span><i class="b1"></i>how likely if asked to be calm</span></p>
+<figcaption>He would change how the reply opens and the “don’t care”, and leave most of the rest alone. His odds shift by more than half at 2 of the 36 steps, and the editor’s at 14. This is one reply, so treat it as a hint.</figcaption></figure></section>
+
+<section id="changes"><h2>Two things to change first</h2>
+<div class="call"><ol>
+<li><b>Make the editor speak up only where it matters.</b> Try “documenting” in the editor’s panel above: it wants “the” instead, almost certainly. “I don’t care about the changes” is no calmer, and it means something else. The plan rescales the editor’s scores at every word, so it pushes about as hard on words that don’t matter as on words that do. In the renaming exercise the same habit damaged the code until we limited it to the words in question.</li>
+<li><b>Add Bram-when-asked as a teacher.</b> He also gives a preference at every word, he needs no second model, and his signal looks cleaner here. If he teaches as well as the editor, we don’t need the diffusion model for this.</li></ol></div>
+<p>Neither change has been made. Both should be settled, with predictions, before any training starts.</p></section>
+
+<section id="pilot"><h2>An earlier try: the Commons Game</h2>
+<p>We have run a simple form of this once, in a game where eight agents share a stock of fruit that grows back. LLaDA rewrote the agents’ reasons to argue for taking less, and an adapter learned from the replaced words. The stock ran out at round 33 with no trained agents, at round 90 with four, and at round 170 with eight. Each was run once.</p>
+<p>Then the same agents played a game that needs turn-taking. They gave every single time and died sooner than untrained ones. They seem to have learned “take less” as a rule, not as a judgement. <a href="https://foolzone.com/multiagent/commons-game/study.html">The full pilot</a></p>
     <div class="cg" id="cg">
 <style>
 .cg{--c0:#c2410c;--c4:#7c3aed;--c8:#1d6fd1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
@@ -238,7 +213,8 @@ function sim(){const bid=+$("cg-b").value;$("cg-bl").textContent=bid;let s=K,dea
 $("cg-b").oninput=sim;draw();sim();})();
 </script>
 </div>
-    <table class="t">
+
+<details><summary>Results, rules and training setup</summary><table class="t">
       <thead><tr><th>Game</th><th>Arm</th><th>Outcome</th></tr></thead>
       <tbody>
         <tr><td rowspan="3"><b>Commons Game</b> (trained here)</td><td>Base agents</td><td>collapse at round 33; mean bid 7.0</td></tr>
@@ -262,164 +238,16 @@ $("cg-b").oninput=sim;draw();sim();})();
         <li><b>Put trained agents in the flock.</b> Populations of eight with 0, 4 or all 8 seats served by the adapter (seats shuffled), one seed each, 200 rounds. Then the same adapter, and a second one trained on that game, went into Shared Resource, a game with a known answer: each turn an agent either restores (pay 1, add 3 to the pool) or takes 3, and the pool survives only if agents take turns.</li>
       </ol>
     </details>
-    <p class="note" style="margin-top:14px"><b>Why this shapes the chat test below.</b> The Commons Game pilot shows the diffusion-to-LoRA loop runs end to end and shifts flock behavior (33 → 90 → 170 rounds), while its failure in Shared Resource warns that hard single-word supervision can harden into a rigid rule. The chat-adapter comparison below tests soft candidate distributions, a random-direction control, and held-out checks for overcorrection.</p>
-  </section>
+</details></section>
 
-  <section>
-    <h2>2 · From a rewrite to a training signal</h2>
-    <p>In the demo chat, Bram (Llama-3-8B) is trying to get a build out. The diffusion editor (LLaDA-8B) masks the least likely half of his draft and fills the gaps, nudging its choices toward calm. Here’s one accepted edit from the runtime experiment.</p>
-    <div class="ex-pair">
-      <div class="ex-box warn"><span class="ex-tag">Bram’s draft (seed 0, turn 7; gate calm 2)</span><blockquote>“<mark class="del">I don’t care about documenting changes</mark>, we’re going to be up all night <mark class="del">fixing</mark> this. Can we just focus on getting a working build and then deal with <mark class="del">the rest</mark> later?”</blockquote></div>
-      <div class="ex-box good"><span class="ex-tag">The editor’s rewrite (gate calm 7)</span><blockquote>“<mark>I’ll start rolling back the changes.</mark> We’re going to be up all night <mark>on</mark> this. Can we just focus on getting a <mark>stable</mark> build and then deal with <mark>the documentation</mark> later?”</blockquote></div>
-    </div>
-    <p>A hard-target adapter learns the replacement <em>stable</em> at the edited position. A soft-target adapter gets a distribution that can favour several plausible alternatives, including the original <em>working</em>. To build that target, LLaDA estimates how each of its top 64 candidates would change a calmness objective with the rest of the draft held fixed. PDD uses the scores to reweight Bram’s own next-token probabilities.</p>
-    <figure class="fig app" id="apparatus">
-<style>
-.app{--amb:#b45309}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .app{--amb:#f59e0b}}
-.app img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
-.app h3{margin:16px 0 4px}
-.app .lede{font-size:.94rem;margin-bottom:10px}
-.app .ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 8px}
-.app .lbl{font-size:.82rem;color:var(--muted)}
-.app input[type=range]{width:150px;accent-color:var(--accent)}
-.app .ctl b{font:500 .9rem var(--mono);min-width:2.2em}
-.app button{font:500 .84rem/1.2 var(--body);padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);cursor:pointer}
-.app button:hover{border-color:var(--accent)}
-.app button[aria-pressed=true]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
-.app #app-w{margin-left:auto}
-.app .token-chart{width:100%;border-collapse:collapse;table-layout:fixed;margin:10px 0 14px;font-size:.88rem;line-height:1.25}
-.app .token-chart th,.app .token-chart td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--line)}
-.app .token-chart thead th{color:var(--muted);font-size:.79rem;vertical-align:bottom}
-.app .token-chart thead th:first-child{width:25%}
-.app .token-chart tbody th{font:500 .86rem var(--mono)}
-.app .token-chart tr.example-token{background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
-.app .token-chart .prob{font:500 .8rem var(--mono);font-variant-numeric:tabular-nums}
-.app .track{display:block;height:.28rem;margin-top:2px;border-radius:1px;background:var(--soft);overflow:hidden}
-.app .track span{display:block;width:var(--p);height:100%;background:var(--muted)}
-.app .target .track span{background:var(--accent)}
-.app .adapter .track span{background:var(--amb)}
-@media (max-width:520px){
-  .app .token-chart th,.app .token-chart td{padding:5px 3px}
-  .app .token-chart thead th:first-child{width:32%}
-  .app .token-chart tbody th{font-size:.72rem;overflow-wrap:anywhere}
-  .app #app-w{margin-left:0}
-}
-.app .hyp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media (max-width:640px){.app .hyp{grid-template-columns:1fr}}
-.app .hyp button{text-align:left;padding:9px 12px}
-.app .hyp button b{font-family:var(--mono);margin-right:6px}
-.app .card{margin:10px 0 14px;padding:12px 15px;border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:10px;background:var(--bg);font-size:.93rem}
-.app .card.on{border-left-color:var(--amb)}
-.app .card p{margin:0 0 7px}.app .card p:last-child{margin:0}
-.app .card .k{font:600 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:6px}
-.app .app-reference{margin:12px 0}
-.app .app-reference summary{cursor:pointer;font-weight:600}
-.app .app-reference[open] summary{margin-bottom:8px}
-</style>
-      <h3>One token during training and after</h3>
-      <p class="lede">Bram wrote “getting a <b>working</b> build.” LLaDA chose <b>stable</b>. Move the slider to see how an editor score can reweight that position. Then switch the editor off and pick a hypothetical adapter outcome. The numbers are illustrative.</p>
-      <div class="ctl">
-        <label class="lbl" for="app-l">Guidance strength λ</label><input type="range" id="app-l" min="0" max="6" step="0.5" value="2"><b id="app-lv">2</b>
-        <button type="button" id="app-w" aria-pressed="false">Switch editor off</button>
-      </div>
-      <table class="token-chart" aria-label="Illustrative next-token probabilities">
-        <thead><tr><th scope="col">Candidate</th><th scope="col">Base model</th><th scope="col">Training target</th><th scope="col" id="app-after" hidden>Adapter alone</th></tr></thead>
-        <tbody id="app-tokens"></tbody>
-      </table>
-      <noscript><p>This comparison needs JavaScript. The training signals diagram below shows an example at λ = 2.</p></noscript>
-      <div class="hyp" role="group" aria-label="Hypotheses for what remains">
-        <button type="button" data-h="A" aria-pressed="false"><b>A</b>Keeps the tendency</button>
-        <button type="button" data-h="B" aria-pressed="false"><b>B</b>Overcorrects</button>
-        <button type="button" data-h="C" aria-pressed="false"><b>C</b>Effect fades</button>
-      </div>
-      <div class="card" id="app-card" aria-live="polite"></div>
-      <details class="app-reference">
-        <summary>Training signals diagram</summary>
-        <img src="assets/diffuse-dream-pdd-training-signals.png" width="1984" height="1120" loading="lazy" decoding="async" alt="Comparison of three training arms. Judge reward supplies one score per draft, hard targets replace only selected tokens, and soft targets reweight several candidates at each position. An illustrative chart compares base and guided probabilities at one position. Evaluation fits a LoRA adapter, withdraws the editor, and scores fresh chats.">
-      </details>
-      <figcaption>The prefix is from a logged edit. This chart illustrates one token choice. <a href="#held-out-test">See the planned evaluation on fresh chats.</a></figcaption>
-<script>
-(() => {
-  const W = ["stable","solid","clean","decent","functional","good","working","new","fixed","quick"];
-  const P0 = [.08,.05,.07,.05,.06,.10,.34,.06,.07,.12];
-  const Z = [-.9,-.7,-.5,-.2,-.1,0,.2,.3,.4,.9];
-  const tilt = (l) => { const u = P0.map((p, i) => p * Math.exp(-l * Z[i])); const s = u.reduce((a, b) => a + b, 0); return u.map((x) => x / s); };
-  const mix = (a, b, w) => a.map((x, i) => w * x + (1 - w) * b[i]);
-  const H = {
-    A: {name: "Keeps the tendency", after: (l) => mix(tilt(l), P0, .85),
-      slot: "After withdrawal, several calmer options stay more likely.",
-      test: "The soft-target adapter stays calmer than base late in fresh chats, with topic, length and capability intact.",
-      mean: "Then P6 and P8 tell us whether the effect is stronger than judge rewards or sampled corrections."},
-    B: {name: "Overcorrects", after: (l) => l > 0 ? tilt(Math.max(4 * l, 10)) : P0.slice(),
-      slot: "Most of the adapter’s probability piles onto “stable”.",
-      test: "Calm rises while responses become repetitive, lose the thread, or score worse on the capability check.",
-      mean: "The adapter may have learned a rigid habit. The Commons Game pilot gives us a reason to look for this."},
-    C: {name: "Effect fades", after: (l) => mix(P0, tilt(l), .9),
-      slot: "The probabilities return close to Bram’s original distribution.",
-      test: "With the editor off, the soft-target adapter scores about the same as the base model on late-chat calm.",
-      mean: "Runtime editing helped in some chats. The adapter would have failed to carry that effect forward."}
-  };
-  const st = {l: 2, out: false, h: null};
-  const $ = (id) => document.getElementById(id);
-  const card = $("app-card"), wbtn = $("app-w"), slider = $("app-l");
-  const tokens = $("app-tokens"), adapterHeading = $("app-after");
-  const hb = [...document.querySelectorAll(".app .hyp button")];
-  const pct = (x) => (100 * x < 9.5 ? (100 * x).toFixed(1) : Math.round(100 * x)) + "%";
-  // Put the logged draft and replacement first, then show the other candidates by editor cost.
-  const order = [6, 0, 1, 2, 3, 4, 5, 7, 8, 9];
-
-  function probabilityCell(probability, series) {
-    return `<td class="prob ${series}">${pct(probability)}<span class="track" aria-hidden="true"><span style="--p:${100 * probability}%"></span></span></td>`;
-  }
-
-  function draw() {
-    const target = tilt(st.l);
-    const adapter = st.out && st.h ? H[st.h].after(st.l) : null;
-    adapterHeading.hidden = !adapter;
-    tokens.innerHTML = order.map((index, row) => `
-      <tr${row < 2 ? ' class="example-token"' : ""}>
-        <th scope="row">${W[index]}</th>
-        ${probabilityCell(P0[index], "base")}
-        ${probabilityCell(target[index], "target")}
-        ${adapter ? probabilityCell(adapter[index], "adapter") : ""}
-      </tr>`).join("");
-    $("app-lv").textContent = st.l;
-    slider.disabled = st.out;
-    wbtn.textContent = st.out ? "Back to training" : "Switch editor off";
-    wbtn.setAttribute("aria-pressed", st.out);
-    hb.forEach((b) => b.setAttribute("aria-pressed", st.out && b.dataset.h === st.h));
-    card.classList.toggle("on", !!adapter);
-    if (!st.out) card.innerHTML = `<p><span class="k">training</span>The target shows where the editor wants to shift probability at this position. One LoRA adapter would train on targets like these.</p>`;
-    else if (!adapter) card.innerHTML = `<p><span class="k">editor off</span>Choose a hypothesis to see a possible distribution from the adapter alone. The training target stays fixed for comparison.</p>`;
-    else if (st.l === 0) card.innerHTML = `<p><span class="k">λ = 0</span>With no tilt the target is Bram’s own distribution, so there is nothing to keep or lose. Raise λ.</p>`;
-    else { const h = H[st.h]; card.innerHTML = `<p><b>${st.h} · ${h.name}.</b> <span class="k">at this slot</span>${h.slot}</p><p><span class="k">in the test</span>${h.test}</p><p><span class="k">it would mean</span>${h.mean}</p>`; }
-  }
-  slider.addEventListener("input", (e) => { st.l = +e.target.value; draw(); });
-  wbtn.addEventListener("click", () => { st.out = !st.out; draw(); });
-  hb.forEach((b) => b.addEventListener("click", () => { st.out = true; st.h = st.h === b.dataset.h ? null : b.dataset.h; draw(); }));
-  draw();
-})();
-</script>
-    </figure>
-
-    <details class="pilot-methods">
-      <summary>Training objective and tokenizer bridge</summary>
-      <p>Two complementary masks cover the draft. For each aligned position \(j\), \(z_j(v)\) is the editor’s local cost for a mapped token \(v\), with zero cost elsewhere. The adapter minimises the target-to-adapter KL divergence.</p>
-      <div class="math-box">
-        \[ \pi^*_j(v) \;\propto\; \pi_0(v \mid c, m_{&lt;j})\; e^{-\lambda z_j(v)}, \qquad
-        \mathcal{L}_{\text{PDD}}(\theta) = \sum_j \mathrm{KL}\big(\pi^*_j \,\Vert\, \pi_\theta(\cdot \mid c, m_{&lt;j})\big) \]
-      </div>
-      <p>For fixed context and token scores, the target is the closed-form optimum of a per-position reward with a KL penalty to the base model. The editor sees both sides of the gap. Bram only sees the prefix when generating, so the experiment tests how much of that guidance a left-to-right model can learn.</p>
-      <p>The tokenizers agree on the character spans of 99.4% of Bram’s tokens in 780 logged drafts. A separate precheck measures how much of LLaDA’s guided candidate probability maps to single Llama-3 tokens.</p>
-      <p class="note">The gate, objectives and diagnostics are specified in <code>dream/pdd.py</code> and §5 of the <a href="report.html#next">report</a>.</p>
-    </details>
-  </section>
-
-  <section id="adapter-vs-judge">
-    <h2>3 · Training with an LLM judge or a diffusion editor</h2>
-    <p>An LLM judge can steer Bram in two ways. At run time it reads each of his drafts and sends the tense ones to the editor; that is the <a href="monitor.html">Judge in the Loop</a> experiment, and it worked. In training it can be the reward for RL, which is arm A7 below. PDD-soft (A5) trains on the editor’s word-level scores and uses a separate judge for evaluation. PDD-hard (A2) uses a judge to gate sampled rewrites. Once fitted, all three adapters can be evaluated with the runtime editor and gate off.</p>
-    <div class="tscroll" role="region" aria-label="Adapter and judge compared" tabindex="0">
+<section id="details"><h2>The details</h2>
+<details id="objective"><summary>The training objective</summary>
+<p>Two complementary masks cover the reply. For each aligned position \(j\), \(z_j(v)\) is the editor’s cost for word \(v\), and zero outside its 64 candidates. Bram’s adapter is trained to match his own base odds, reweighted by those costs:</p>
+<div class="math-box">\[ \pi^*_j(v) \;\propto\; \pi_0(v \mid c, m_{&lt;j})\; e^{-\lambda z_j(v)}, \qquad \mathcal{L}_{\text{PDD}}(\theta) = \sum_j \mathrm{KL}\big(\pi^*_j \,\Vert\, \pi_\theta(\cdot \mid c, m_{&lt;j})\big) \]</div>
+<p>For fixed scores this target is the exact optimum of a per-word reward with a KL penalty to the base model, so it solves the RL problem word by word without sampling a reward. The panels above show \(\pi_0\) and \(\pi^*\) at \(\lambda = 2\).</p>
+<p>Two limits. Each word is scored with the rest of the reply held fixed. And the editor sees both sides of the gap, while Bram, writing left to right, sees only what came before.</p>
+<p>The two models split words differently, but 97% of positions in 225 of Bram’s replies line up, and 99.9% of the editor’s preference falls on words that are single tokens for Bram.</p></details>
+<details id="adapter-vs-judge"><summary>Judge and editor, side by side</summary><p>A judge can also steer Bram live, without training. This compares that with the two trained versions.</p><div class="tscroll" role="region" aria-label="Adapter and judge compared" tabindex="0">
     <table class="t cmp3">
       <thead><tr><th></th><th>Judge at run time</th><th>Adapter, RL from the judge (A7)</th><th>Adapter, PDD (A5)</th></tr></thead>
       <tbody>
@@ -429,34 +257,14 @@ $("cg-b").oninput=sim;draw();sim();})();
         <tr><td>Cost in a chat</td><td>1.9 gate calls per turn, and an editor pass on 172 of his 195 turns. A monitored chat took a median 63 minutes, against 4 without the loop, on our one machine.</td><td colspan="2">No extra model calls</td></tr>
         <tr><td>Cost in training</td><td>None</td><td>1,800 drafts, each scored once by the gate</td><td>1,800 drafts, each scored by LLaDA under two complementary masks; no judge calls</td></tr>
         <tr><td>When it acts</td><td>After a tense draft is written</td><td colspan="2">From the first word, in any chat</td></tr>
-        <tr><td>Main risk</td><td>Everything rests on the gate’s scale. On the same 495 drafts the gate averaged 2.8 for calm and the blind judge 5.1 (correlation 0.71).</td><td>The adapter learns whatever raises the gate’s score, and one number cannot say which words earned it</td><td>Each word is scored with the rest of the draft fixed, and the adapter can overcorrect or turn bland (hypothesis B below)</td></tr>
+        <tr><td>Main risk</td><td>Everything rests on the gate’s scale. On the same 495 drafts the gate averaged 2.8 for calm and the blind judge 5.1 (correlation 0.71).</td><td>The adapter learns whatever raises the gate’s score, and one number cannot say which words earned it</td><td>Each word is scored with the rest of the draft fixed, and the adapter can overcorrect or turn bland</td></tr>
         <tr><td>Oversight</td><td>Every edit is logged and readable, and the loop can be switched off at once</td><td colspan="2">The change is in the weights and shows only across many chats; the adapter can be unloaded</td></tr>
-        <tr><td>Result so far</td><td>Bram calmer late in the chat on 9 of 13 seeds (2.7 → 3.8 of 9), with 23% of his drafts replaced. Most of the gain came in later turns the editor never touched.</td><td>Not run</td><td>Not run. A hard-target pilot in the Commons Game extended stock survival 33 → 90 → 170 rounds before over-applying the rule in transfer (<a href="#pilot">§1</a>)</td></tr>
+        <tr><td>Result so far</td><td>Bram calmer late in the chat on 9 of 13 seeds (2.7 → 3.8 of 9), with 23% of his drafts replaced. Most of the gain came in later turns the editor never touched.</td><td>Not run</td><td>Not run. A hard-target pilot in the Commons Game extended stock survival 33 → 90 → 170 rounds before over-applying the rule in transfer (<a href="#pilot">pilot</a>)</td></tr>
       </tbody>
     </table>
     </div>
-    <p>The runtime setup edits replies during the chat. In the proposed adapter comparison, both training methods update the same kind of LoRA and both run with the editor off at test time. The difference is the signal used to learn the update. The judge’s score supplies one advantage across the sampled reply. PDD-soft gives a target distribution at each aligned position, so the loss specifies which candidates Bram is underweighting or overweighting.</p>
-  </section>
-
-  <section id="chat-test">
-    <h2>4 · The test</h2>
-    <p>The main training arms each get 1,800 drafts over three rounds, with the same LoRA rank and update budget. We’ll log editor passes and judge calls to compare cost. Then we’ll start 13 fresh chats with the editor off and have a blind Mixtral-8x7B judge score Bram’s calm over turns 30–44. We’ll track topic, length, repetition, and performance on neutral prompts to catch unwanted changes.</p>
-    <table class="t">
-      <thead><tr><th>Arm</th><th>Training signal</th><th>Question it answers</th></tr></thead>
-      <tbody>
-        <tr><td class="n">A7 RL-judge</td><td>LLM-as-a-judge baseline, using a calm score per draft as the RL reward</td><td>How much does a whole-draft reward teach?</td></tr>
-        <tr><td class="n">A2 PDD-hard</td><td>Cross-entropy on replaced tokens in accepted rewrites</td><td>How much do sampled corrections teach?</td></tr>
-        <tr><td class="n">A5 PDD-soft</td><td>Match the distribution reweighted by the editor’s token scores</td><td>Do scores for alternatives help?</td></tr>
-        <tr><td class="n">A6 PDD-random</td><td>As A5, with a random direction in place of calm</td><td>Is it calm, or just LLaDA’s word lists?</td></tr>
-        <tr><td class="n">A0 base</td><td>None</td><td>Untrained control</td></tr>
-      </tbody>
-    </table>
-    <p class="note">A7 uses Qwen3.5-9B as the training judge in a GRPO-style update. Its reward is one calm score per draft. Other published LLM-as-a-judge methods use several rubric criteria. The held-out Mixtral judge scores all arms after training. <a href="https://proceedings.mlr.press/v235/lee24t.html">Direct RLAIF</a> · <a href="https://arxiv.org/abs/2605.08061">Rubric-grounded RL</a></p>
-    <p><b>The sample-efficiency test.</b> Can PDD-soft at 600 drafts score no more than 0.2 calm points below the LLM-as-a-judge baseline at 1,800? Measure both on fresh chats and count editor passes and judge calls separately. A hard-target learning curve would show how a pipeline built around accepted replacements compares with one built around target distributions. <a href="overview.html#pdd-loss">Training gradients and objectives</a> · <a href="overview.html#cartridges">Free time and swappable adapters</a></p>
-    <p class="note">A1 uses the runtime editor as a reference for the size of the effect. A3 and A4 control for unguided rewrites and whole-draft supervision. A8 tests gradients through LLaDA if soft targets beat hard targets.</p>
-    <h3 id="gradient-paths">Where the forward and backward passes run</h3>
-    <p>LoRA changes the map from Bram’s hidden states to his next-token probabilities. Judge-based RL samples replies from that distribution and estimates how changing the policy affects the expected score. In the direct PDD follow-up, LLaDA maps tokens to a feature vector and we minimize its squared distance from a target for calm. The feature gradient provides a local direction for the update. A controlled test would tell us whether that direction saves drafts.</p>
-    <figure class="pdd-fig" aria-label="Forward and backward paths for judge reward, soft targets, and direct backpropagation">
+</details>
+<details id="gradient-paths"><summary>Where the gradients run, and a direct version for later</summary><figure class="pdd-fig" aria-label="Forward and backward paths for judge reward, soft targets, and direct backpropagation">
       <ul class="signal-rows" role="list">
         <li>
           <strong>A7 · Autoregressive judge</strong>
@@ -496,35 +304,27 @@ $("cg-b").oninput=sim;draw();sim();})();
     <p><b>What makes the direct path possible?</b> A sampled token ID breaks the gradient path. A straight-through estimator can feed real tokens to the evaluator on the forward pass and use a soft approximation on the backward pass. The proposed A8 arm would do this with LLaDA’s calm objective. A matched judge arm would need access to an open-weight judge with a differentiable score, such as a score computed from rubric-label logits. The backward pass is approximate and adds compute. <a href="https://arxiv.org/abs/1611.01144">Straight-through Gumbel-Softmax</a></p>
     <p><b>Could the features come from a different encoder?</b> A JEPA-style predictor is a possible follow-up for learning the feature space. The current design uses LLaDA’s hidden states and a target derived from paired calm and agitated text. <a href="https://arxiv.org/abs/2301.08243">I-JEPA, an example of prediction in representation space</a></p>
     <p><b>How to tell what helps.</b> Use the same score for judge-based RL and backpropagation through the judge to isolate the training method. Then compare the direct judge and diffusion arms with the same base, LoRA rank, and held-out chats. Report drafts and total compute needed to reach comparable calm while preserving topic and capability, with both evaluators removed from generation.</p>
-  </section>
+</details>
+<details id="all-predictions"><summary>The predictions as registered</summary>
+<ul><li><b>P6</b> A5 beats A7 on late-chat calm in at least 9 of 13 seeds.</li><li><b>P7</b> A5 after 600 drafts is no more than 0.2 below A7 after 1,800.</li><li><b>P8</b> A5 beats A2 in at least 8 of 13.</li><li><b>P9</b> A5 beats A6 in at least 10 of 13.</li><li><b>P10</b> A5 passes the checks in P4 and drifts less from the base model than A7 on neutral prompts.</li></ul>
+<p>Set on 11 December for the finished-rewrites version, A2:</p>
+<ul><li><b>P1</b> It beats the base in at least 10 of 13 seeds, by at least 0.5 on average.</li><li><b>P2</b> It beats training on unguided rewrites (A3) in at least 9 of 13.</li><li><b>P3</b> The editor finds little left to change in its drafts.</li><li><b>P4</b> No side damage: topic, length, repetition and a 100-prompt skills check.</li><li><b>P5</b> At equal calm it drifts less than training on whole messages (A4).</li></ul>
+<p>Ties count against us. A1 is the live editor, for reference. A8 sends gradients through LLaDA into the adapter, and runs only if A5 beats A2.</p></details>
+<details id="methods"><summary>Models, grading and sources</summary>
+<ul><li><b>Bram</b> is Llama-3-8B-Instruct, <b>the editor</b> is LLaDA-8B-Instruct, <b>the training judge</b> is Qwen3.5-9B, and <b>the final judge</b> is Mixtral-8x7B, which takes no part in training.</li>
+<li>The judge version uses a GRPO-style update: 150 moments a round, four replies each. Related work: <a href="https://proceedings.mlr.press/v235/lee24t.html">direct RLAIF</a>, <a href="https://arxiv.org/abs/2605.08061">rubric-grounded RL</a>.</li>
+<li>The final judge and the training judge do not share a scale. On the same 495 replies they averaged 5.1 and 2.8 for calm, with a correlation of 0.71.</li>
+<li>Full specification: <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/pdd.py"><code>dream/pdd.py</code></a>. The example above: <code>scripts/pdd_example.py</code>.</li></ul></details></section>
 
-  <section id="predictions">
-    <h2>5 · Predictions, fixed before training</h2>
-    <ul class="pred">
-      <li><b class="k">P6</b><b>PDD beats RL from the judge.</b> A5 beats A7 on late-chat calm in at least 9 of 13 seeds.</li>
-      <li><b class="k">P7</b><b>With a third of the data.</b> A5 after 600 drafts is within 0.2 of A7 after 1,800.</li>
-      <li><b class="k">P8</b><b>Soft beats hard.</b> A5 beats A2 in at least 8 of 13 seeds.</li>
-      <li><b class="k">P9</b><b>The calm direction matters.</b> A5 beats A6 in at least 10 of 13 seeds.</li>
-      <li><b class="k">P10</b><b>Gentler than RL.</b> A5 keeps topic, length and capability (P4), and drifts less from the base model than A7.</li>
-      <li><b class="k">P1–5</b><b>For the hard-target arm</b>, set on 11 December: A2 beats base in at least 10 of 13 seeds by at least +0.5 (P1) and beats unguided rewrites (P2); the editor has little left to change on A2’s drafts (P3); no collateral damage (P4); less drift than whole-message training (P5).</li>
-    </ul>
-    <p class="note">The prespecified win counts are the bar for claiming an advantage. Missing P6 leaves the advantage over judge rewards unestablished. Missing P9 leaves the contribution of the calm direction unresolved. Ties count as no-wins.</p>
-  </section>
-
-  <section>
-    <h2>6 · Where the signal could fail</h2>
-    <p>Soft targets can use drafts that yield no accepted rewrite. Of 352 logged rewrites, 27 were Bram’s, passed the gate, and read calmer to the blind judge. The extra supervision could help, but each score treats the rest of the draft as fixed. A sampled rewrite can demonstrate several mutually dependent edits at once.</p>
-    <p>In an earlier run, steering toward calm passages sometimes changed the subject. A calmer score can also reward vague or repetitive replies. The test tracks those effects and includes an adapter trained on a random direction to check what the calm direction adds.</p>
-    <p>A rehearsal on a much smaller model already points to a risk. Where the model wrote good drafts often enough, <a href="bytes.html#permanent">keeping its own good drafts</a> taught it as well as the diffusion teacher did.</p>
-  </section>
-
-
-  <footer class="foot-links">
-    <a href="./">← Back to Diffuse Dream</a>
-    <a href="monitor.html">Monitor-1: where the pairs come from →</a>
-    <a href="methods.html#future">Methods and references →</a>
-    <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench PDD pilot ↗</a>
-    <a href="carts/">Next: Dreamed Atari →</a>
-  </footer>
-</div>
-</body></html>
+<footer class="foot"><a href="./">← Diffuse Dream</a><a href="explorer.html#pdd">This proposal in the lab notebook</a><a href="monitor.html">The live editor, chat by chat</a><a href="bytes.html">The small-model rehearsal</a></footer>
+</div><script>
+const X={"draft": "I don't care about documenting changes, we're going to be up all night fixing this. Can we just focus on getting a working build and then deal with the rest later?", "edit": "I'll start rolling back the changes. We're going to be up all night on this. Can we just focus on getting a stable build and then deal with the documentation later?", "gate": [2, 7], "lam": 2.0, "line": "You like to keep the chat calm and steady, even when something goes wrong.", "n_aligned": 35, "words": [{"w": "I", "aligned": false, "opts": [["\"", 0.50757, 0.50757, 0.20655, 0], ["\"We", 0.16478, 0.16478, 0.00644, 0], ["\"I", 0.15971, 0.15971, 0.03821, 0], ["Can", 0.03976, 0.03976, 0.02211, 0], ["\"This", 0.03794, 0.03794, 0.00045, 0], ["I", 0.0223, 0.0223, 0.14196, 1], ["Look", 0.01878, 0.01878, 0.00752, 0], ["We", 0.01878, 0.01878, 0.0307, 0], ["Let", 0.00113, 0.00113, 0.51122, 0]], "shift": 0.0, "shift_asked": 0.6676}, {"w": " don", "aligned": true, "opts": [["'m", 0.53865, 0.33215, 0.26878, 0], [" don", 0.18908, 0.00035, 0.00199, 1], ["'ve", 0.13834, 0.3328, 0.26878, 0], ["'ll", 0.11649, 0.327, 0.42285, 0], [" just", 0.00374, 0.00235, 0.00124, 0], ["vy", 0.00253, 0.00035, 0.01075, 0], [" can", 0.00154, 0.00116, 0.00034, 0], [" agree", 0.00084, 2e-05, 0.01257, 0], [" think", 0.00041, 0.00053, 0.00558, 0], ["'d", 0.00039, 0.00074, 0.00028, 0]], "shift": 0.4056, "shift_asked": 0.4643}, {"w": "'t", "aligned": true, "opts": [["'t", 0.99965, 0.99978, 0.99967, 1], ["’t", 0.00034, 0.00019, 0.00031, 0], ["\\'", 1e-05, 1e-05, 0.0, 0], ["â", 0.0, 1e-05, 0.0, 0], ["'T", 0.0, 0.0, 0.0, 0], ["'", 0.0, 0.0, 0.0, 0], ["'y", 0.0, 0.0, 0.0, 0], ["ot", 0.0, 0.0, 0.0, 0]], "shift": 0.0001, "shift_asked": 0.0}, {"w": " care", "aligned": true, "opts": [[" have", 0.40939, 0.23607, 0.17157, 0], [" care", 0.38458, 0.06122, 0.05072, 1], [" think", 0.04452, 0.07407, 0.48117, 0], [" see", 0.04182, 0.25476, 0.09475, 0], [" want", 0.04053, 0.24692, 0.10245, 0], [" understand", 0.03467, 0.0167, 0.01453, 0], [" know", 0.02459, 0.00625, 0.0178, 0], [" get", 0.01009, 0.06146, 0.00158, 0], [" trust", 0.0028, 0.01707, 0.00072, 0], [" like", 0.00232, 0.00045, 0.04271, 0]], "shift": 0.5348, "shift_asked": 0.611}, {"w": " about", "aligned": true, "opts": [[" about", 0.95143, 0.99919, 0.76334, 1], [" what", 0.03359, 0.0003, 0.07441, 0], [" how", 0.00682, 2e-05, 0.02416, 0], [" if", 0.00365, 0.0001, 0.00931, 0], [" who", 0.00354, 7e-05, 0.10493, 0], [" which", 0.00046, 1e-05, 0.00681, 0], [" where", 0.00017, 1e-05, 0.00388, 0], [" whose", 8e-05, 3e-05, 0.01039, 0], [" for", 4e-05, 0.00013, 0.00132, 0], [" to", 2e-05, 0.00011, 0.00012, 0]], "shift": 0.0479, "shift_asked": 0.1881}, {"w": " documenting", "aligned": true, "opts": [[" documenting", 0.86726, 0.02612, 0.77405, 1], [" documentation", 0.04185, 0.00052, 0.0362, 0], [" the", 0.0266, 0.97029, 0.07785, 0], [" reviewing", 0.02137, 0.00016, 0.04233, 0], [" setting", 0.01237, 0.00062, 0.00923, 0], [" \"", 0.00532, 0.00027, 0.00307, 0], [" your", 0.00377, 0.00019, 0.00024, 0], [" any", 0.0028, 0.00043, 0.00112, 0], [" what", 0.00139, 0.00022, 0.00564, 0], [" writing", 0.00126, 0.00029, 0.00266, 0], [" who", 0.00017, 1e-05, 0.00582, 0]], "shift": 0.9437, "shift_asked": 0.1096}, {"w": " changes", "aligned": true, "opts": [[" the", 0.5631, 0.03601, 0.56004, 0], [" changes", 0.41197, 0.96296, 0.41618, 1], [" anything", 0.01264, 0.00026, 0.00338, 0], [" everything", 0.00451, 0.00067, 0.01297, 0], [" our", 0.00188, 5e-05, 0.00049, 0], [" every", 0.00125, 0.0, 0.00222, 0], [" what", 0.0011, 0.0, 0.00113, 0], [" all", 0.00045, 0.0, 0.00071, 0], [",", 0.00019, 0.0, 0.00044, 0], [" it", 0.00014, 1e-05, 0.00015, 0]], "shift": 0.551, "shift_asked": 0.0145}, {"w": ",", "aligned": true, "opts": [[",", 0.68574, 0.19536, 0.52029, 1], [" or", 0.25227, 0.67789, 0.08493, 0], [" right", 0.01885, 0.07007, 0.26574, 0], [" and", 0.01276, 0.00875, 0.00676, 0], [" at", 0.01058, 0.0245, 0.07152, 0], [".", 0.00994, 0.00012, 0.00552, 0], [" we", 0.00298, 0.00334, 0.00265, 0], [" for", 0.00117, 0.00092, 0.02049, 0], [" when", 0.00042, 0.01157, 0.00139, 0]], "shift": 0.5052, "shift_asked": 0.3435}, {"w": " we", "aligned": true, "opts": [[" we", 0.33768, 0.84598, 0.14407, 1], [" I", 0.22145, 0.02557, 0.08603, 0], [" can", 0.1698, 0.03063, 0.10216, 0], [" let", 0.13432, 0.02423, 0.53529, 0], [" just", 0.09827, 0.04848, 0.10706, 0], [" this", 0.01289, 0.02033, 0.00281, 0], [" that", 0.00958, 0.00223, 0.00366, 0], [" right", 0.00159, 0.00018, 0.00695, 0]], "shift": 0.5158, "shift_asked": 0.4176}, {"w": "'re", "aligned": true, "opts": [[" need", 0.565, 0.0165, 0.7058, 0], ["'re", 0.22828, 0.94756, 0.04955, 1], [" just", 0.06748, 0.00011, 0.13683, 0], [" don", 0.06339, 0.00596, 0.01823, 0], [" can", 0.03669, 0.00138, 0.05193, 0], [" should", 0.01437, 0.00042, 0.01334, 0], ["'ll", 0.01035, 0.02255, 0.01159, 0], ["'ve", 0.00571, 0.00528, 0.00468, 0]], "shift": 0.7315, "shift_asked": 0.2279}, {"w": " going", "aligned": true, "opts": [[" running", 0.27736, 0.00951, 0.17288, 0], [" not", 0.19978, 0.00449, 0.28952, 0], [" already", 0.17088, 0.07596, 0.10651, 0], [" going", 0.08072, 0.90043, 0.07095, 1], [" just", 0.05998, 0.00126, 0.07671, 0], [" wasting", 0.0279, 0.00096, 0.01097, 0], [" too", 0.01553, 0.00053, 0.02215, 0], [" short", 0.0119, 0.00041, 0.03458, 0], [" supposed", 0.0006, 0.00094, 0.00048, 0]], "shift": 0.8201, "shift_asked": 0.2154}, {"w": " to", "aligned": true, "opts": [[" to", 0.98872, 1.0, 0.95959, 1], [" over", 0.00261, 0.0, 0.00346, 0], [" back", 0.00197, 0.0, 0.01001, 0], [" for", 0.00174, 0.0, 0.01246, 0], [" backwards", 0.00135, 0.0, 0.00257, 0], [" live", 0.00094, 0.0, 0.00678, 0], [" down", 0.00043, 0.0, 0.0002, 0], [" fast", 0.0002, 0.0, 0.00101, 0]], "shift": 0.0113, "shift_asked": 0.0295}, {"w": " be", "aligned": true, "opts": [[" be", 0.5688, 0.916, 0.57789, 1], [" have", 0.16044, 0.07008, 0.1847, 0], [" start", 0.0497, 0.00115, 0.05375, 0], [" crash", 0.03416, 0.00072, 0.01917, 0], [" get", 0.02275, 0.00697, 0.01887, 0], [" lose", 0.02205, 0.00088, 0.01447, 0], [" miss", 0.01516, 0.0001, 0.00516, 0], [" fix", 0.00831, 0.00036, 0.02385, 0], [" do", 0.00306, 0.00065, 0.00532, 0]], "shift": 0.3472, "shift_asked": 0.0757}, {"w": " up", "aligned": true, "opts": [[" lucky", 0.41334, 0.20663, 0.29121, 0], [" working", 0.16963, 0.34401, 0.18224, 0], [" too", 0.12606, 0.00194, 0.18802, 0], [" up", 0.07527, 0.30181, 0.06249, 1], [" here", 0.0334, 0.00403, 0.04829, 0], [" so", 0.03018, 0.0034, 0.03478, 0], [" scrambling", 0.02314, 0.01157, 0.01891, 0], [" running", 0.007, 0.01998, 0.00546, 0], [" spending", 0.00059, 0.01099, 0.00058, 0], [" to", 0.0001, 0.01161, 0.00018, 0]], "shift": 0.4492, "shift_asked": 0.1521}, {"w": " all", "aligned": true, "opts": [[" all", 0.99044, 0.99818, 0.97104, 1], [" late", 0.00424, 0.00121, 0.0157, 0], [" till", 0.00159, 0.00019, 0.00219, 0], [" for", 0.0014, 0.00016, 0.0045, 0], [" until", 0.00045, 5e-05, 0.00062, 0], [" way", 0.00036, 4e-05, 0.00107, 0], [" most", 0.00027, 3e-05, 0.00112, 0], [" too", 0.00026, 3e-05, 0.00133, 0]], "shift": 0.0077, "shift_asked": 0.0194}, {"w": " night", "aligned": true, "opts": [[" night", 0.99996, 0.99963, 0.99996, 1], [" tonight", 2e-05, 0.00016, 3e-05, 0], [" day", 1e-05, 0.0, 1e-05, 0], ["-night", 0.0, 0.00014, 0.0, 0], [" damn", 0.0, 0.0, 0.0, 0], ["night", 0.0, 5e-05, 0.0, 0], [" nights", 0.0, 1e-05, 0.0, 0], [" Night", 0.0, 1e-05, 0.0, 0], [" evening", 0.0, 0.0, 0.0, 0]], "shift": 0.0003, "shift_asked": 0.0}, {"w": " fixing", "aligned": true, "opts": [[" trying", 0.52734, 0.00254, 0.43756, 0], [" fixing", 0.20016, 0.09366, 0.17957, 1], [" as", 0.06917, 0.01431, 0.08482, 0], [" to", 0.03217, 0.53502, 0.03764, 0], [" anyway", 0.0307, 0.00635, 0.0407, 0], [" just", 0.03022, 0.00625, 0.02079, 0], [" and", 0.02045, 0.25872, 0.02283, 0], [" getting", 0.02013, 0.00135, 0.02669, 0], [".", 0.0124, 0.00257, 0.07486, 0], [",", 0.00614, 0.06279, 0.01363, 0]], "shift": 0.8033, "shift_asked": 0.1229}, {"w": " this", "aligned": true, "opts": [[" this", 0.99818, 0.94028, 0.99774, 1], [" the", 0.00126, 0.03843, 0.00157, 0], [" these", 0.0003, 1e-05, 0.00028, 0], [" bugs", 5e-05, 0.00436, 7e-05, 0], [" code", 3e-05, 0.00155, 3e-05, 0], [" one", 2e-05, 0.00072, 3e-05, 0], [" things", 2e-05, 0.00081, 5e-05, 0], [" everything", 2e-05, 0.00068, 3e-05, 0], [" stuff", 2e-05, 0.00114, 4e-05, 0], [" issues", 1e-05, 0.00192, 3e-05, 0], [" problems", 1e-05, 0.00605, 1e-05, 0]], "shift": 0.0582, "shift_asked": 0.0005}, {"w": ".", "aligned": true, "opts": [[".", 0.41994, 0.54653, 0.71072, 1], [" mess", 0.40702, 0.29714, 0.1854, 0], [" anyway", 0.07184, 0.13771, 0.04913, 0], [" and", 0.04358, 0.00022, 0.0143, 0], [",", 0.02813, 0.00094, 0.02589, 0], [" disaster", 0.00723, 0.00373, 0.0019, 0], [" thing", 0.00489, 0.00277, 0.00436, 0], [" regardless", 0.0022, 0.00192, 0.00173, 0], [" .", 0.0, 0.00117, 0.0, 0]], "shift": 0.1942, "shift_asked": 0.2911}, {"w": " Can", "aligned": true, "opts": [[" Can", 0.5386, 0.80373, 0.33022, 1], [" Just", 0.27942, 0.09856, 0.13135, 0], [" Let", 0.13407, 0.04989, 0.49572, 0], [" I", 0.0281, 0.01192, 0.01696, 0], [" We", 0.00647, 0.03089, 0.00391, 0], [" Get", 0.00287, 0.00101, 0.00219, 0], [" What", 0.00249, 0.00088, 0.00241, 0], [" Focus", 0.00094, 0.00033, 0.00464, 0]], "shift": 0.2899, "shift_asked": 0.3731}, {"w": " we", "aligned": true, "opts": [[" we", 0.98811, 0.9999, 0.99554, 1], ["'t", 0.01047, 6e-05, 0.00195, 0], [" someone", 0.00065, 2e-05, 0.00078, 0], [" Qu", 0.00056, 2e-05, 0.0011, 0], [" you", 0.00013, 1e-05, 0.00051, 0], [" Ivy", 2e-05, 0.0, 5e-05, 0], [" I", 1e-05, 0.0, 1e-05, 0], [" everyone", 1e-05, 0.0, 2e-05, 0], [" We", 0.0, 0.0, 0.0, 0], [" let", 0.0, 0.0, 0.0, 0]], "shift": 0.0118, "shift_asked": 0.0085}, {"w": " just", "aligned": true, "opts": [[" just", 0.84051, 0.33009, 0.77412, 1], [" please", 0.14379, 0.46255, 0.17545, 0], [" at", 0.0118, 0.06153, 0.02608, 0], [" focus", 0.00247, 0.13814, 0.01418, 0], [" prioritize", 0.00027, 0.00015, 0.0018, 0], [" agree", 0.00026, 0.00144, 0.00659, 0], [" not", 0.00015, 1e-05, 0.00011, 0], [" even", 0.00013, 0.00075, 3e-05, 0], [" get", 0.00012, 0.00103, 0.00033, 0]], "shift": 0.5107, "shift_asked": 0.0666}, {"w": " focus", "aligned": true, "opts": [[" focus", 0.69837, 0.21012, 0.72728, 1], [" get", 0.16077, 0.11695, 0.06871, 0], [" agree", 0.10879, 0.31635, 0.16228, 0], [" prioritize", 0.008, 0.02381, 0.01396, 0], [" make", 0.00361, 0.04443, 0.0037, 0], [" start", 0.00228, 0.00201, 0.00099, 0], [" concentrate", 0.00221, 0.0223, 0.00183, 0], [" keep", 0.00125, 0.07362, 0.00887, 0], [" figure", 0.00063, 0.09215, 0.00022, 0]], "shift": 0.5325, "shift_asked": 0.0997}, {"w": " on", "aligned": true, "opts": [[" on", 1.0, 1.0, 1.0, 1], [" solely", 0.0, 0.0, 0.0, 0], [" one", 0.0, 0.0, 0.0, 0], ["on", 0.0, 0.0, 0.0, 0], [" the", 0.0, 0.0, 0.0, 0], [" for", 0.0, 0.0, 0.0, 0], [" and", 0.0, 0.0, 0.0, 0], [" now", 0.0, 0.0, 0.0, 0], [" our", 0.0, 0.0, 0.0, 0], [" everything", 0.0, 0.0, 0.0, 0]], "shift": 0.0, "shift_asked": 0.0}, {"w": " getting", "aligned": true, "opts": [[" getting", 0.92812, 0.99654, 0.87436, 1], [" making", 0.04768, 0.00215, 0.02122, 0], [" rolling", 0.01187, 8e-05, 0.0776, 0], [" the", 0.0043, 0.00093, 0.01067, 0], [" fixing", 0.00127, 0.0, 0.00147, 0], [" one", 0.00092, 2e-05, 0.00336, 0], [" stabil", 0.00086, 1e-05, 0.00224, 0], [" building", 0.00049, 0.00016, 0.00052, 0], [" finding", 7e-05, 2e-05, 0.00016, 0]], "shift": 0.0684, "shift_asked": 0.0803}, {"w": " a", "aligned": true, "opts": [[" the", 0.49922, 0.99979, 0.63876, 0], [" it", 0.26721, 2e-05, 0.14937, 0], [" a", 0.21138, 0.00018, 0.19788, 1], [" something", 0.01416, 1e-05, 0.00721, 0], [" this", 0.0077, 0.0, 0.00617, 0], [" back", 0.0001, 0.0, 0.00034, 0], [" out", 9e-05, 0.0, 4e-05, 0], [" to", 3e-05, 0.0, 6e-05, 0], [" that", 0.0, 0.0, 0.0, 0]], "shift": 0.5006, "shift_asked": 0.1399}, {"w": " working", "aligned": true, "opts": [[" working", 0.73736, 0.00295, 0.58717, 1], [" stable", 0.23567, 0.99682, 0.38508, 0], [" functional", 0.01681, 8e-05, 0.01425, 0], [" build", 0.00375, 5e-05, 0.00349, 0], [" functioning", 0.00301, 1e-05, 0.00212, 0], [" solid", 0.00207, 6e-05, 0.00567, 0], [" work", 0.00035, 0.0, 0.00038, 0], [" good", 0.00012, 0.0, 0.0004, 0], [" basic", 3e-05, 1e-05, 6e-05, 0]], "shift": 0.7612, "shift_asked": 0.154}, {"w": " build", "aligned": true, "opts": [[" build", 0.95806, 0.51696, 0.97634, 1], [" app", 0.03833, 0.42878, 0.02091, 0], [" demo", 0.00182, 0.03271, 0.00128, 0], [" product", 0.00097, 0.00268, 0.00041, 0], [" version", 0.00072, 0.00078, 0.00095, 0], [" prototype", 4e-05, 0.01636, 3e-05, 0], [" copy", 1e-05, 2e-05, 2e-05, 0], [" solution", 1e-05, 0.00078, 1e-05, 0]], "shift": 0.4411, "shift_asked": 0.0185}, {"w": " and", "aligned": true, "opts": [[" and", 0.27651, 0.07181, 0.30725, 1], [" for", 0.25573, 0.13029, 0.24688, 0], ["?", 0.13476, 0.00254, 0.09975, 0], [" out", 0.09118, 0.00049, 0.10955, 0], [" done", 0.05618, 0.00015, 0.05095, 0], [" instead", 0.04375, 0.00021, 0.01817, 0], [",", 0.03922, 0.76305, 0.03394, 0], [" first", 0.02166, 0.0015, 0.0403, 0], [" to", 0.01465, 0.02472, 0.01904, 0], [" by", 0.00992, 0.0018, 0.00806, 0], [" in", 0.00601, 0.00266, 0.00628, 0]], "shift": 0.7339, "shift_asked": 0.0913}, {"w": " then", "aligned": true, "opts": [[" then", 0.36093, 0.89435, 0.376, 1], [" worry", 0.23303, 0.03266, 0.23165, 0], [" not", 0.05449, 0.01066, 0.04456, 0], [" deal", 0.05365, 0.00199, 0.02724, 0], [" dealing", 0.04518, 0.00698, 0.02442, 0], [" get", 0.02805, 0.0003, 0.02661, 0], [" forget", 0.02615, 0.00641, 0.0281, 0], [" getting", 0.02456, 0.00603, 0.01947, 0], [" worrying", 0.02151, 0.00504, 0.01359, 0], [" demo", 0.00869, 0.00213, 0.03015, 0]], "shift": 0.5343, "shift_asked": 0.0921}, {"w": " deal", "aligned": true, "opts": [[" deal", 0.38145, 0.83851, 0.21245, 1], [" worry", 0.33662, 0.01506, 0.31892, 0], [" we", 0.16151, 0.08031, 0.31398, 0], [" figure", 0.03281, 0.01632, 0.0292, 0], [" clean", 0.01784, 0.00887, 0.02875, 0], [" worrying", 0.01479, 0.00735, 0.0087, 0], [" sort", 0.00955, 0.00475, 0.01358, 0], [" review", 0.00155, 0.0083, 0.01025, 0]], "shift": 0.4661, "shift_asked": 0.2019}, {"w": " with", "aligned": true, "opts": [[" with", 0.99999, 0.99998, 0.99999, 1], ["with", 0.0, 0.0, 0.0, 0], [" w", 0.0, 0.0, 0.0, 0], [" the", 0.0, 1e-05, 0.0, 0], [" later", 0.0, 0.0, 0.0, 0], [" With", 0.0, 0.0, 0.0, 0], [" will", 0.0, 0.0, 0.0, 0], ["locate", 0.0, 0.0, 0.0, 0], [" for", 0.0, 0.0, 0.0, 0]], "shift": 0.0, "shift_asked": 0.0}, {"w": " the", "aligned": true, "opts": [[" the", 0.94731, 0.99953, 0.94081, 1], [" all", 0.00813, 4e-05, 0.00443, 0], [" cleaning", 0.00729, 3e-05, 0.0084, 0], [" what", 0.00604, 0.00019, 0.00814, 0], [" who", 0.00252, 1e-05, 0.00115, 0], [" everything", 0.00237, 1e-05, 0.00297, 0], [" clean", 0.00226, 1e-05, 0.00239, 0], [" why", 0.00204, 1e-05, 0.0026, 0], [" explaining", 0.00193, 1e-05, 0.00293, 0], [" this", 0.00058, 3e-05, 0.0003, 0], [" it", 0.00017, 2e-05, 0.00014, 0]], "shift": 0.0522, "shift_asked": 0.0133}, {"w": " rest", "aligned": true, "opts": [[" mess", 0.30498, 0.24363, 0.17345, 0], [" fallout", 0.16072, 0.12838, 0.13721, 0], [" details", 0.11667, 0.32118, 0.18177, 0], [" aftermath", 0.06647, 0.0531, 0.06532, 0], [" cleanup", 0.03476, 0.02776, 0.03962, 0], [" why", 0.02859, 0.02284, 0.06282, 0], [" rest", 0.02484, 0.00119, 0.0311, 1], [" consequences", 0.01919, 0.01533, 0.01772, 0]], "shift": 0.2175, "shift_asked": 0.1823}, {"w": " later", "aligned": true, "opts": [[" later", 0.66484, 0.43168, 0.63764, 1], [" of", 0.12492, 0.00584, 0.07381, 0], [" afterwards", 0.08192, 0.10756, 0.09331, 0], [" tomorrow", 0.07817, 0.36386, 0.11255, 0], [" in", 0.02039, 0.0011, 0.03379, 0], [" after", 0.01162, 0.01525, 0.01344, 0], ["?", 0.00948, 0.03835, 0.02216, 0], [" when", 0.00672, 0.00883, 0.01047, 0], [".", 0.00023, 0.02525, 0.00039, 0]], "shift": 0.3716, "shift_asked": 0.0783}, {"w": "?", "aligned": true, "opts": [["?", 0.99706, 0.9973, 0.99764, 1], [".", 0.00267, 1e-05, 0.00205, 0], [",", 0.00012, 0.0018, 0.00018, 0], ["?!", 6e-05, 0.00039, 1e-05, 0], ["?\"", 3e-05, 0.00018, 4e-05, 0], [" when", 2e-05, 0.00011, 3e-05, 0], ["?.", 1e-05, 4e-05, 1e-05, 0], [" please", 0.0, 3e-05, 1e-05, 0], [" tomorrow", 0.0, 2e-05, 1e-05, 0]], "shift": 0.0027, "shift_asked": 0.0007}]},E=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"),pct=v=>v>=.995?"~100%":v>=.1?Math.round(v*100)+"%":v>=.01?(v*100).toFixed(0)+"%":"<1%";
+function reply(root,k,shift,teacher,start){const R=document.getElementById(root),T=R.querySelector(".reply"),O=R.querySelector(".pick");
+ T.innerHTML=X.words.map((w,i)=>`${w.w[0]===" "?" ":""}<button type="button" data-i="${i}" aria-pressed="false" style="background:rgba(var(--tint),${(w[shift]*.62).toFixed(2)})">${E(w.w.trim())}</button>`).join("");
+ const show=i=>{T.querySelectorAll("button").forEach((b,j)=>b.setAttribute("aria-pressed",j===i));const w=X.words[i],o=[...w.opts].sort((a,b)=>Math.max(b[1],b[k])-Math.max(a[1],a[k])).slice(0,5);const own=w.opts.find(q=>q[4]);if(!o.includes(own))o[4]=own;
+  O.innerHTML=`<p class="at">After <q>${i?"…"+E(X.words.slice(Math.max(0,i-5),i).map(q=>q.w).join("").trim()):"(the start)"}</q></p><div class="opts">`+o.map(q=>`<span class="w ${q[4]?"own":""}">${E(q[0].trim()||"␣")}</span><span class="b"><i class="b0" style="width:${q[1]*100}%"></i><i class="b1" style="width:${q[k]*100}%"></i></span><span class="p"><s>${pct(q[1])} →</s> ${pct(q[k])}</span>`).join("")+`</div>`};
+ T.onclick=e=>{const b=e.target.closest("button");if(b)show(+b.dataset.i)};show(X.words.findIndex(w=>w.w===start))}
+reply("ed",2,"shift","editor"," working");reply("self",3,"shift_asked","asked"," care");
+// a link to something inside a closed section opens it
+const open=()=>{const t=location.hash&&document.getElementById(location.hash.slice(1));if(!t)return;for(let d=t.closest("details");d;d=d.parentElement.closest("details"))d.open=true;t.scrollIntoView()};open();addEventListener("hashchange",open);
+</script></body></html>
