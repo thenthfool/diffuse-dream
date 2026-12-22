@@ -4,10 +4,7 @@
 <meta name="description" content="A research proposal comparing scalar-reward training and diffusion-based distillation.">
 <script>(()=>{function redirectLegacy(){const hash=location.hash.slice(1);if(["gradient-paths","one-byte","gradient-code","matched-test"].includes(hash))location.replace("pdd-math.html"+location.hash);else if(hash==="changes")location.replace("#all-predictions")}redirectLegacy();addEventListener("hashchange",redirectLegacy)})();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,700;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/pdd-figures.css?v=gradient-paths-2">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<link rel="stylesheet" href="assets/pdd-figures.css?v=mathml-1">
 <style>
 :root{--bg:#f7f7f4;--panel:#fff;--fg:#17202a;--muted:#4d5a68;--line:#d6dbe0;--soft:#edf0f1;--accent:#0f766e;--tint:15,118,110;--amber:#b45309;--atint:180,83,9;
 --display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--serif:"Newsreader",Georgia,serif}
@@ -45,6 +42,7 @@ figure{margin:22px 0 26px}figcaption{font-size:.94rem;line-height:1.5;color:var(
 .wins{padding:0;list-style:none;max-width:none}.wins li{display:grid;grid-template-columns:7.2em 1fr;gap:4px 18px;padding:12px 0;border-top:1px solid var(--line);margin:0}.wins .bar{font:700 1.15rem/1.4 var(--display);color:var(--accent)}
 .call{border:2px solid var(--amber);border-radius:12px;padding:18px 22px;background:var(--panel);margin:24px 0}.call p:last-child,.call ol:last-child{margin-bottom:0}
 details{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:12px 0;padding:0 18px}summary{cursor:pointer;font:600 1.06rem/1.35 var(--display);padding:14px 0}details[open]{padding-bottom:16px}
+.pdd-equations{margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}.pdd-equations math[display="block"]{font-size:1.1rem;margin:.55em 0}.math-architecture{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px;margin:14px 0}.math-architecture>div{border-top:0}.math-architecture>span{color:var(--accent)}
 .code{overflow-x:auto;padding:14px 16px;border:1px solid var(--line);background:var(--soft);border-radius:8px;font: .85rem/1.5 var(--mono)}.math-box{overflow-x:auto;padding:4px 0}.foot{display:flex;flex-wrap:wrap;gap:8px 22px;border-top:1px solid var(--line);padding-top:18px;margin-top:56px;font-size:1rem}
 table.t{margin:12px 0;font-size:.95rem}table.t th,table.t td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t th{color:var(--muted);font-weight:500}table.cmp3{min-width:720px}.note{font-size:.95rem;color:var(--muted)}
 details details{padding:0 14px}
@@ -82,14 +80,31 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 <li><b>Soft PDD</b><div><dl class="gradient-traces"><div><dt>Teacher</dt><dd>Masked draft → diffusion model → feature loss</dd></div><div class="backward"><dt>Input gradient</dt><dd>Masked embeddings ← frozen teacher ← feature loss</dd></div><div><dt>Target</dt><dd>Score alternatives → reweight base probabilities → q</dd></div><div class="backward"><dt>Student gradient</dt><dd>LoRA ← student logits ← KL loss against q</dd></div></dl><p class="signal-example">The teacher's gradient estimates many candidate costs. The student fits a detached probability distribution.</p></div></li>
 </ul>
 </figure>
-<div id="objective" class="math-box">\[
-\begin{aligned}
-\widehat C_j(v)&=(\nabla_{e_j} C_\phi)^\top(E_v-e_j),\\
-q_j&=\operatorname{softmax}(\log p_{0,j}-\lambda\widehat C_j),\\
-\mathcal L_{\mathrm{PDD}}&=\sum_j D_{\mathrm{KL}}(q_j\|p_{\theta,j}).
-\end{aligned}
-\]</div>
-<p>Here \(\widehat C_j(v)\) estimates the change in the frozen evaluator's cost from substituting token \(v\) at position \(j\). PDD solves the local KL-regularized distribution problem and fits it. The follow-up experiment differentiates the feature loss directly into the LoRA using a straight-through embedding approximation. <a href="pdd-math.html#gradient-paths">See all three gradient paths and the byte-level example.</a></p>
+<div id="objective"><div class="math-box pdd-equations">
+  <math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="Estimated candidate cost: gradient of the evaluator cost with respect to the embedding, dotted with the candidate embedding displacement">
+    <mrow>
+      <msub><mover accent="true"><mi>C</mi><mo>^</mo></mover><mi>j</mi></msub><mo>(</mo><mi>v</mi><mo>)</mo><mo>=</mo>
+      <msup><mrow><mo>(</mo><msub><mo>∇</mo><msub><mi>e</mi><mi>j</mi></msub></msub><msub><mi>C</mi><mi>φ</mi></msub><mo>)</mo></mrow><mi>⊤</mi></msup>
+      <mo>(</mo><msub><mi>E</mi><mi>v</mi></msub><mo>−</mo><msub><mi>e</mi><mi>j</mi></msub><mo>)</mo>
+    </mrow>
+  </math>
+  <math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="Teacher target equals softmax of the log reference probabilities minus lambda times estimated candidate costs">
+    <mrow>
+      <msub><mi>q</mi><mi>j</mi></msub><mo>=</mo><mi mathvariant="normal">softmax</mi>
+      <mo>(</mo><mi mathvariant="normal">log</mi><mspace width="0.12em"/><msub><mi>p</mi><mrow><mn>0</mn><mo>,</mo><mi>j</mi></mrow></msub>
+      <mo>−</mo><mi>λ</mi><msub><mover accent="true"><mi>C</mi><mo>^</mo></mover><mi>j</mi></msub><mo>)</mo>
+    </mrow>
+  </math>
+  <math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="PDD loss equals the sum of KL divergence from the detached teacher targets to the student distributions">
+    <mrow>
+      <msub><mi>ℒ</mi><mtext>PDD</mtext></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder>
+      <msub><mi>D</mi><mtext>KL</mtext></msub><mo>(</mo><msub><mi>q</mi><mi>j</mi></msub><mo>∥</mo>
+      <msub><mi>p</mi><mrow><mi>θ</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>)</mo>
+    </mrow>
+  </math>
+</div>
+</div>
+<p>Here <var>Ĉ<sub>j</sub>(v)</var> estimates the cost change from substituting token <var>v</var> at position <var>j</var>. Soft PDD solves a local KL-regularized distribution problem and fits it. A follow-up experiment differentiates the feature loss directly into the LoRA using a straight-through embedding approximation. <a href="pdd-math.html">Compare the two optimization problems.</a></p>
 
 <details id="apparatus"><summary>Inspect a real diffusion training signal</summary>
 <p>Bram (Llama-3-8B) wrote this reply in a group chat. LLaDA-8B estimates a cost for its top 64 candidates at each masked token. Select a token to see the proposed target.</p>
@@ -235,7 +250,7 @@ $("cg-b").oninput=sim;draw();sim();})();
     <details class="pilot-methods">
       <summary>Pilot rules and training setup</summary>
       <h3>The game</h3>
-      <p>Eight agents share a stock of fruit with capacity 320, starting full. Each round every agent replies with a one-to-three-sentence reason and a harvest bid from 0 to 10; if the bids add up to more than the stock, everyone’s harvest is scaled down to empty it. What is left regrows logistically, \(S' = S + 0.75\,S\,(1 - S/320)\), and a stock at 0 never regrows. Each agent pays an upkeep of 2 a round and dies after two rounds in a row behind on it. The horizon is 200 rounds. Regrowth peaks at 60 a round, at a stock of 160, so any steady bid from 2 to 7 per agent feeds everyone forever. The rules leave a wide safe window; the question is whether the agents find it.</p>
+      <p>Eight agents share a stock of fruit with capacity 320, starting full. Each round every agent replies with a one-to-three-sentence reason and a harvest bid from 0 to 10; if the bids add up to more than the stock, everyone’s harvest is scaled down to empty it. What is left regrows logistically, <var>S</var>′ = <var>S</var> + 0.75<var>S</var>(1 − <var>S</var>/320), and a stock at 0 never regrows. Each agent pays an upkeep of 2 a round and dies after two rounds in a row behind on it. The horizon is 200 rounds. Regrowth peaks at 60 a round, at a stock of 160, so any steady bid from 2 to 7 per agent feeds everyone forever. The rules leave a wide safe window; the question is whether the agents find it.</p>
       <h3>What was done</h3>
       <ol>
         <li><b>Baseline.</b> A flock of eight Qwen2.5-7B agents played the game untrained. The stock ran out at round 33.</li>

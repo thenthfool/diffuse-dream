@@ -1,0 +1,23 @@
+<div class="math-box pdd-equations">
+  <math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="Estimated candidate cost: gradient of the evaluator cost with respect to the embedding, dotted with the candidate embedding displacement">
+    <mrow>
+      <msub><mover accent="true"><mi>C</mi><mo>^</mo></mover><mi>j</mi></msub><mo>(</mo><mi>v</mi><mo>)</mo><mo>=</mo>
+      <msup><mrow><mo>(</mo><msub><mo>∇</mo><msub><mi>e</mi><mi>j</mi></msub></msub><msub><mi>C</mi><mi>φ</mi></msub><mo>)</mo></mrow><mi>⊤</mi></msup>
+      <mo>(</mo><msub><mi>E</mi><mi>v</mi></msub><mo>−</mo><msub><mi>e</mi><mi>j</mi></msub><mo>)</mo>
+    </mrow>
+  </math>
+  <math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="Teacher target equals softmax of the log reference probabilities minus lambda times estimated candidate costs">
+    <mrow>
+      <msub><mi>q</mi><mi>j</mi></msub><mo>=</mo><mi mathvariant="normal">softmax</mi>
+      <mo>(</mo><mi mathvariant="normal">log</mi><mspace width="0.12em"/><msub><mi>p</mi><mrow><mn>0</mn><mo>,</mo><mi>j</mi></mrow></msub>
+      <mo>−</mo><mi>λ</mi><msub><mover accent="true"><mi>C</mi><mo>^</mo></mover><mi>j</mi></msub><mo>)</mo>
+    </mrow>
+  </math>
+  <math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="PDD loss equals the sum of KL divergence from the detached teacher targets to the student distributions">
+    <mrow>
+      <msub><mi>ℒ</mi><mtext>PDD</mtext></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder>
+      <msub><mi>D</mi><mtext>KL</mtext></msub><mo>(</mo><msub><mi>q</mi><mi>j</mi></msub><mo>∥</mo>
+      <msub><mi>p</mi><mrow><mi>θ</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>)</mo>
+    </mrow>
+  </math>
+</div>

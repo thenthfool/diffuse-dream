@@ -82,6 +82,7 @@ figure{margin:22px 0 26px}figcaption{font-size:.94rem;line-height:1.5;color:var(
 .wins{padding:0;list-style:none;max-width:none}.wins li{display:grid;grid-template-columns:7.2em 1fr;gap:4px 18px;padding:12px 0;border-top:1px solid var(--line);margin:0}.wins .bar{font:700 1.15rem/1.4 var(--display);color:var(--accent)}
 .call{border:2px solid var(--amber);border-radius:12px;padding:18px 22px;background:var(--panel);margin:24px 0}.call p:last-child,.call ol:last-child{margin-bottom:0}
 details{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:12px 0;padding:0 18px}summary{cursor:pointer;font:600 1.06rem/1.35 var(--display);padding:14px 0}details[open]{padding-bottom:16px}
+.pdd-equations{margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}.pdd-equations math[display="block"]{font-size:1.1rem;margin:.55em 0}.math-architecture{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px;margin:14px 0}.math-architecture>div{border-top:0}.math-architecture>span{color:var(--accent)}
 .code{overflow-x:auto;padding:14px 16px;border:1px solid var(--line);background:var(--soft);border-radius:8px;font: .85rem/1.5 var(--mono)}.math-box{overflow-x:auto;padding:4px 0}.foot{display:flex;flex-wrap:wrap;gap:8px 22px;border-top:1px solid var(--line);padding-top:18px;margin-top:56px;font-size:1rem}
 table.t{margin:12px 0;font-size:.95rem}table.t th,table.t td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t th{color:var(--muted);font-weight:500}table.cmp3{min-width:720px}.note{font-size:.95rem;color:var(--muted)}
 details details{padding:0 14px}
@@ -160,14 +161,8 @@ def main():
 <li><b>Soft PDD</b><div><dl class="gradient-traces"><div><dt>Teacher</dt><dd>Masked draft → diffusion model → feature loss</dd></div><div class="backward"><dt>Input gradient</dt><dd>Masked embeddings ← frozen teacher ← feature loss</dd></div><div><dt>Target</dt><dd>Score alternatives → reweight base probabilities → q</dd></div><div class="backward"><dt>Student gradient</dt><dd>LoRA ← student logits ← KL loss against q</dd></div></dl><p class="signal-example">The teacher's gradient estimates many candidate costs. The student fits a detached probability distribution.</p></div></li>
 </ul>
 </figure>
-<div id="objective" class="math-box">\\[
-\\begin{{aligned}}
-\\widehat C_j(v)&=(\\nabla_{{e_j}} C_\\phi)^\\top(E_v-e_j),\\\\
-q_j&=\\operatorname{{softmax}}(\\log p_{{0,j}}-\\lambda\\widehat C_j),\\\\
-\\mathcal L_{{\\mathrm{{PDD}}}}&=\\sum_j D_{{\\mathrm{{KL}}}}(q_j\\|p_{{\\theta,j}}).
-\\end{{aligned}}
-\\]</div>
-<p>Here \\(\\widehat C_j(v)\\) estimates the change in the frozen evaluator's cost from substituting token \\(v\\) at position \\(j\\). PDD solves the local KL-regularized distribution problem and fits it. The follow-up experiment differentiates the feature loss directly into the LoRA using a straight-through embedding approximation. <a href="pdd-math.html#gradient-paths">See all three gradient paths and the byte-level example.</a></p>
+<div id="objective">{part("soft_target")}</div>
+<p>Here <var>Ĉ<sub>j</sub>(v)</var> estimates the cost change from substituting token <var>v</var> at position <var>j</var>. Soft PDD solves a local KL-regularized distribution problem and fits it. A follow-up experiment differentiates the feature loss directly into the LoRA using a straight-through embedding approximation. <a href="pdd-math.html">Compare the two optimization problems.</a></p>
 
 <details id="apparatus"><summary>Inspect a real diffusion training signal</summary>
 <p>Bram (Llama-3-8B) wrote this reply in a group chat. LLaDA-8B estimates a cost for its top 64 candidates at each masked token. Select a token to see the proposed target.</p>
@@ -230,20 +225,17 @@ q_j&=\\operatorname{{softmax}}(\\log p_{{0,j}}-\\lambda\\widehat C_j),\\\\
 </section>
 <footer class="foot"><a href="./">← Diffuse Dream</a><a href="pdd-math.html">Mathematical walkthrough</a><a href="pdd-project.html">Student project</a><a href="bytes.html">Byte experiments</a></footer>
 """
+    paths = part("paths").replace("@@SOFT_TARGET@@", part("soft_target"))
     math_body = f"""
-<header><p class="eyebrow">PDD · implementation</p>
-<h1>Mathematical walkthrough</h1>
-<p class="lede">Trace the feedback, objective and gradients from a single masked byte to a LoRA update.</p>
-<p><a href="pdd.html">← Research proposal</a> · <a href="pdd-project.html">Student project</a> · <a href="#one-byte">Interactive example</a></p>
+<header><p class="eyebrow">PDD · mathematical walkthrough</p>
+<h1>Two optimization problems</h1>
+<p><a href="pdd.html">← Research proposal</a> · <a href="pdd-project.html">Student project</a> · <a href="#one-byte">Try the example</a></p>
 </header>
-<section id="gradient-paths">{part("paths")}</section>
-<section id="objective"><h2>Chat-specific implementation</h2>
-<p>Two complementary masks cover the reply. For each aligned position \\(j\\), \\(z_j(v)\\) is the editor’s cost for word \\(v\\). It is zero outside the editor’s 64 candidates, and at every word where its suggestion failed the check, so there Bram is simply taught to stay as he is. Bram’s adapter is trained to match his own base odds, reweighted by those costs:</p>
-<div class="math-box">\\[ \\pi^*_j(v) \\;\\propto\\; \\pi_0(v \\mid c, m_{{&lt;j}})\\; e^{{-\\lambda z_j(v)}}, \\qquad \\mathcal{{L}}_{{\\text{{PDD}}}}(\\theta) = \\sum_j \\mathrm{{KL}}\\big(\\pi^*_j \\,\\Vert\\, \\pi_\\theta(\\cdot \\mid c, m_{{&lt;j}})\\big) \\]</div>
-<p>For each fixed masked position this distribution is the exact optimum of a local reward with a KL penalty to the reference. The full sequence reward can still depend jointly on many tokens and later turns. The <a href="pdd.html#apparatus">real-reply display</a> shows this target at \\(\\lambda = 2\\).</p>
-<p>A word is open to change if the editor’s favourite differs from Bram’s word, its estimated effect on calm is in the top quarter for the reply, and making the swap really moves the reply toward calm. The prompted self-teacher uses a different target: \\(\\pi_0(v \\mid c + \\text{{line}}, m_{{&lt;j}})\\). It is unchanged at positions where the additional prompt has no effect on the distribution.</p>
-<p>Two limits. Each word is scored with the rest of the reply held fixed. And the editor sees both sides of the gap, while Bram, writing left to right, sees only what came before.</p>
-<p>The two models split words differently, but 97% of positions in 225 of Bram’s replies line up, and 99.9% of the editor’s preference falls on words that are single tokens for Bram.</p></section>
+<section id="gradient-paths">{paths}</section>
+<details id="objective"><summary>Chat-specific implementation</summary>
+<p>For Bram, LLaDA scores its top 64 candidates under two complementary reply masks. <code>Teacher.score</code> estimates and standardizes candidate costs. <code>Teacher.open</code> checks actual substitutions before permitting a tilt. The target is the frozen autoregressive actor's distribution, conditioned on the same prefix, reweighted by the verified costs. Unchecked positions retain their base odds.</p>
+<p>The tokenizer bridge aligned 97% of positions in 225 replies and mapped 99.9% of top-candidate mass. The editor can see both sides of a gap; Bram generates left to right. <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/pdd.py">Specification and implementation.</a></p>
+</details>
 <footer class="foot"><a href="pdd.html">← Research proposal</a><a href="pdd-project.html">Student project</a><a href="bytes.html">Byte experiments</a></footer>
 """
     def page(title, description, body, scripts="", redirect="", body_class=""):
@@ -253,10 +245,7 @@ q_j&=\\operatorname{{softmax}}(\\log p_{{0,j}}-\\lambda\\widehat C_j),\\\\
 <meta name="description" content="{description}">
 {redirect}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,700;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/pdd-figures.css?v=gradient-paths-2">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{{delimiters:[{{left:'\\\\[',right:'\\\\]',display:true}},{{left:'\\\\(',right:'\\\\)',display:false}}]}})"></script>
+<link rel="stylesheet" href="assets/pdd-figures.css?v=mathml-1">
 <style>{CSS}{SITE_NAV_CSS}</style></head><body class="{body_class}"><div class="wrap">
 {site_nav("pdd")}
 {body}
@@ -265,7 +254,7 @@ q_j&=\\operatorname{{softmax}}(\\log p_{{0,j}}-\\lambda\\widehat C_j),\\\\
     redirect = """<script>(()=>{function redirectLegacy(){const hash=location.hash.slice(1);if(["gradient-paths","one-byte","gradient-code","matched-test"].includes(hash))location.replace("pdd-math.html"+location.hash);else if(hash==="changes")location.replace("#all-predictions")}redirectLegacy();addEventListener("hashchange",redirectLegacy)})();</script>"""
     scripts = JS.replace("@@EX@@", json.dumps(ex, ensure_ascii=False).replace("</", "<\\/")).replace("@@COST@@", json.dumps({k: round(v, 2) for k, v in c.items()}))
     proposal = page("PDD versus LLM-as-a-judge", "A research proposal comparing scalar-reward training and diffusion-based distillation.", body, scripts, redirect, "proposal-page")
-    walkthrough = page("PDD mathematical walkthrough", "Computational graphs, objectives, and a runnable gradient exercise for Byte Diffusion.", math_body)
+    walkthrough = page("PDD mathematical walkthrough", "Two optimization problems: scalar reward learning and local diffusion distillation, with an interactive byte example.", math_body, scripts='const openObjective=()=>{if(location.hash==="#objective"){const d=document.getElementById("objective");d.open=true;d.scrollIntoView()}};openObjective();addEventListener("hashchange",openObjective);', body_class="math-page")
     (ROOT / "docs/pdd.html").write_text(proposal)
     (ROOT / "docs/pdd-math.html").write_text(walkthrough)
     print("wrote proposal and mathematical walkthrough", len(proposal), len(walkthrough))
