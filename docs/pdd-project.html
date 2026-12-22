@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student project: can an edit teach more cheaply than a grade? · Diffuse Dream</title>
+<meta name="description" content="A laptop-sized research project: teach a tiny byte model to follow requests, from grades, corrections or an editor’s full opinion, and measure what each lesson costs.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#f7f7f4;--panel:#fff;--fg:#17202a;--muted:#4d5a68;--line:#d6dbe0;--soft:#edf0f1;--accent:#0f766e;--tint:15,118,110;--amber:#b45309;--atint:180,83,9;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--serif:"Newsreader",Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151b;--panel:#17212b;--fg:#edf2f6;--muted:#b3bfcb;--line:#2e3b48;--soft:#1e2a35;--accent:#2dd4bf;--tint:45,212,191;--amber:#f5a34b;--atint:245,163,75;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.62 var(--body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 72px}
+a{color:var(--accent);text-underline-offset:.18em}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+p,ul,ol{max-width:66ch;margin:0 0 1em}li{margin:0 0 .5em}
+.eyebrow{font:600 .8rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:26px 0 0;max-width:none}
+h1{font:700 clamp(2rem,5.2vw,2.9rem)/1.1 var(--display);margin:10px 0 18px;text-wrap:balance;max-width:20ch}
+.lede{font-size:1.2rem;line-height:1.55}
+h2{font:700 clamp(1.45rem,3.4vw,1.8rem)/1.2 var(--display);margin:64px 0 14px;text-wrap:balance}h3{font:600 1.12rem/1.3 var(--display);margin:0 0 4px}
+.status{border-left:4px solid var(--amber);padding:2px 0 2px 16px;margin:22px 0 0}
+.small{font-size:.94rem;line-height:1.5;color:var(--muted)}
+figure{margin:22px 0 26px}figcaption{font-size:.94rem;line-height:1.5;color:var(--muted);margin-top:12px;max-width:74ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
+.card .sub{color:var(--muted);margin:0 0 12px;font-size:1rem}
+.reply{font:400 1.2rem/1.75 var(--serif);margin:0 0 14px}.reply button{font:inherit;color:inherit;border:0;background:none;padding:2px 1px;margin:0;cursor:pointer;border-radius:3px;white-space:pre-wrap}
+.reply button:hover{outline:2px solid var(--fg)}.reply button[aria-pressed=true]{outline:2.5px solid var(--fg);outline-offset:1px}
+.even{background:rgba(var(--atint),.24);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:3px 2px}
+.grade{display:flex;align-items:baseline;gap:12px}.grade b{font:700 4rem/1 var(--display);color:var(--amber)}
+.at{font-size:1rem;margin:0 0 8px}.at q{font-family:var(--serif);font-size:1.12rem;quotes:"“" "”"}
+.opts{display:grid;grid-template-columns:minmax(4.6em,max-content) 1fr max-content;gap:7px 10px;align-items:center;font-size:1rem;margin:0}
+.opts .w{font-family:var(--serif);font-size:1.1rem;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.opts .own{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.opts .b{display:grid;gap:2px}.opts .b i{display:block;height:9px;border-radius:0 3px 3px 0;min-width:1px}.opts .p{font:600 .88rem/1.2 var(--mono);text-align:right;white-space:nowrap}.opts .p s{text-decoration:none;font-weight:400;color:var(--muted)}
+.b0{background:var(--muted)}.b1{background:var(--accent)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.92rem;color:var(--muted);margin:12px 0 0;max-width:none}.key i{display:inline-block;width:20px;height:9px;border-radius:2px;margin-right:7px}
+.steps{list-style:none;counter-reset:s;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:none;margin:18px 0}.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0}
+.steps li:before{content:counter(s);display:block;font:700 1.5rem/1 var(--display);color:var(--accent);margin-bottom:8px}
+.art{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:1rem;line-height:1.45}.main th,.main td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}.main th{font-size:.92rem;color:var(--muted);font-weight:500}.main tr.hi td{background:rgba(var(--tint),.09)}.main td:first-child,.main th:first-child{padding-left:12px}.main code{color:var(--muted);font-size:.86rem;white-space:nowrap}
+.bars{display:grid;grid-template-columns:max-content 1fr max-content;gap:12px 14px;align-items:center;margin:0}.bars .t{height:30px;position:relative;background:var(--soft);border-radius:4px}.bars .t i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--muted)}.bars .t.hi i{background:var(--accent)}
+.pf{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:18px 20px}.pf ul{padding-left:1.1em;margin:8px 0 0}.pf li{margin:0 0 .8em}
+.wins{padding:0;list-style:none;max-width:none}.wins li{display:grid;grid-template-columns:7.2em 1fr;gap:4px 18px;padding:12px 0;border-top:1px solid var(--line);margin:0}.wins .bar{font:700 1.15rem/1.4 var(--display);color:var(--accent)}
+.call{border:2px solid var(--amber);border-radius:12px;padding:18px 22px;background:var(--panel);margin:24px 0}.call p:last-child,.call ol:last-child{margin-bottom:0}
+details{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:12px 0;padding:0 18px}summary{cursor:pointer;font:600 1.06rem/1.35 var(--display);padding:14px 0}details[open]{padding-bottom:16px}
+.code{overflow-x:auto;padding:14px 16px;border:1px solid var(--line);background:var(--soft);border-radius:8px;font: .85rem/1.5 var(--mono)}.math-box{overflow-x:auto;padding:4px 0}.foot{display:flex;flex-wrap:wrap;gap:8px 22px;border-top:1px solid var(--line);padding-top:18px;margin-top:56px;font-size:1rem}
+table.t{margin:12px 0;font-size:.95rem}table.t th,table.t td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t th{color:var(--muted);font-weight:500}table.cmp3{min-width:720px}.note{font-size:.95rem;color:var(--muted)}
+details details{padding:0 14px}
+.tog{font:600 .94rem var(--body);color:var(--fg);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}.tog[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+.proposal-page h2{margin-top:38px}.proposal-page .lede{font-size:1.13rem}.proposal-page #held-out-test{max-width:680px}.proposal-page #details{margin-top:22px}.proposal-page #student-project{margin:14px 0 0}
+.say{font-size:.98rem;margin:10px 0 0;min-height:3.2em}#slide input{display:block;width:100%;margin:10px 0 16px;accent-color:var(--accent);height:28px}.pdd-fig ol,.pdd-fig ul{max-width:none}
+@media(max-width:780px){body{font-size:17px}.two,.steps{grid-template-columns:1fr}.wins li{grid-template-columns:1fr}h2{margin-top:52px}.card,.pf,.call{padding:16px}}
+
+.rec{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0}.rec div{border-radius:10px;padding:12px 14px;background:var(--soft);min-width:0}.rec b{display:block;font:600 .86rem var(--body);color:var(--muted);margin-bottom:4px}
+.rec code{font:500 1.06rem/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.rec .r{background:rgba(var(--tint),.15);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.miles{list-style:none;counter-reset:m;padding:0;max-width:none;margin:18px 0}.miles>li{counter-increment:m;display:grid;grid-template-columns:2.6em 1fr;gap:0 10px;padding:20px 0;border-top:1px solid var(--line);margin:0}
+.miles>li:before{content:counter(m);font:700 1.9rem/1 var(--display);color:var(--accent)}.miles p{margin:0 0 .7em}.done{border-left:4px solid var(--accent);padding:1px 0 1px 12px}
+.code{margin:0 0 16px}td.n,th.n{text-align:right!important;font-variant-numeric:tabular-nums}.main td.n{white-space:nowrap}
+@media(max-width:780px){.rec{grid-template-columns:1fr}.miles>li{grid-template-columns:1fr;gap:6px}}
+
+.sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font:500 13px/1.4 "IBM Plex Sans",system-ui,sans-serif;
+padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
+.sitenav a{color:var(--muted,var(--mute,#5b6876));text-decoration:none}
+.sitenav a:hover{color:var(--fg,var(--ink,#17212b));text-decoration:underline;text-underline-offset:2px}
+.sitenav a.home{color:var(--fg,var(--ink,#17212b));font-weight:600}
+.sitenav a.here{color:var(--fg,var(--ink,#17212b));font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sitenav a.nb{color:var(--accent,var(--acc,#0f766e));border:1.5px solid currentColor;border-radius:999px;padding:1px 10px;font-weight:600}
+.sitenav a.nb:hover{text-decoration:none;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sitenav a.nb.here{background:var(--accent,var(--acc,#0f766e));color:var(--panel,var(--card,#fff));text-decoration:none}
+</style></head><body><div class="wrap">
+<nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html">Report</a><a href="long-sit.html">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html" class="here" aria-current="page">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
+
+<header><p class="eyebrow">Student project · all you need is a laptop</p>
+<h1>Can an edit teach more cheaply than a grade?</h1>
+<p class="lede">Most models learn new habits from grades: write a reply, get a score, do more of what scored well. An editor could say more. It could point at the letter that’s wrong and say what it would rather see. But an editor costs more than a grader, so is it worth it?</p>
+<p class="lede">We don’t know yet. You can help find out, with a model small enough to train on a laptop, on a task where you always know the right answer.</p>
+<p class="status"><b>What you’d find out:</b> how much a model learns per unit of computing from grades, from corrections, and from an editor’s full opinion. A clear “no, it isn’t worth it” is a good result. The larger question behind this is in <a href="pdd.html">the PDD proposal</a>.</p></header>
+
+<section id="start"><h2>Start here</h2>
+<p>The model is <a href="https://github.com/thenthfool/byte-diffusion">Byte Diffusion</a>: one readable PyTorch file. It learns to fill in missing letters. Install it and run its tests.</p>
+<pre class="code"><code>git clone https://github.com/thenthfool/byte-diffusion.git
+cd byte-diffusion
+git checkout b5a126c
+python -m pip install -e .
+python -m unittest discover -s tests</code></pre>
+<p>Then put <a href="assets/pdd_starter.py" download><b>pdd_starter.py</b></a> in the same folder and run it. It trains a small model, teaches it both ways and prints a table. That took about four minutes on our laptop, without a graphics card.</p>
+<pre class="code"><code>python pdd_starter.py --seed 0</code></pre></section>
+
+<section id="task"><h2>The task</h2>
+<p>The model sees a request and three words, and has to write a name in the style it was asked for.</p>
+<figure><div class="rec"><div><b>the request</b><code>Use CONSTANTS.</code></div><div><b>the words</b><code>page user time</code></div><div class="r"><b>the reply, which it writes</b><code>PAGE_USER_TIME</code></div></div>
+<figcaption>Each part is 16 bytes, so a row is 48. Only the reply is ever hidden or changed.</figcaption></figure>
+<p>We give it a bad habit first. In its training data only 40% of the replies follow the request, and the rest use snake_case whatever was asked. So it mostly ignores you, and your job is to teach it to listen. There are two things to measure:</p>
+<ul><li><b>Does it obey?</b> The share of exactly right names, in the three styles that aren’t its habit. The names are new to it, though it has usually seen the same three words in another order.</li>
+<li><b>Does it forget?</b> With no request at all, it should still use snake_case. Lessons tend to spill over.</li></ul></section>
+
+<section id="first-result"><h2>What the starter shows</h2>
+<div class="tbl"><table class="main"><thead><tr><th>Lesson</th><th class="n">Usable drafts</th><th class="n">Obeys</th><th class="n">Keeps its habit</th></tr></thead><tbody><tr><td>Before any lesson</td><td class="n"></td><td class="n">22%</td><td class="n">100%</td></tr><tr><td>Grade, 32 drafts</td><td class="n">12</td><td class="n">56%</td><td class="n">97%</td></tr><tr class="hi"><td>Edit, 32 drafts</td><td class="n">32</td><td class="n">80%</td><td class="n">99%</td></tr><tr><td>Grade, 128 drafts</td><td class="n">49</td><td class="n">79%</td><td class="n">95%</td></tr><tr class="hi"><td>Edit, 128 drafts</td><td class="n">128</td><td class="n">86%</td><td class="n">98%</td></tr><tr><td>Grade, 512 drafts</td><td class="n">194</td><td class="n">86%</td><td class="n">99%</td></tr><tr class="hi"><td>Edit, 512 drafts</td><td class="n">512</td><td class="n">88%</td><td class="n">100%</td></tr></tbody></table></div>
+<p class="small" style="margin-top:12px">Mean of three seeds, on development names. Obeys, seed by seed: grade 32: 58, 42, 69, edit 32: 79, 82, 79; grade 128: 79, 76, 82, edit 128: 88, 86, 85; grade 512: 87, 84, 86, edit 512: 88, 87, 88. Every student gets the same number of updates.</p>
+<p>With only 32 drafts, the edit is far ahead: 80% against 56%. It can learn from a wrong draft, while the grade has to throw that draft away. But the lead shrinks fast. By 512 drafts the two are 2 points apart, even though this editor knows every answer. So an editor may only be worth its price when drafts are scarce or expensive. That is the thing to pin down.</p>
+<div class="call"><h3>Don’t celebrate yet</h3><p>This editor was handed the answer key. For every hidden letter it knows exactly which byte is right, so of course its lessons are good. The result says your training loop works. The research begins when you take the answer key away, and the editor has to learn what a good reply looks like.</p></div></section>
+
+<section id="ways"><h2>Four ways to teach</h2>
+<p>Start every student from the same model, and give each the same drafts.</p>
+<div class="tbl"><table class="main"><thead><tr><th>Teacher</th><th>What it says about a draft</th><th>How the student learns</th></tr></thead><tbody>
+<tr><td><b>Grade</b></td><td>One score</td><td>Keep the drafts that were right and train on those. Also try REINFORCE with a baseline.</td></tr>
+<tr><td><b>Correction</b></td><td>“Change this letter to that one”</td><td>Hide a few letters, let the editor refill them, and train on the changes it accepts.</td></tr>
+<tr class="hi"><td><b>Opinion</b></td><td>A cost for every possible letter</td><td>Tilt the base model’s own odds away from the costly letters and train toward that. <b>This is PDD.</b></td></tr>
+<tr><td><b>Itself, asked louder</b></td><td>What it would write if the request mattered more</td><td>Push the model along the difference between having a request and having none, and copy the result.</td></tr>
+</tbody></table></div>
+<p>Two controls keep you honest: the untouched base model, and an editor that refills letters with no goal at all.</p>
+<div class="call" id="gradient-check"><h3>See where the gradients go</h3><p>The <a href="pdd-math.html#gradient-paths">mathematical walkthrough</a> shows three computational graphs: policy gradients from a scalar reward, soft targets from a frozen editor, and a direct feature-loss gradient into the adapter. Download <a href="assets/pdd_gradient_check.py" download><code>pdd_gradient_check.py</code></a> and run it next to <code>byte_diffusion.py</code> at the pinned revision. It traces actual input and LoRA gradients, verifies them against the soft-target formula and a finite-difference check, and uses random weights to isolate the graph.</p><pre class="code"><code>python pdd_gradient_check.py</code></pre><p class="small">The starter above already runs the reward-filtering and oracle soft-target comparison. The diagnostic also enumerates all 256 discrete swaps and checks the exact expected-cost gradient. Explore the <a href="pdd-math.html#one-byte">single-byte credit assignment applet</a> to see when sparse grades contain useful information.</p></div></section>
+
+<section id="steps"><h2>The project, step by step</h2>
+<ol class="miles">
+<li><div><h3 id="byte-start">Get to know the model</h3><p>Read <a href="https://github.com/thenthfool/byte-diffusion/blob/b5a126c7b8d9917539b4f98c340d3f099c901b78/byte_diffusion.py">byte_diffusion.py</a>, then do the <a href="#exercise">first exercise</a> below. It takes seconds to run.</p>
+<p class="done"><b>Done when</b> you can explain why filling in both letters at once goes wrong, and filling them in one at a time doesn’t.</p></div></li>
+<li><div><h3>Make the grade as strong as you can</h3><p>A weak rival makes any method look good. Give the grade more drafts, more rounds and a fair tuning budget. Then make the task harder: retrain the base model so that only 20% or 10% of its training replies obey (<code>--rate .2</code>), and see where grades run out of good drafts to keep.</p>
+<p class="done"><b>Done when</b> you have a curve of obedience against drafts for the grade, for three seeds at each rate.</p></div></li>
+<li><div><h3>Check the opinion against the answer key</h3><p>At each hidden letter the target is <code>softmax(log p_base − strength · cost)</code>. The starter does this with the exact cost. Vary the strength, and the number of letters you ask about. Count every question to the editor as work.</p>
+<p class="done"><b>Done when</b> you know how strong the tilt must be before a letter the model would hardly ever write can win.</p></div></li>
+<li><div><h3>Take away the answer key</h3><p>Train a small learned cost evaluator. Generate complete replies from the base and a range of corrupted or partially corrected training examples. For each record, label the normalized Hamming error of the 16-byte reply against the requested name. Fit a scalar head over the byte network's reply features to regress that cost using squared error. Check its held-out predictive accuracy, then freeze the evaluator.</p>
+<p>Use the same learned cost in every arm. A grade is its negative value on a complete reply. For the editor, first enumerate all 256 replacements of a masked byte and score each changed record. Then estimate the same costs from one input gradient and the embedding matrix. Verify the estimate on development swaps. Both sets of costs can be converted into the same KL-regularized target. Keep the base, replay, adapter rank and optimization budget consistent. Once a one-byte comparison works, repeat across successive reveal steps at the same denoising budget. Log the intermediate states and the costs of every teacher query.</p>
+<p class="done"><b>Done when</b> you have a matched comparison of scalar reward, exact candidate scores and gradient-estimated scores. Report the cost-ranking agreement, improvement after actual swaps, held-out task accuracy and the complete compute bill for each. The <a href="pdd-math.html#matched-test">matched experiment table</a> specifies the controls.</p></div></li>
+<li><div><h3>Draw the cost curve</h3><p>Before you run it, write down what would count as enough: say, 80% obedience with no more than 5 points of the old habit lost. Then plot obedience against total computing, for every teacher, on test names you haven’t touched. Include the drafts nobody could use and the suggestions that were rejected.</p>
+<p class="done"><b>Done when</b> someone who disagrees with you could rerun it and get the same picture.</p></div></li></ol></section>
+
+<section id="traps"><h2>Easy ways to fool yourself</h2>
+<ul><li><b>Tuning on the test names.</b> The starter scores on development names until you pass <code>--test</code>. Pass it once. For a stricter test, hold out some words, or sets of three words, altogether.</li>
+<li><b>Comparing drafts and forgetting the teacher.</b> An editor that needs half the drafts and ten times the work has lost.</li>
+<li><b>Giving the editor a better judge than the grade gets.</b> Then you have compared two judges, not two ways of teaching.</li>
+<li><b>Losing the old habit without noticing.</b> Always score blank requests. Mixing in some blank rows, as the starter does, usually protects it.</li>
+<li><b>Reading one seed.</b> Use at least three, with the same starting model for every teacher within a seed, and report them all.</li>
+<li><b>Moving the text by a byte.</b> The model reads four bytes at a time, and copying gets harder when a word straddles that boundary. Keep the 16-byte fields until you mean to test this. <a href="bytes.html#copying">More on that</a></li></ul></section>
+
+<section id="hand-in"><h2>What to hand in</h2>
+<p>Your code and settings, one row of raw results per run, the cost curve, and a page or two that says what you expected, what happened and where it failed. Show some of the replies it got wrong.</p>
+<p>With three people, one can own the data, sampler and grades, one the editor and its losses, and one the scoring, the cost log and the plots. Agree on one test harness first.</p>
+<p>What next? Try the winner as a small add-on (a rank-4 LoRA adapter) with the base model frozen, which is how <a href="pdd.html#chat-test">the 8-billion-weight version</a> will learn. If it works there too, small models could learn from their own days cheaply enough to do it often. <a href="https://foolzone.com/play/time-of-their-own/">That is what we’re after</a>.</p></section>
+
+<section id="notes"><h2>Notes for when you need them</h2>
+<details id="exercise"><summary>First exercise: two letters that must agree</summary><p>This model only ever sees “AA” and “BB”. Save this next to <code>byte_diffusion.py</code> and run it.</p><pre class="code"><code>import torch
+from byte_diffusion import ByteDiffusion, Config, MASK, corrupt, diffusion_loss, sample
+
+torch.manual_seed(42)
+model = ByteDiffusion(Config(context=2, patch_size=2, byte_dim=8, width=16, layers=1, heads=2))
+clean = torch.tensor([list(b"AA"), list(b"BB")] * 16)
+opt = torch.optim.AdamW(model.parameters(), lr=0.01)
+for _ in range(200):
+    loss = diffusion_loss(model, clean, corrupt(clean))
+    opt.zero_grad(set_to_none=True)
+    loss.backward()
+    opt.step()
+
+model.eval()
+# Give it one letter and it should fill in the other: AA, BB
+print([bytes(r.tolist()) for r in sample(model, torch.tensor([[65, MASK], [MASK, 66]]))])
+
+# Now give it nothing, 120 times: one letter at a time, then both at once
+nothing = torch.full((120, 2), MASK)
+for steps in (None, 1):
+    names = [bytes(r.tolist()) for r in sample(model, nothing, steps=steps)]
+    print(steps, sum(n in (b"AA", b"BB") for n in names), "of 120")</code></pre>
+<p>Filling in one letter at a time, nearly all of the 120 come out as AA or BB. Filling in both at once, only about half do. Why?</p></details>
+<details><summary>The functions you’ll use</summary><div class="tbl"><table class="main"><tbody>
+<tr><td><code>corrupt(clean)</code></td><td>Hides a random number of letters, at least one, at random places. A hidden letter has the value 256.</td></tr>
+<tr><td><code>model(noisy)</code></td><td>Reads the whole row in both directions and returns 256 scores for every position.</td></tr>
+<tr><td><code>diffusion_loss</code></td><td>How surprised the model was by the hidden letters, averaged per row. You can backpropagate through it.</td></tr>
+<tr><td><code>sample</code></td><td>Fills in the hidden letters, one at a time in random order or several at once, and never touches the visible ones. It keeps no gradients.</td></tr></tbody></table></div></details>
+<details><summary>If you try REINFORCE</summary><p>A reply is written by revealing letters in a random order, and the finished text doesn’t tell you which order. Record what was visible at every step and replay it exactly when you compute the log probabilities. In our own trial a version that pushed bad drafts down <a href="bytes.html#permanent">wrecked the model</a> in one round, so subtract a baseline and watch the habit score.</p></details>
+<details><summary>If you send gradients straight into the student</summary><p>Do this only after the detached version works. Two things cut the path: the lookup from a letter to its embedding, and the sampler. Feed the scorer a weighted mix of letter embeddings, or use a straight-through estimate, and keep the visible letters fixed. Check the gradient against small numerical changes on a tiny example first.</p></details>
+<details><summary>Which version of the model?</summary><p>Use revision <a href="https://github.com/thenthfool/byte-diffusion/tree/b5a126c7b8d9917539b4f98c340d3f099c901b78"><code>b5a126c</code></a>, which everything on this page was run with. Some later experiments on <a href="bytes.html#unet">the small model’s page</a> used a newer network that isn’t in that revision, so their saved weights won’t load into it.</p></details></section>
+
+<footer class="foot"><a href="pdd.html">The PDD proposal</a><a href="bytes.html">What the small model has taught us</a><a href="explorer.html#pdd">Lab notebook</a><a href="https://github.com/thenthfool/byte-diffusion">Code</a></footer>
+</div><script>const open=()=>{const t=location.hash&&document.getElementById(location.hash.slice(1));if(!t)return;const d=t.closest("details");if(d)d.open=true;t.scrollIntoView()};open();addEventListener("hashchange",open)</script></body></html>

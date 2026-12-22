@@ -1,40 +1,251 @@
-<figure class="pdd-fig" aria-label="Forward and backward paths for judge reward, soft targets, and direct backpropagation">
-      <ul class="signal-rows" role="list">
-        <li>
-          <strong>A7 · Autoregressive judge</strong>
-          <div>
-            <dl class="gradient-traces">
-              <div><dt>Forward</dt><dd>Sample four replies per context → Qwen judge scores each reply</dd></div>
-              <div class="backward"><dt>Backward in Bram</dt><dd>LoRA weights ← sampled-token log probabilities ← policy loss</dd></div>
-            </dl>
-            <p class="signal-example">The scores determine a reply-level advantage for each sample. The fixed rewards enter Bram’s policy-gradient estimate.</p>
-          </div>
-        </li>
-        <li>
-          <strong>A5 · Diffusion inpainting</strong>
-          <div>
-            <dl class="gradient-traces">
-              <div><dt>Forward</dt><dd>Mask part of Bram’s draft → LLaDA reads both sides → propose refill tokens</dd></div>
-              <div class="backward"><dt>Backward in LLaDA</dt><dd>Masked input embeddings ← frozen LLaDA ← calmness loss</dd></div>
-              <div><dt>Save targets</dt><dd>Use the input gradient to score candidates and reweight Bram’s base probabilities.</dd></div>
-              <div class="backward"><dt>Backward in Bram</dt><dd>LoRA weights ← next-token logits ← KL loss against the saved targets</dd></div>
-            </dl>
-            <p class="signal-example">These are two separate backward passes. LLaDA’s gradient helps decide what to teach. Bram’s loss updates his LoRA.</p>
-          </div>
-        </li>
-        <li>
-          <strong>A8 · Direct backprop</strong>
-          <div>
-            <dl class="gradient-traces">
-              <div><dt>Forward</dt><dd>Bram’s logits → sampled tokens → frozen LLaDA feature vector → squared distance to target</dd></div>
-              <div class="backward"><dt>Backward to LoRA</dt><dd>LoRA weights ← Bram’s logits ← straight-through token step ← frozen LLaDA ← calmness loss</dd></div>
-            </dl>
-            <p class="signal-example">This follow-up sends the feature-loss gradient into the adapter. A differentiable autoregressive judge would be the matched control.</p>
-          </div>
-        </li>
-      </ul>
-      <figcaption>Right arrows show what moves forward and left arrows show what the loss differentiates through. Base and evaluator weights stay frozen.</figcaption>
-    </figure>
-    <p><b>What makes the direct path possible?</b> A sampled token ID breaks the gradient path. A straight-through estimator can feed real tokens to the evaluator on the forward pass and use a soft approximation on the backward pass. The proposed A8 arm would do this with LLaDA’s calm objective. A matched judge arm would need access to an open-weight judge with a differentiable score, such as a score computed from rubric-label logits. The backward pass is approximate and adds compute. <a href="https://arxiv.org/abs/1611.01144">Straight-through Gumbel-Softmax</a></p>
-    <p><b>Could the features come from a different encoder?</b> A JEPA-style predictor is a possible follow-up for learning the feature space. The current design uses LLaDA’s hidden states and a target derived from paired calm and agitated text. <a href="https://arxiv.org/abs/2301.08243">I-JEPA, an example of prediction in representation space</a></p>
-    <p><b>How to tell what helps.</b> Use the same score for judge-based RL and backpropagation through the judge to isolate the training method. Then compare the direct judge and diffusion arms with the same base, LoRA rank, and held-out chats. Report drafts and total compute needed to reach comparable calm while preserving topic and capability, with both evaluators removed from generation.</p>
+<p>We want to learn an adapter \(\theta\) that improves a model's behavior in new rollouts, with the teacher withdrawn. Use the same frozen evaluator \(C_\phi(c,y)\) for all methods and measure the total compute required to reach a fixed held-out accuracy and retention.</p>
+<p>In <a href="https://github.com/thenthfool/byte-diffusion/blob/b5a126c7b8d9917539b4f98c340d3f099c901b78/byte_diffusion.py">Byte Diffusion</a>, a row is 48 bytes. The model must fill the last 16 from the request and three input words. Below, our example hides a single byte. Fixing the correct uppercase <code>P</code> helps this draft but leaves the other lowercase letters to be repaired.</p>
+<figure class="grad-figure" aria-label="Example of the fixed 48-byte request, input and partially masked reply">
+  <div class="grad-record">
+    <div><span>Request · bytes 0–15</span><code>Use CONSTANTS.</code></div>
+    <div><span>Input · bytes 16–31</span><code>page user time</code></div>
+    <div class="edit-record"><span>Reply · bytes 32–47</span><code><mark>?</mark>age_user_time</code></div>
+  </div>
+  <div class="grad-architecture">
+    <div><strong>Integer IDs</strong><small>[B, 48]</small></div>
+    <span aria-hidden="true">→</span>
+    <div><strong>Byte encoder</strong><small>[B, 48, 8]</small></div>
+    <span aria-hidden="true">→</span>
+    <div class="grad-arch-adapter"><strong>Pack + mixer</strong><small>[B, 12, 16] · LoRA</small></div>
+    <span aria-hidden="true">→</span>
+    <div><strong>Unpack + byte head</strong><small>[B, 48, 256]</small></div>
+  </div>
+  <figcaption>Each field is padded to 16 ASCII bytes. The mask has input ID 256. Tensor shapes correspond to the gradient-check model: four bytes per patch, local width 8, latent width 16 and vocabulary 256. The rank-4 adapter is attached to the public model's <code>pack</code> linear projection.</figcaption>
+</figure>
+<p>Here the <code>pack</code> layer has a 16-by-16 weight matrix. LoRA represents it as \(W=W_0+\alpha BA/r\), with \(A\in\mathbb R^{4\times16}\), \(B\in\mathbb R^{16\times4}\) and frozen \(W_0\). The starter trains all weights first to debug the objective. The gradient check below trains only these two low-rank factors. A gradient from the byte head must pass through the decoder and mixer to reach them.</p>
+
+<h3>1. A scalar reward · LLM-as-a-judge (A7)</h3>
+<p>Generate \(K\) replies and score each with reward \(R_\phi(c,y)=-C_\phi(c,y)\). The autoregressive policy uses sampled next-token log probabilities. Byte Diffusion replays the log probabilities of bytes chosen at each reveal step.</p>
+<figure class="grad-figure" aria-label="A scalar judge reads sampled drafts; the policy loss differentiates through replayed student logits into LoRA, and the judge receives no gradient.">
+  <div class="grad-legend"><span><i class="grad-key data-key"></i>Forward computation</span><span><i class="grad-key back-key"></i>Gradient path</span><span><i class="grad-key stop-key"></i>Detached value</span></div>
+  <div class="grad-lane"><div class="grad-label">Generate &amp; grade</div>
+    <div class="grad-chain">
+      <div class="grad-node trainable"><strong>Base + LoRA</strong><small>\(\theta\) trainable</small></div><span class="arr">→</span>
+      <div class="grad-node stopped"><strong>Sample replies</strong><small><code>sample()</code> · integer IDs</small></div><span class="arr">→</span>
+      <div class="grad-node frozen"><strong>Judge</strong><small>frozen \(R_\phi\)</small></div><span class="arr">→</span>
+      <div class="grad-node stopped"><strong>One reward</strong><small>\(R\) per draft</small></div>
+    </div>
+  </div>
+  <div class="grad-lane feedback"><div class="grad-label">Update with a recorded trajectory and fixed advantage \(a=R-b\)</div>
+    <div class="grad-chain backward-chain">
+      <div class="grad-node trainable"><strong>LoRA weights</strong><small>\(\nabla_\theta\mathcal L_{\rm PG}\)</small></div><span class="arr">←</span>
+      <div class="grad-node"><strong>Student logits</strong><small>replay each reveal</small></div><span class="arr">←</span>
+      <div class="grad-node"><strong>Log probabilities</strong><small>one chosen byte per step</small></div><span class="arr">←</span>
+      <div class="grad-node loss"><strong>Policy loss</strong><small>\(-a\sum_t\log p_\theta\)</small></div>
+    </div>
+  </div>
+  <figcaption>Sampling and judging give data to the update. Differentiation begins at the policy loss and ends at the student adapter. The judge is frozen and the sampled IDs are constant.</figcaption>
+</figure>
+<div class="math-box">\[
+\begin{aligned}
+J(\theta)&=\mathbb E_{\tau\sim p_\theta}[R_\phi(c,y(\tau))],\\
+\mathcal L_{\rm PG}(\theta)&=-\frac1K\sum_{k=1}^{K}\operatorname{sg}(a_k)
+  \sum_{t}\log p_\theta(v_{kt}\mid s_{kt},j_{kt})
+  +\beta\,\mathcal K(\theta).
+\end{aligned}
+\]</div>
+<p class="small">Here \(\tau\) is the reveal trajectory, \(s_t\) the partially filled row and \(j_t\) the position revealed at step \(t\). The reveal order is independent of the weights in the pinned random-order byte sampler. \(\operatorname{sg}\) stops the gradient. A baseline \(b\) reduces variance and \(\mathcal K\) is the reference-KL penalty. Bram's A7 uses grouped advantages. The byte starter uses reward-filtered fine-tuning, which is a separate scalar-reward baseline.</p>
+<p>The stochastic update weights all sampled actions by the reply's advantage. A poor grade can suppress the already-correct underscores in <code>page_user_time</code>. The editor will instead estimate the effect of changing them individually.</p>
+
+<h3>2. A distribution over repairs · soft PDD (A5)</h3>
+<p>Hold the rest of the draft fixed and define \(C_j(v)=C_\phi(c,y_{j\leftarrow v})\), the cost of the reply with byte \(j\) replaced by \(v\). We can enumerate all 256 replacements exactly. For a learned scorer, that is expensive. PDD approximates their costs with one input-gradient computation.</p>
+<figure class="grad-figure" aria-label="A frozen denoiser and evaluator compute the gradient of feature loss with respect to a masked input embedding; the candidate costs form a detached target for a separate student LoRA update.">
+  <div class="grad-lane"><div class="grad-label">Teacher · find the cost of changing each byte</div>
+    <div class="grad-chain">
+      <div class="grad-node"><strong>Masked draft</strong><small>fixed context + reply</small></div><span class="arr">→</span>
+      <div class="grad-node frozen"><strong>Byte denoiser</strong><small>256 probabilities</small></div><span class="arr">→</span>
+      <div class="grad-node"><strong>Soft embedding</strong><small>\(e_j=\sum_v p_\phi(v)E_v\)</small></div><span class="arr">→</span>
+      <div class="grad-node frozen"><strong>Feature evaluator</strong><small>\(C=\frac12\Vert h-h_*\Vert^2\)</small></div>
+    </div>
+  </div>
+  <div class="grad-lane feedback">
+    <div class="grad-label">Differentiate the teacher loss to its input</div>
+    <div class="grad-chain backward-chain">
+      <div class="grad-node"><strong>Input gradient</strong><small>\(g_j=\partial C/\partial e_j\)</small></div><span class="arr">←</span>
+      <div class="grad-node frozen"><strong>Frozen evaluator</strong><small>derivative through layers</small></div><span class="arr">←</span>
+      <div class="grad-node loss"><strong>Feature loss</strong><small>one continuous objective</small></div>
+    </div>
+  </div>
+  <div class="grad-transfer">
+    <strong>Score candidate bytes</strong><span>\(\widehat C_j(v)=g_j^\top(E_v-e_j)\)</span><span aria-hidden="true">→</span><strong>Reweight base odds</strong><span class="grad-stop">\(q_j\) · detached target</span>
+  </div>
+  <div class="grad-lane feedback"><div class="grad-label">Student · fit the saved distribution</div>
+    <div class="grad-chain backward-chain">
+      <div class="grad-node trainable"><strong>LoRA weights</strong><small>\(\nabla_\theta\mathcal L_{\rm PDD}\)</small></div><span class="arr">←</span>
+      <div class="grad-node"><strong>Byte head → pack</strong><small>back through decoder &amp; mixer</small></div><span class="arr">←</span>
+      <div class="grad-node"><strong>Logit gradient</strong><small>\(p_\theta-q\)</small></div><span class="arr">←</span>
+      <div class="grad-node loss"><strong>KL loss</strong><small>fixed \(q\) vs student</small></div>
+    </div>
+  </div>
+  <figcaption>Two separate backward passes. The teacher gradient is with respect to the input embedding, while the student's cross-entropy gradient updates its adapter. Candidate costs form the information passed between the two graphs.</figcaption>
+</figure>
+<p>The evaluator can be a learned scalar cost head. For the feature-space experiment use a frozen evaluator whose feature vector \(h_\phi(e)\) is compared to a goal vector \(h_*\). In the gradient check, \(h_*\) is the mixer's mean reply representation for the correct record. In the research experiment, learn the evaluator using training examples and confirm that its feature loss actually ranks held-out replies. Use its negative cost as the scalar judge reward as well.</p>
+<div class="math-box">\[
+\begin{aligned}
+C(e)&=\tfrac12\|h_\phi(e)-h_*\|^2,\qquad
+g_j=\nabla_{e_j}C,\\
+\widehat C_j(v)&=g_j^\top(E_v-e_j).
+\end{aligned}
+\]</div>
+<p>One backward pass gives \(g_j\in\mathbb R^8\) in the small model. With \(m\) editable positions and a 256-by-8 embedding matrix \(E\), the product \(GE^\top\) gives an \(m\times256\) matrix of first-order costs. It estimates many substitutions in parallel. We still need to count the denoiser pass, evaluator backward pass and the cost of verifying candidate swaps.</p>
+<p>With frozen reference distribution \(p_0\) and costs \(\widehat C_j\), find the least-cost distribution that stays close to the reference (λ &gt; 0, with λ = 0 meaning no tilt).</p>
+<div class="math-box">\[
+\begin{aligned}
+q_j&=\arg\min_{q\in\Delta^{255}}
+ \left[\mathbb E_{v\sim q}\widehat C_j(v)+\tfrac1\lambda D_{\rm KL}(q\|p_{0,j})\right]\\
+&=\operatorname{softmax}(\log p_{0,j}-\lambda\widehat C_j),\\
+\mathcal L_{\rm PDD}(\theta)&=\frac1{|M|}\sum_{j\in M} D_{\rm KL}(\operatorname{sg}(q_j)\|p_{\theta,j}).
+\end{aligned}
+\]</div>
+<p>The student minimizes cross-entropy against a detached target. Its logit gradient is \(p_{\theta,j}-q_j\), up to the averaging factor. This gives the exact solution for the stated local KL-regularized distribution and projects it into the adapter. A single-site minimizer is a surrogate for the expected whole-reply cost because edits interact.</p>
+
+<h3 id="one-byte">One masked byte, the same cost</h3>
+<p>To isolate the mathematics, let the next byte alone determine a binary cost: zero for uppercase <code>P</code> and one for every other byte. This is a deliberately simplified oracle example. The full naming task requires the entire reply to be right. Adjust the starting odds, the number of scored samples and the KL tilt.</p>
+<figure class="grad-figure grad-lab" id="credit-lab">
+  <div class="grad-controls">
+    <label for="credit-p"><span>Correct byte probability <output id="credit-p-out">15%</output></span><input id="credit-p" type="range" min="1" max="50" step="1" value="15"></label>
+    <label for="credit-k"><span>Judge's scored samples <output id="credit-k-out">4</output></span><input id="credit-k" type="range" min="2" max="128" step="2" value="4"></label>
+    <label for="credit-lam"><span>Soft target strength λ <output id="credit-lam-out">2.0</output></span><input id="credit-lam" type="range" min="0" max="8" step="0.25" value="2"></label>
+  </div>
+  <div class="grad-lab-body">
+    <div class="grad-lab-side">
+      <h4>What the sampled judge sees</h4>
+      <div class="grad-metrics">
+        <div><strong id="credit-nosuccess">52.2%</strong><small>chance of no correct sample</small></div>
+        <div><strong id="credit-expected">0.60</strong><small>expected correct samples</small></div>
+      </div>
+      <div class="credit-stack" id="credit-stack" role="img" aria-label="Chances of no correct samples, mixed grades and all correct samples">
+        <i class="none" id="credit-none-bar" style="width:52.2%"></i><i class="mixed" id="credit-mixed-bar" style="width:47.75%"></i><i class="all" id="credit-all-bar" style="width:0.05%"></i>
+      </div>
+      <div class="credit-key"><span><i class="none"></i>All wrong <b id="credit-none">52.2%</b></span><span><i class="mixed"></i>Mixed <b id="credit-mixed">47.7%</b></span><span><i class="all"></i>All right <b id="credit-all">0.1%</b></span></div>
+      <p class="small" id="credit-tie">When all grades tie, a group-centered reward update supplies zero advantage.</p>
+    </div>
+    <div class="grad-lab-side">
+      <h4>What the exact soft target says</h4>
+      <div class="grad-legend"><span><i class="grad-key data-key"></i>Base</span><span><i class="grad-key back-key"></i>Target</span></div>
+      <div class="grad-probs" role="group" aria-label="Base and tilted probabilities">
+        <div class="grad-prob"><strong><code>P</code> · correct</strong><i id="credit-b0" style="--p:15%"></i><small id="credit-bv0">15%</small><i id="credit-q0" class="target" style="--p:56.6%"></i><small id="credit-qv0">56.6%</small></div>
+        <div class="grad-prob"><strong><code>p</code> · common</strong><i id="credit-b1" style="--p:80%"></i><small id="credit-bv1">80%</small><i id="credit-q1" class="target" style="--p:40.9%"></i><small id="credit-qv1">40.9%</small></div>
+        <div class="grad-prob"><strong>Other</strong><i id="credit-b2" style="--p:5%"></i><small id="credit-bv2">5%</small><i id="credit-q2" class="target" style="--p:2.6%"></i><small id="credit-qv2">2.6%</small></div>
+      </div>
+      <p class="small">The oracle evaluates alternatives even when none was sampled. Its target is \(q(P)=p(P)/(p(P)+(1-p(P))e^{-\lambda})\).</p>
+    </div>
+  </div>
+  <div class="tbl grad-table"><table class="main">
+    <thead><tr><th>Logit derivative</th><th>Correct P</th><th>Sampled p</th><th>Other (sum)</th></tr></thead>
+    <tbody><tr><td>One bad draft <small>\(a=-0.5\)</small></td><td id="credit-s0" class="up">−0.075</td><td id="credit-s1" class="down">+0.100</td><td id="credit-s2" class="up">−0.025</td></tr>
+    <tr><td>Exact expected cost</td><td id="credit-e0" class="up">−0.128</td><td id="credit-e1" class="down">+0.120</td><td id="credit-e2" class="down">+0.008</td></tr>
+    <tr><td>Soft target <small>\(p-q\)</small></td><td id="credit-g0" class="up">−0.416</td><td id="credit-g1" class="down">+0.391</td><td id="credit-g2" class="down">+0.024</td></tr></tbody>
+  </table></div>
+  <figcaption>Every value is computed from the same two-valued cost. Gradient descent subtracts these derivatives. The sampled gradient is conditional on one bad draft receiving a negative advantage. Exact expectation averages across every possible byte. Soft PDD gives a KL-regularized target, so the magnitude of its gradient depends on λ.</figcaption>
+</figure>
+<script>
+(() => {
+  const byId = id => document.getElementById('credit-' + id);
+  const pSlider = byId('p'), kSlider = byId('k'), lamSlider = byId('lam');
+  const pct = x => (100 * x).toFixed(1) + '%';
+  function displayDerivative(id, x) {
+    const cell = byId(id);
+    cell.textContent = (x < -0.0005 ? '−' : x > 0.0005 ? '+' : '') + Math.abs(x).toFixed(3);
+    cell.classList.toggle('up', x < -0.0005);
+    cell.classList.toggle('down', x > 0.0005);
+  }
+  function draw() {
+    const p = Number(pSlider.value) / 100, k = Number(kSlider.value), lambda = Number(lamSlider.value);
+    const probabilities = [p, (1 - p) * 16/17, (1 - p)/17];
+    const weights = probabilities.map((v, i) => v * Math.exp(i === 0 ? 0 : -lambda));
+    const z = weights.reduce((a, b) => a + b, 0), q = weights.map(w => w/z);
+    const none = (1-p)**k, all = p**k, mixed = Math.max(0, 1-none-all);
+    byId('p-out').textContent = pct(p);
+    byId('k-out').textContent = k;
+    byId('lam-out').textContent = lambda.toFixed(2);
+    byId('nosuccess').textContent = pct(none);
+    byId('expected').textContent = (k*p).toFixed(2);
+    for (const [key, value] of Object.entries({none, mixed, all})) {
+      byId(key).textContent = pct(value);
+      byId(key+'-bar').style.width = (100*value) + '%';
+    }
+    byId('stack').setAttribute('aria-label', 'All wrong '+pct(none)+', mixed '+pct(mixed)+', all right '+pct(all));
+    byId('tie').textContent = pct(none+all) + ' probability every grade ties. A group-centered reward gives zero advantage on tied groups.';
+    probabilities.forEach((v, i) => {
+      byId('b'+i).style.setProperty('--p', (100*v)+'%');
+      byId('q'+i).style.setProperty('--p', (100*q[i])+'%');
+      byId('bv'+i).textContent = pct(v);
+      byId('qv'+i).textContent = pct(q[i]);
+      displayDerivative('s'+i, -0.5*(v - (i===1 ? 1 : 0)));
+      displayDerivative('e'+i, v*((i===0 ? 0 : 1)-(1-p)));
+      displayDerivative('g'+i, v-q[i]);
+    });
+  }
+  [pSlider,kSlider,lamSlider].forEach(input => input.addEventListener('input', draw));
+  draw();
+})();
+</script>
+<p>For a single position the exact expected discrete cost has the gradient</p>
+<div class="math-box">\[
+\frac{\partial \mathbb E_{v\sim p_\theta}C_j(v)}{\partial \ell_i}
+=p_\theta(i)\left[C_j(i)-\mathbb E_{v\sim p_\theta}C_j(v)\right].
+\]</div>
+<p>REINFORCE estimates this same gradient by sampling. Exact candidate enumeration calculates it directly in a fixed masked state. PDD instead constructs the local KL-regularized target and fits it. At several positions, enumerating all joint replies quickly becomes infeasible, so PDD's per-position costs are an approximation. The experiment asks whether the improvement in credit assignment saves enough sampled replies to justify the cost of the evaluator.</p>
+
+
+<h3>3. Direct differentiation · PDD-path (A8, proposed)</h3>
+<p>Use the same frozen evaluator and minimize its feature loss over \(\theta\) directly. The public sampler uses discrete byte IDs inside <code>torch.no_grad()</code>. To connect the networks, substitute a differentiable vector of byte probabilities for the integer lookup in the backward pass.</p>
+<figure class="grad-figure" aria-label="The direct path differentiates the frozen evaluator through straight-through input embeddings and student logits into LoRA.">
+  <div class="grad-lane">
+    <div class="grad-label">Joint forward graph</div>
+    <div class="grad-chain">
+      <div class="grad-node trainable"><strong>Base + LoRA</strong><small>student logits</small></div><span class="arr">→</span>
+      <div class="grad-node"><strong>Byte embedding</strong><small>hard forward, soft backward</small></div><span class="arr">→</span>
+      <div class="grad-node frozen"><strong>Frozen evaluator</strong><small>feature vector</small></div><span class="arr">→</span>
+      <div class="grad-node loss"><strong>Squared loss</strong><small>distance to desired feature</small></div>
+    </div>
+  </div>
+  <div class="grad-lane feedback">
+    <div class="grad-label">One backward pass into the adapter</div>
+    <div class="grad-chain backward-chain">
+      <div class="grad-node trainable"><strong>LoRA weights</strong><small>\(\nabla_\theta\mathcal L_{\rm path}\)</small></div><span class="arr">←</span>
+      <div class="grad-node"><strong>Student logits</strong><small>softmax Jacobian</small></div><span class="arr">←</span>
+      <div class="grad-node frozen"><strong>Embedding &amp; evaluator</strong><small>input gradients; weights fixed</small></div><span class="arr">←</span>
+      <div class="grad-node loss"><strong>Feature loss</strong><small>plus reference KL</small></div>
+    </div>
+  </div>
+  <figcaption>The straight-through approximation permits an ordinary continuous backward pass at a fixed masked state. The public random reveal sampler stays outside this graph.</figcaption>
+</figure>
+<div class="math-box">\[
+\begin{aligned}
+s_j&=\operatorname{softmax}(\ell_{\theta,j}/T),\\
+\widetilde e_j&=E^\top\left[\operatorname{sg}(\operatorname{onehot}(v_j)-s_j)+s_j\right],\\
+\mathcal L_{\rm path}(\theta)&=\tfrac12\|h_\phi(\widetilde e)-h_*\|^2
++\beta\,\overline{D}_{\rm KL}(p_\theta\|p_0).
+\end{aligned}
+\]</div>
+<p>The forward evaluator sees hard byte IDs via their embeddings. The backward pass uses the Jacobian of the softmax relaxation. Unless the cost is linear in the embedding, evaluating a probability-weighted embedding generally differs from averaging the costs of discrete bytes. The straight-through gradient is biased for the discrete objective. Start with one masked step and measure the approximation before attempting to unroll several denoising steps.</p>
+
+<div class="call" id="gradient-code"><h3>Run the gradient check</h3>
+<p>Download <a href="assets/pdd_gradient_check.py" download><b>pdd_gradient_check.py</b></a> and run it alongside <code>byte_diffusion.py</code> at revision <code>b5a126c</code>. It freezes the denoiser, attaches a rank-4 LoRA to <code>pack</code>, and uses hooks at <code>embed</code> and <code>mix</code> to expose the actual computation. The script enumerates all 256 replacements to compare the exact and linearized costs. It checks the derivative of the expected discrete cost, the soft-target derivative, the teacher input gradient by finite differences, and nonzero adapter gradients for all three methods.</p>
+<pre class="code"><code>python pdd_gradient_check.py
+masked logits: (1, 48, 256)
+teacher embedding gradient: (1, 8)
+candidate costs: (1, 256)
+exact swap costs: (1, 256)
+...
+Gradient checks passed. Teacher and base weights are frozen.</code></pre>
+<p class="small">The diagnostic uses random weights and one position. The <a href="pdd-project.html#first-result">starter experiments</a> use reward filtering and oracle costs from the answer key. The learned-evaluator comparison is the next experiment.</p></div>
+<p>For the full chat proposal, <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/pdd.py"><code>Teacher.score</code></a> implements the first backward pass inside frozen LLaDA. It standardizes candidate costs over the top 64 tokens, and <code>Teacher.open</code> checks proposed swaps against the actual feature loss. The chat adapter training loop and direct A8 experiment are still proposed. <a href="#objective">Chat-specific target construction and tokenizer alignment →</a></p>
+<h3 id="matched-test">The experiment students should run</h3>
+<p>Fix a learned evaluator, a base denoiser, LoRA rank, data split and output quality target. Give every method the same score function. The first comparison isolates the value of candidate-level feedback. The second isolates the value of approximating costs with gradients.</p>
+<div class="tbl"><table class="main"><thead><tr><th>Arm</th><th>Feedback from the same scorer</th><th>What it isolates</th></tr></thead><tbody>
+<tr><td>Reward filtering / policy gradient</td><td>One scalar cost per completed reply</td><td>Scalar-feedback baselines</td></tr>
+<tr><td>Hard repair</td><td>Best scored replacement at checked positions</td><td>Hard demonstrations</td></tr>
+<tr><td>Exact soft targets</td><td>Evaluate every candidate swap and build the KL-optimal local target</td><td>Benefit of dense supervision</td></tr>
+<tr class="hi"><td>Gradient soft targets</td><td>Linearize the cost, verify a subset of swaps, fit detached targets</td><td>Whether diffusion guidance can buy that supervision cheaply</td></tr>
+<tr><td>Direct feature gradient</td><td>Differentiate a continuous or straight-through embedding path</td><td>Whether fitting a surrogate is necessary</td></tr>
+</tbody></table></div>
+<p>Extend the one-byte test to progressive denoising: at each reveal step, recompute the teacher target on the current partially filled record, log the masked positions and their distributions, then reveal a subset. When evaluating discrete swaps, hold the other bytes fixed to a completed proposal so the scorer sees complete records. Compare one-byte and grouped reveal schedules at matched cost. The teacher-guided trajectory can be replayed for supervised training, while scalar-reward arms replay their own sampled trajectories.</p>
+<p>Report held-out accuracy and retention at common draft and compute budgets. Count evaluator passes, candidate checks, adapter updates and the scorer's one-time training cost separately. Compare approximate against exact swap rankings before crediting a speedup. A differentiable autoregressive evaluator is a later architecture control. <a href="https://arxiv.org/abs/1611.01144">Straight-through categorical approximations</a> · <a href="https://arxiv.org/abs/2301.08243">I-JEPA</a> · <a href="pdd-project.html#steps">Student project</a></p>
