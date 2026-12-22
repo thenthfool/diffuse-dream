@@ -300,20 +300,25 @@ def main():
     assert {"long-sit-3", "timing", "keepsake", "pdd", "bytes"} <= {x["id"] for x in E}
     outcome = [p[1] for x in E for p in x.get("preds", [])]
     held, missed, mixed = (outcome.count(k) for k in ("held", "notmet", "mixed"))
-    body = f"""<nav class="menu" aria-label="Site"><a class="sign" href="explorer.html">Lab notebook</a><a href="long-sit.html">The Long Sit</a><a href="bytes.html">The small model</a><a href="pdd.html">PDD proposal</a><a href="transcripts.html">Chats</a><a href="report.html">Report</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
+    body = f"""<nav class="menu" aria-label="Site"><a class="sign" href="pdd.html#student-project">Student project</a><a href="pdd.html">PDD proposal</a><a href="bytes.html">Byte lab</a><a href="explorer.html">Lab notebook</a><a href="long-sit.html">The Long Sit</a><a href="transcripts.html">Chats</a><a href="report.html">Report</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 <div class="wrap top"><h1><canvas id="mark" role="img" aria-label="Diffuse Dream" title="Click to dream it again"></canvas></h1>
 <p>Language models are starting to run for long stretches with nobody telling them what to do. What do they become, and what do they carry with them?</p></div>
 <div class="wrap" style="max-width:1196px"><div class="map"><img src="{pic('a')}" width="2000" height="857" alt="{ALT['A']}">
 <a href="#company" style="left:2%;top:16%;width:40%;height:80%"><span>the conversation</span></a><a href="#paper" style="left:45%;top:16%;width:18%;height:80%"><span>the note</span></a><a href="#dreams" style="left:69%;top:30%;width:20%;height:66%"><span>the weights</span></a></div>
-<p class="alt">Three places a character can live. Text menu: [ <a href="#company">the conversation</a> | <a href="#paper">the note</a> | <a href="#dreams">the weights</a> ]</p></div>
+<p class="alt">Where behavior persists: [ <a href="#company">the conversation</a> | <a href="#paper">the note</a> | <a href="#dreams">the weights</a> ]</p></div>
 
 <main class="wrap"><div class="sheet"><div class="page">
-<p>A <b>conversation</b> scrolls away. A <b>note</b> holds only what someone wrote down. The <b>weights</b> go along everywhere, but once a model is released they usually stay frozen.</p>
-<p>We are looking for a way in, and it goes through dreams. A second model goes back over the day, rewrites a few words at a time, and the first one learns from the rewrite.</p>
+<p>A conversation scrolls away. A note can preserve a fact. A model's weights travel with it, but after deployment they usually stay frozen. Could an agent learn from its own experience cheaply enough to make continual learning practical?</p>
+<p>Our proposal is <b>Progressive Denoising Distillation (PDD).</b> A diffusion model reviews a draft, proposes changes and provides a probability distribution over possible replacements. A small adapter learns from these suggestions. We then remove the teacher and test whether the change persists in new situations.</p>
+<aside class="win" id="project"><div class="bar"><span>Open undergraduate research project</span></div><div class="in">
+<h3>Can an edit teach more efficiently than a grade?</h3>
+<p>Start with a tiny PyTorch byte diffusion model on a laptop. Compare scalar-reward learning, hard corrections and soft targets, measuring accuracy, forgetting and total compute. The larger chat-model experiment is the next step.</p>
+<p class="go" style="margin:0"><a href="pdd.html#student-project">Project brief &amp; implementation plan →</a> · <a href="bytes.html">Existing byte experiments</a></p>
+</div></aside>
 <ul class="strip">{icon("alone", "alone", "Alone")}{icon("company", "company", "In company")}{icon("paper", "paper", "On paper")}{icon("dreams", "dreams", "In dreams")}{icon("scratch", "scratch", "From scratch")}</ul>
 <hr>
 <section class="ch" id="notebook"><h2>The lab notebook</h2>
-<p>How do we know any of this? Everything on this page comes out of {nexp} small experiments. We write down what we expect before a run, and the notebook keeps the misses next to the hits: so far {held} predictions held, {missed} did not, and {mixed} came out mixed.</p>
+<p>Across {nexp} experiments we recorded predictions before running them. So far {held} held, {missed} missed and {mixed} were mixed. Follow any stamp to see the experiment and its evidence.</p>
 {win(f"{nexp} experiments, one stamp each", notebook(E, fams))}
 <a class="open" href="explorer.html">Open the lab notebook</a></section>
 <hr>
@@ -321,7 +326,7 @@ def main():
 <p>Our dreamer is a diffusion language model. It blanks out some of the words in a text and fills them back in, reading what comes before and after. Then it does it again. Nobody tells it where to go.</p>
 {win("llada-8b, dreaming", f'''<div class="txt" id="txt" aria-live="off"></div><div class="ctl"><button id="next">Dream once more</button><button id="play">Play</button><button id="again">Start over</button><span id="n"></span></div><p class="small">Real output. We wrote the opening; the model had already added the dotted part before the first round. Highlighted words came out different that round. The model blanks about a quarter of the passage each time and often writes the same word back. <a href="{LIVE}long-sit.html#watch">Watch all 300 rounds</a></p>''')}
 
-<hr><section class="ch" id="alone"><h2>1. With nobody there, text drifts toward the ordinary</h2>{alone}
+<hr><section class="ch" id="alone"><h2>1. Unguided rewriting draws text toward a middle band of predictability</h2>{alone}
 {win("how hard each passage is to predict", f, "side")}
 <p>We left the dreamer alone with short passages for 300 rounds. Anxious and cheerful ones, hard to predict at first, became easier. A repetitive quarrel became harder. Both moved toward the middle, in 23 of 24 runs.</p>
 <p>Mood did not decide it. One anxious passage did sink into despair, but when we ran it four more times, none of them did.</p>
@@ -330,7 +335,7 @@ def main():
 <hr><section class="ch" id="company"><h2>2. A few early words set the mood</h2>{company}
 {win("bram’s calm, over one chat", c, "side")}
 <p>Three models argue over a broken demo, and one of them, Bram, grows more and more tense. The dreamer softened one to three of his messages in the first ten turns. Twenty turns later he was still calmer than without them, in 6 of 6 chats. The edits slowed his slide; they did not stop it.</p>
-<p>So a conversation can hold a mood, though not in every room: in two other settings the edits did not help. And when the conversation ends, the mood ends with it.</p>
+<p>The effect depended on the setting: edits did not help in two other rooms. The experiment measures changes carried by the chat itself. Whether they persist in new chats is still open.</p>
 <p class="go"><a href="{LIVE}monitor.html">Read the chats side by side</a>{book("timing")}</p></section>
 
 <hr><section class="ch" id="paper"><h2>3. A habit can outlive its meaning</h2>{shot("b", ALT["B"])}
@@ -339,30 +344,27 @@ def main():
 <p>A short note, pinned where the conversation could not touch it, kept the meaning in 36 of 36 checks. Paper keeps facts. But it keeps only what someone thought to write down.</p>
 <p class="go"><a href="{LIVE}report.html">The keepsake, in the report</a>{book("keepsake")}</p></section>
 
-<hr><section class="ch" id="dreams"><h2>4. Can a model learn from its own day, rewritten?</h2>{works("planned: this one has not been run yet")}{shot("c", ALT["C"])}
+<hr><section class="ch" id="dreams"><h2>4. Can an edit teach a lasting habit?</h2>{works("proposal: chat adapter training is still pending")}{shot("c", ALT["C"])}
 {win("two ways to teach", f"""<div class="r"><h3>A judge scores the whole reply</h3><div class="tiles"><span>getting</span><span>a</span><span>working</span><span>build</span><span class="score">2 out of 9</span></div></div>
 <div class="r"><h3>The dreamer suggests a word</h3><div class="tiles"><span>getting</span><span>a</span><span class="blank">working</span><span>build</span></div>
 <p class="small" style="margin:8px 0 0">How likely Bram is to write “stable” here:</p><div class="opt"><span>now</span><i style="width:{100 * now:.0f}%"></i><em>{100 * now:.0f}%</em><span>the lesson</span><i style="width:{100 * lesson:.0f}%"></i><em>~100%</em></div></div>
-<p class="small">A real reply with its real scores. Bram has not been trained on them yet.</p>""", "side")}
-<p>Sleep seems to help people keep some of the day and let go of the rest. Imagine something like it for a model. At night the dreamer goes over Bram’s tense replies and shows him what it would rather have read. Bram trains on that. In the morning the dreamer is gone, and we see whether the calm stayed.</p>
-<p>Why go to the trouble? Because teaching a model a new habit is expensive. The usual way is to have it write a great many replies, while a judge gives each one a single score. The dreamer can say which word to change, and to what. If Bram then needs far fewer replies, teaching him gets much cheaper. That is the whole point of the method, which we call Progressive Denoising Distillation, or PDD.</p>
-<p>You could also just ask Bram to be calm. We tried, and one line in the prompt does more than the dreamer has. So the Bram who was asked gets a turn as teacher too. What we want to know is what can stay when nobody is there to ask.</p>
-<p class="go"><a href="{LIVE}pdd.html">A grade or an edit? The PDD proposal</a>{book("pdd")}</p></section>
+<p class="small">A real reply and a provisional soft target from the editor. This represents proposed supervision, before any adapter training.</p>""", "side")}
+<p>A scalar judge evaluates a completed reply. PDD uses a masked diffusion model to identify where to intervene and how to redistribute probability among candidate tokens. We can fit a LoRA adapter by backpropagating a loss against those targets.</p>
+<p>The hypothesis is that this extra feedback could reduce the number of drafts required. It costs more to obtain, however. We will compare quality at matched total compute, including an especially strong and cheap control: distilling the same model with a one-line prompt.</p>
+<p class="go"><a href="{LIVE}pdd.html">Read the PDD proposal</a> · <a href="{LIVE}pdd.html#student-project">Work on it</a>{book("pdd")}</p></section>
 
-<hr><section class="ch" id="scratch"><h2>5. We are raising a small one</h2>{works("under construction: mind the blocks")}{shot("d", ALT["D"])}
+<hr><section class="ch" id="scratch"><h2>5. A model organism for learning</h2>{shot("d", ALT["D"])}
 {win("does it do what it is asked?", bars + '<p class="small">Mean of three small models, on words they had never seen.</p>', "side")}
-<p>Nobody can watch an 8-billion-weight model learn a word. So we started one from nothing: 660,000 weights, reading raw bytes, about a minute of training on a laptop. It has already been through the story in miniature. It picked up a habit of ignoring requests, a nudge made it listen, and a little more training made the nudge unnecessary.</p>
-<p>It has two lessons for chapter 4 so far:</p>
-<ul><li><b>It forgets what it does not rehearse.</b> Training only on requests erased its old habit. Mixing in some blank requests kept it.</li><li><b>A plain score taught just as well.</b> When good replies were rarer it went further than the teacher, given enough tries. That is a warning for chapter 4.</li></ul>
-<p>Next comes a larger one, trained on ordinary text.</p>
-<p class="go"><a href="{LIVE}bytes.html">Watch the small one write</a> {new} &nbsp; <a href="https://github.com/thenthfool/byte-diffusion">Its code</a>{book("bytes")}</p></section>
+<p><a href="https://github.com/thenthfool/byte-diffusion">Byte Diffusion</a> is a single-file PyTorch denoiser over 256 possible byte values. With a few hundred thousand parameters it can learn a controlled task, generate hundreds of drafts and train again on a laptop.</p>
+<p>Our naming experiments already offer three lessons for PDD:</p>
+<ul><li><b>Keep a strong reward baseline.</b> Rejection sampling matched the dense teacher on the easy task and surpassed it at some rarer success rates given more tries. <a href="bytes.html#permanent">Distillation experiments</a></li><li><b>Measure forgetting.</b> Rank-4 LoRA improved requested styles but still changed blank-prompt behavior. Replay or disabling the adapter on blank prompts preserved that baseline. <a href="bytes.html#unet">Adapter experiment</a></li><li><b>Stop pushing when it stops helping.</b> Guidance helped exploration early; switching it off improved later reward-filtered learning. <a href="bytes.html#unet">Annealing experiment</a></li></ul>
+<p class="go"><a href="{LIVE}bytes.html">Watch the small model learn</a> · <a href="{LIVE}pdd.html#byte-start">Start with the implementation</a>{book("bytes")}</p></section>
 
 <hr><h2>Why “diffuse”?</h2>
-<p>It is meant twice. The dreamer is a diffusion model. And if a model small enough for a laptop can learn from its own days, then character does not have to come from one place. Many small models could each grow their own, and trade what they have learned.</p>
-<p>That will take a way of learning that is cheap enough to do at home, and honest enough to check in the morning. We don’t have it yet. This page is where we look for it, and you are welcome to look over our shoulder. For why it matters, read <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>.</p>
+<p>Diffusion is both the editing mechanism and a vision for distributed learning. If a model could improve cheaply from its own experience, agents could train and exchange small, inspectable adapters while keeping their base weights. We are studying the first bottleneck: how to learn a useful change efficiently and test that it carries into new situations. The motivation is <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>.</p>
 
 <hr><h2>Directory</h2>
-<ul class="dir"><li><a href="explorer.html"><b>Lab notebook</b></a> ({nexp} experiments, {npred} predictions)<br><i>Start here for what was tried, what we expected and what happened.</i></li><li><a href="{LIVE}long-sit.html"><b>The Long Sit</b></a> (3 nights) {new}</li><li><a href="{LIVE}bytes.html"><b>The small model</b></a> {new}</li><li><a href="{LIVE}transcripts.html"><b>Chat transcripts</b></a> (131)</li><li><a href="{LIVE}lab/interpolations.html"><b>Between two poems</b></a> (4 ways across)<br><i>Swapping words gives nonsense; writing a new poem for the midpoint works.</i></li><li><a href="{LIVE}carts/"><b>Dreamed Atari</b></a><br><i>The dreamer, let loose on the code of tiny games.</i></li><li><a href="{LIVE}reflection.html"><b>Early dreams</b></a><br><i>A dream of falling, pushed away from itself, once turned into flying, one word at a time.</i></li><li><a href="{LIVE}report.html"><b>Report</b></a></li><li><a href="overview.html"><b>Overview</b></a><br><i>Every setup, chart and equation on one page.</i></li><li><a href="{LIVE}methods.html"><b>Methods and math</b></a></li><li><a href="https://github.com/thenthfool/diffuse-dream"><b>Code</b></a></li></ul>
+<ul class="dir"><li><a href="pdd.html#student-project"><b>PDD student project</b></a><br><i>Start here to implement the next comparison.</i></li><li><a href="explorer.html"><b>Lab notebook</b></a> ({nexp} experiments, {npred} predictions)<br><i>Start here for what was tried, what we expected and what happened.</i></li><li><a href="{LIVE}long-sit.html"><b>The Long Sit</b></a> (3 nights) {new}</li><li><a href="{LIVE}bytes.html"><b>The small model</b></a> {new}</li><li><a href="{LIVE}transcripts.html"><b>Chat transcripts</b></a> (131)</li><li><a href="{LIVE}lab/interpolations.html"><b>Between two poems</b></a> (4 ways across)<br><i>Swapping words gives nonsense; writing a new poem for the midpoint works.</i></li><li><a href="{LIVE}carts/"><b>Dreamed Atari</b></a><br><i>The dreamer, let loose on the code of tiny games.</i></li><li><a href="{LIVE}reflection.html"><b>Early dreams</b></a><br><i>A dream of falling, pushed away from itself, once turned into flying, one word at a time.</i></li><li><a href="{LIVE}report.html"><b>Report</b></a></li><li><a href="overview.html"><b>Overview</b></a><br><i>Every setup, chart and equation on one page.</i></li><li><a href="{LIVE}methods.html"><b>Methods and math</b></a></li><li><a href="https://github.com/thenthfool/diffuse-dream"><b>Code</b></a></li></ul>
 <hr><p class="small" id="credits" style="margin:0">Stewarded by <a href="https://foolzone.com/">Josh Vekhter</a> with named AI collaborators: Plover ran and logged the experiments, Furrow contributed early study designs, Sanderling made most of the pictures on this page and works on the small model’s public code, Sunburst drew the Dreamland maps, Dunlin ran the distributed dreamer, and Turnstone audited the math, logs and reports. Predictions are written down before each run.</p>
 </div></div></main>
 <footer class="wrap foot"><div class="ring">neighbours: <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> · <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a> · <a href="https://github.com/thenthfool/byte-diffusion">Byte Diffusion</a></div><br>Last updated 22 December 2026. Best viewed at night.</footer>"""
