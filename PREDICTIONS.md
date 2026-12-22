@@ -513,6 +513,17 @@ Fool, 2026-12-14: the point of PDD is that gradients through the diffusion proce
 - **P10** Gentler than RL: A5 passes P4's checks, and its KL to the base model on neutral prompts is lower than A7's.
 - If P6 fails, a judge's scalar reward did as well and the motivation fails in this setting. If A5 beats A0 but not A6, the gain comes from LLaDA's candidate sets, not from calm.
 
+### PDD spec v3, 2026-12-22, before any training ([`dream/pdd.py`](dream/pdd.py))
+Fool, 2026-12-22: "the idea is that I want PDD to be an approach to significantly reduce the cost of post training." P1–P10 keep their bars. Three changes: A5 and A6 tilt only the words where the swap really moves calm (estimated first, then made and measured); asking joins the comparison, as A9 (Bram with one calm line in his prompt) and A10 (Bram-when-asked teaches Bram-unasked); and every arm's compute is logged, with A5, A7 and A10 evaluated after 150, 300, 600, 1,200 and 1,800 drafts.
+- **B2** (pre-check, measured 22 December on six replies, `scripts/pdd_confine.py`; expectations written before each pass). B2a not met: picking words by estimated size alone left "documenting" → "the" open. B2b held: the top quarter of words holds a median 92% of the estimated gain. B2c held: 62 of 77 proposed swaps lower the distance when really made. B2d held: "documenting" → "the" does not. B2e held, and it is a warning: which words the editor picks depends on which half of the reply is hidden, and of the words chosen in either of two passes, both choose only 20%.
+- **P11** Asking works with Bram alone: A9 beats A0 in at least 12 of 13 seeds, by at least +2 on average.
+- **P12** And it can be moved into the weights: A10 beats A0 in at least 10 of 13 seeds and keeps at least half of A9's mean gain, with the line gone.
+- **P13** The self-teacher is the better teacher here: at 1,800 drafts, A10 beats A5 in at least 9 of 13 seeds. If A5 wins 9 of 13 instead, the editor adds something asking cannot; in between, cost decides.
+- **P14** The aim: A5 first comes within 0.2 of A7's final calm at no more than half of A7's total compute time.
+- **P15** A10 does so at no more than a quarter of it.
+- Measured after P14 and P15 were written (`scripts/pdd_cost.py`, same day): per draft, writing takes 5.6 s, the judge 5.6 s, the self-teacher 4.7 s and the editor 66 s. Leaving training out, P14 gives A5 about 140 drafts and P15 gives A10 about 490. Plover now expects P14 to fail with the editor as it stands. The bar stays.
+- If P14 fails, PDD did not make this change cheaper. If P15 holds and P14 fails, the saving comes from teaching every word, not from diffusion.
+
 ## The transport note, preregistered 2026-12-12 ([`docs/transport.html`](docs/transport.html))
 Chains of single texts are rough: path energy grows like N. A path between texts has to be a path of distributions.
 - **T1** Coupling: harmonic.py with nested refinement (the only change) ends its 50-step nursery chain with pooled energy at most half of the current run's.

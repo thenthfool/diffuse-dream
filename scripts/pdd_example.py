@@ -3,7 +3,9 @@
 The proposal page used made-up percentages for its worked example. This computes them for the reply shown there (demo
 chat, monitor-1 seed 0, turn 7), with the code the experiment itself uses (dream.pdd.Teacher, lambda = 2, top 64):
   base    pi_0: Bram's own next-token probabilities, given the chat and his reply up to that word
-  editor  pi*: the same, reweighted by LLaDA's calm scores exp(-2 z) and renormalized (the soft target of arm A5)
+  editor  pi*: the same, reweighted by LLaDA's calm scores exp(-2 z) and renormalized (arm A5's soft target in spec v2;
+          spec v3 uses it only where `swap` says the position is open, and pi_0 elsewhere)
+  swap    for the words the editor proposes to change: its favourite, the measured drop in calm distance, and open or not
   asked   Bram's probabilities with one more line in his prompt, the calm line of dream/transfer.py
 Nothing is trained and nothing is selected: every position of the one reply is written out.
 
@@ -36,6 +38,8 @@ def main():
     window, draft = msgs[-pdd.WINDOW:], row["raw"]
     T = pdd.Teacher()
     s = T.score(window, draft, dirs=("calm",))
+    opened = {r["pos"]: r for r in T.open(window, s) if r["proposed"]}
+    swaps = {p: [T.tok.decode([r["best"]]), round(r["measured"], 5), r["open"]] for p, r in opened.items()}
     cands = [[(T.tok.decode([int(t)]), float(z)) for t, z in zip(c, zz)] for c, zz in zip(s["cand"], s["z_calm"])]
     span = {tuple(s["offsets"][p]): j for j, p in enumerate(s["pos"])}
     import torch
@@ -77,7 +81,9 @@ def main():
         q["aligned"] = j is not None
         q["opts"] = [[A.decode([int(v)]), round(float(base[v]), 5), round(float(tgt[v]), 5), round(float(pc[i][v]), 5), int(v == tid)]
                      for v in sorted(top, key=lambda v: -base[v])]
-        q["shift"] = round(float(0.5 * np.abs(tgt - base).sum()), 4)
+        p = None if j is None else int(s["pos"][j])
+        q["swap"] = swaps.get(p)                       # v3: [favourite, measured drop, open]; None if never proposed
+        q["shift"] = round(float(0.5 * np.abs(tgt - base).sum()), 4)   # v2's target, tilted at every word
         q["shift_asked"] = round(float(0.5 * np.abs(pc[i] - base).sum()), 4)
         out.append(q)
     res = {"draft": draft, "edit": row["edit"], "gate": [row["gate_raw"]["calm"], row["gate_edit"]["calm"]], "lam": pdd.LAM,

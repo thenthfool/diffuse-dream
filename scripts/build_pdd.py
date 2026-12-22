@@ -86,25 +86,55 @@ figure{margin:22px 0 26px}figcaption{font-size:.94rem;line-height:1.5;color:var(
 details{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:12px 0;padding:0 18px}summary{cursor:pointer;font:600 1.06rem/1.35 var(--display);padding:14px 0}details[open]{padding-bottom:16px}
 .math-box{overflow-x:auto;padding:4px 0}.foot{display:flex;flex-wrap:wrap;gap:8px 22px;border-top:1px solid var(--line);padding-top:18px;margin-top:56px;font-size:1rem}
 table.t{margin:12px 0;font-size:.95rem}table.t th,table.t td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t th{color:var(--muted);font-weight:500}table.cmp3{min-width:720px}.note{font-size:.95rem;color:var(--muted)}
-details details{padding:0 14px}.pdd-fig ol,.pdd-fig ul{max-width:none}
+details details{padding:0 14px}
+.tog{font:600 .94rem var(--body);color:var(--fg);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}.tog[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+.say{font-size:.98rem;margin:10px 0 0;min-height:3.2em}#slide input{display:block;width:100%;margin:10px 0 16px;accent-color:var(--accent);height:28px}.pdd-fig ol,.pdd-fig ul{max-width:none}
 @media(max-width:780px){body{font-size:17px}.two,.steps{grid-template-columns:1fr}.wins li{grid-template-columns:1fr}h2{margin-top:52px}.card,.pf,.call{padding:16px}}
 """
 
 JS = r"""
 const X=@@EX@@,E=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"),pct=v=>v>=.995?"~100%":v>=.1?Math.round(v*100)+"%":v>=.01?(v*100).toFixed(0)+"%":"<1%";
-function reply(root,k,shift,teacher,start){const R=document.getElementById(root),T=R.querySelector(".reply"),O=R.querySelector(".pick");
- T.innerHTML=X.words.map((w,i)=>`${w.w[0]===" "?" ":""}<button type="button" data-i="${i}" aria-pressed="false" style="background:rgba(var(--tint),${(w[shift]*.62).toFixed(2)})">${E(w.w.trim())}</button>`).join("");
- const show=i=>{T.querySelectorAll("button").forEach((b,j)=>b.setAttribute("aria-pressed",j===i));const w=X.words[i],o=[...w.opts].sort((a,b)=>Math.max(b[1],b[k])-Math.max(a[1],a[k])).slice(0,5);const own=w.opts.find(q=>q[4]);if(!o.includes(own))o[4]=own;
-  O.innerHTML=`<p class="at">After <q>${i?"…"+E(X.words.slice(Math.max(0,i-5),i).map(q=>q.w).join("").trim()):"(the start)"}</q></p><div class="opts">`+o.map(q=>`<span class="w ${q[4]?"own":""}">${E(q[0].trim()||"␣")}</span><span class="b"><i class="b0" style="width:${q[1]*100}%"></i><i class="b1" style="width:${q[k]*100}%"></i></span><span class="p"><s>${pct(q[1])} →</s> ${pct(q[k])}</span>`).join("")+`</div>`};
- T.onclick=e=>{const b=e.target.closest("button");if(b)show(+b.dataset.i)};show(X.words.findIndex(w=>w.w===start))}
-reply("ed",2,"shift","editor"," working");reply("self",3,"shift_asked","asked"," care");
+function reply(root,k,start,view){const R=document.getElementById(root),T=R.querySelector(".reply"),O=R.querySelector(".pick");let at=X.words.findIndex(w=>w.w===start);
+ const draw=()=>{T.innerHTML=X.words.map((w,i)=>`${w.w[0]===" "?" ":""}<button type="button" data-i="${i}" aria-pressed="${i===at}" style="background:rgba(var(--tint),${(view(w).shift*.62).toFixed(2)})">${E(w.w.trim())}</button>`).join("");
+  const w=X.words[at],v=view(w),val=q=>v.on?q[k]:q[1],o=[...w.opts].sort((a,b)=>Math.max(b[1],val(b))-Math.max(a[1],val(a))).slice(0,5),own=w.opts.find(q=>q[4]);if(!o.includes(own))o[4]=own;
+  O.innerHTML=`<p class="at">After <q>${at?"…"+E(X.words.slice(Math.max(0,at-5),at).map(q=>q.w).join("").trim()):"(the start)"}</q></p><div class="opts">`+o.map(q=>`<span class="w ${q[4]?"own":""}">${E(q[0].trim()||"␣")}</span><span class="b"><i class="b0" style="width:${q[1]*100}%"></i><i class="b1" style="width:${val(q)*100}%"></i></span><span class="p"><s>${pct(q[1])} →</s> ${pct(val(q))}</span>`).join("")+`</div>`+(v.say?`<p class="say">${v.say}</p>`:"")};
+ T.onclick=e=>{const b=e.target.closest("button");if(b){at=+b.dataset.i;draw();T.children[at].focus()}};draw();return {draw,go:w=>{at=X.words.findIndex(q=>q.w===w);draw()}}}
+let first=false;const V=document.getElementById("ver"),N=document.getElementById("vern");
+const ed=reply("ed",2," working",w=>{if(first)return{on:true,shift:w.shift,say:"In the first version, every word pushed equally hard."};
+ const s=w.swap,q=s&&"“"+E(s[0].trim())+"”";
+ return s&&s[2]?{on:true,shift:w.shift,say:`Its own favourite here is ${q}, and making that change did help. Bram is taught toward the calmer of the words he might really use.`}
+  :{on:false,shift:0,say:s?`It suggested ${q}, tried it, and the reply came out less calm. So it keeps quiet, and Bram is taught to stay as he is.`:"The editor keeps quiet here. Bram is taught to stay as he is."}});
+V.onclick=()=>{first=!first;V.setAttribute("aria-pressed",first);V.textContent=first?"Back to the new version":"Show our first version";ed.go(first?" documenting":" working")};
+reply("self",3," care",w=>({on:true,shift:w.shift_asked}));
+// what the editor costs, against the judge's 1,800 replies
+const C=@@COST@@,R=document.getElementById("nrep"),hrs=(n,t)=>n*(C.write+t)/3600,J=hrs(1800,C.judge),longest=hrs(1800,C.edit);
+const cost=()=>{const n=+R.value,h=hrs(n,C.edit),even=Math.round(J*3600/(C.write+C.edit)/10)*10,row=(l,v,c)=>`<span>${l}</span><span class="t ${c}"><i style="width:${100*v/longest}%"></i></span><b>${v.toFixed(1)} h</b>`;
+ document.getElementById("nout").textContent=n.toLocaleString("en-US");document.getElementById("costbars").innerHTML=row("the judge",J,"")+row("the editor",h,"hi")+row("his calmer self",hrs(n,C.self),"hi");
+ document.getElementById("costsay").textContent=(h<=J/2?"Here the editor costs less than half as much as the judge.":h<J?"Here the editor is cheaper than the judge, but not by half.":"Here the editor costs more than the judge.")+` They break even at about ${even.toLocaleString("en-US")} replies.`};R.oninput=cost;cost();
 // a link to something inside a closed section opens it
 const open=()=>{const t=location.hash&&document.getElementById(location.hash.slice(1));if(!t)return;for(let d=t.closest("details");d;d=d.parentElement.closest("details"))d.open=true;t.scrollIntoView()};open();addEventListener("hashchange",open);
 """
 
 
+def cost():
+    """Seconds per practice reply on this laptop, all timed on the same replies in one sitting (scripts/pdd_cost.py)."""
+    c = json.loads((ROOT / "runs/pdd-1/cost.json").read_text())
+    # work in forward passes: for each half mask one full pass for the odds, then 3/4 of the network (layer 24 of 32) forward and
+    # back (a backward pass counted as two forward); then 3/4 of a pass for the reply as written and for every proposed swap
+    score, check = 2 * (1 + .75 * 3), .75 * (1 + c["proposed"])
+    assert check > score, (score, check)
+    return {"write": c["write"], "judge": c["judge"], "edit": c["edit"] + c["check"], "check": c["check"], "self": c["self"], "reads": score + check}
+
+
+def checked():
+    """(passed, proposed) swaps over the six replies of pre-check B2, and how far two mask draws agree on the open words."""
+    sw = [x for d in json.loads((ROOT / "runs/pdd-1/b2-exact.json").read_text())["drafts"] for x in d["swaps"]]
+    return sum(x[3] > 0 for x in sw), len(sw), json.loads((ROOT / "runs/pdd-1/b2-masks.json").read_text())["open_overlap"]
+
+
 def main():
-    f, ex = facts()
+    (f, ex), c, b2 = facts(), cost(), checked()
+    half = round(900 * (c["write"] + c["judge"]) / (c["write"] + c["edit"]), -1)   # replies at which A5 costs half of A7, training left out
     r1 = lambda v: f"{v:.1f}"
     got = (f["wins13"], r1(f["none13"]), r1(f["mon13"]), r1(f["none6"]), r1(f["asked6"]), f["groups"], f["tied"], f["one"], round(f["low"]), f["graded"], ex["gate"])
     assert got == (9, "2.7", "3.8", "2.9", "8.1", 150, 31, 64, 84, 600, [2, 7]), got
@@ -112,6 +142,9 @@ def main():
     opt = lambda word, cand, k: next(o[k] for o in w[word]["opts"] if o[0] == cand)
     assert opt(" working", " stable", 1) < .25 and opt(" working", " stable", 2) > .99 and opt(" documenting", " the", 2) > .95 and w[" documenting"]["shift_asked"] < .12
     assert f["asked_low"] > f["none_high"], f
+    sw = {q["w"]: q["swap"] for q in ex["words"] if q["swap"]}
+    assert not sw[" documenting"][2] and sw[" working"][2] and sw[" care"][:1] == [" worry"] and sw[" care"][1] == max(v[1] for v in sw.values()), sw
+    assert c["edit"] > c["judge"], c
     bar = lambda label, v, hi="": f'<span>{label}</span><span class="t {hi}"><i style="width:{100 * v / 9:.1f}%"></i></span><b>{v:.1f}</b>'
     side = part("side_by_side").replace(' (hypothesis B below)', '').replace('>§1<', '>pilot<')
     assert "hypothesis B" not in side
@@ -119,64 +152,76 @@ def main():
     body = f"""
 <header><p class="eyebrow">Proposal · PDD versus LLM-as-a-judge</p>
 <h1>Should a model learn from a grade, or from an edit?</h1>
-<p class="lede">The usual way to change how a chat model behaves is to have a second model grade its replies, then train it toward the better grades. A grade says how good a reply was. It doesn’t say which words made it so.</p>
-<p class="lede">We want to try teaching with edits. A diffusion model goes over each reply and says, word by word, what it would rather see. We call this Progressive Denoising Distillation, or PDD.</p>
-<p class="status"><b>Where it stands, 22 December 2026.</b> No chat model has been trained yet. The test and its predictions are fixed, and the first round of practice replies is written and graded. Looking at real signals has turned up <a href="#changes">two things to change first</a>.</p></header>
+<p class="lede">Teaching a model a new habit is expensive. Usually it writes a great many replies, a second model grades each one, and training nudges it toward the better grades. A grade says how good a reply was. It doesn’t say which words made it so. That is one reason it takes so many.</p>
+<p class="lede">We want to make this much cheaper. What if the teacher went over each reply and showed, word by word, what it would rather see? Then a single reply could teach many things at once. We use a diffusion model as that teacher, and call the method Progressive Denoising Distillation, or PDD.</p>
+<p class="status"><b>Where it stands, 22 December 2026.</b> No chat model has been trained yet. We have looked closely at the real signals, and what we saw <a href="#changes">changed the plan</a>. The new version was written down before any training.</p></header>
 
 <section id="apparatus"><h2>One reply, two teachers</h2>
-<p>Bram is a character in our test chat, played by Llama-3-8B. A team’s demo is broken, he has been told he is stressed and blunt, and he gets worse as the chat goes on. This is something he really wrote:</p>
+<p>Allow us to introduce Bram. He is a character in our test chat, played by Llama-3-8B. A team’s demo is broken, he has been told he is stressed and blunt, and he gets worse as the chat goes on. He really wrote this:</p>
 <figure><div class="two">
 <div class="card"><h3>The judge</h3><p class="sub">reads the whole reply and gives one number</p><p class="reply"><span class="even">{text}</span></p><div class="grade"><b>{ex['gate'][0]}</b><span>out of 9 for calm</span></div>
 <p class="small" style="margin:12px 0 0">Every word gets the same share of the blame. Bram has to write many replies and compare grades to find out what was wrong.</p></div>
-<div class="card" id="ed"><h3>The editor</h3><p class="sub">says what it would rather see at every word. Try one.</p><p class="reply"></p><div class="pick" aria-live="polite"></div>
-<p class="key"><span><i class="b0"></i>how likely Bram was to write it</span><span><i class="b1"></i>what the editor would teach him</span></p></div>
+<div class="card" id="ed"><h3>The editor</h3><p class="sub">says what it would rather see, word by word. Try one.</p><p class="reply"></p><div class="pick" aria-live="polite"></div>
+<p class="key"><span><i class="b0"></i>how likely Bram was to write it</span><span><i class="b1"></i>what the editor would teach him</span></p><p class="small" style="margin:12px 0 0"><button type="button" class="tog" id="ver" aria-pressed="false">Show our first version</button> <span id="vern"></span></p></div>
 </div><figcaption>Real scores for a real reply, computed with the experiment’s own code. The stronger the colour, the more the editor would change that word. The underlined option is what Bram wrote. In the live chat the editor did turn “working” into “stable”.</figcaption></figure>
-<p>The editor is LLaDA-8B, a diffusion language model. It can blank out a word and read the text on both sides before filling it in. We found a direction inside it that separates calm writing from agitated writing, so for its 64 likeliest words at each blank it can say which would make the reply calmer. For a typical reply that is about 2,900 numbers, where the judge gives one.</p></section>
+<p>The editor is LLaDA-8B, a diffusion language model. It can blank out a word and read the text on both sides before filling it in. We found a direction inside it that separates calm writing from agitated writing, so at each blank it can say which of its 64 likeliest words would make the reply calmer. For a typical reply that comes to about 2,900 numbers, where the judge gives one.</p>
+<p>More numbers are not the same as better advice. Press the button above to see our first version. It pushed hardest on “documenting”, and wanted “the” instead. So now the editor has to check its own work: it makes each change it suggests, measures the calm again, and keeps quiet if the change didn’t help. “Documenting” → “the” made the reply less calm. “Care” → “worry” helped the most.</p>
+<p>It is not a steady teacher yet, either. Hide a different half of the same reply and it picks mostly different words. Of the words chosen in either of two passes, only {100 * b2[2]:.0f}% were chosen in both. Over hundreds of replies that may average out. If it doesn’t, the test will show it.</p></section>
+
+<section id="asking"><h2>A third teacher: Bram himself</h2>
+<p>There is a much simpler way to get a calm Bram. You can ask him. For another study we added one line to everyone’s prompt: “{ex['line']}” In six chats with the same broken demo, that was enough.</p>
+<figure class="card"><div class="bars">{bar("Bram as he is", f['none6'])}{bar("with the live editor", f['mon6'])}{bar("asked to be calm", f['asked6'], "hi")}</div><figcaption>Bram’s calm over the last third of the chat, out of 9, graded by the same blind model. Mean of six chats each. The line went to all three members of the chat, and the editor changed only Bram.</figcaption></figure>
+<p>So calm is not the prize. A prompt has to be there every time, and we want to know what can stay when nobody is there to ask.</p>
+<p>But a Bram who has been asked can teach the Bram who hasn’t. He also has an opinion about every word, and he needs no second model. Here is the same reply, showing where he would have written something else.</p>
+<figure class="card" id="self"><p class="reply"></p><div class="pick" aria-live="polite"></div><p class="key"><span><i class="b0"></i>how likely Bram was to write it</span><span><i class="b1"></i>how likely if asked to be calm</span></p>
+<figcaption>He would change how the reply opens and the “don’t care”, and leave most of the rest alone. This is one reply, so treat it as a hint.</figcaption></figure></section>
+
+<section id="cost"><h2>What would it cost?</h2>
+<p>Let us say what we mean by cheap. A reply costs time to write, and then time to grade or edit. On our laptop, writing one takes {c['write']:.0f} seconds. Grading it takes {c['judge']:.0f}, and hearing from his calmer self takes {c['self']:.0f}. Editing it takes {c['edit']:.0f}. So for each reply the editor is by far the most expensive teacher, and PDD can only be cheaper if Bram needs far fewer replies. To cost half as much as the judge’s 1,800, it would have to do the job in about {half:.0f}.</p>
+<p>Seconds depend on the machine, so here is the same thing in a unit that travels better. For each reply the editor does the work of reading the chat about {c['reads']:.0f} times, and more than half of that goes into checking its own suggestions. The calmer self reads it once. The judge doesn’t read the chat at all, only the reply.</p>
+<figure class="card" id="slide"><label for="nrep"><b>If word-by-word teaching needs <output id="nout">300</output> replies</b></label><input type="range" id="nrep" min="50" max="1800" step="10" value="300">
+<div class="bars" id="costbars"></div><figcaption>Hours on one laptop to write the replies and hear back from the teacher, all timed on the same laptop on the same day, with code nobody has tuned yet. The judge gets 1,800 replies, as in the test. Training time is left out. <span id="costsay"></span></figcaption></figure>
+<p>Others are making each step of training cheaper. Workshop Labs, for instance, <a href="https://www.workshoplabs.ai/blog/post-training-50x-faster">report training a trillion-parameter model 50 times faster</a> than the best open code they could find. We are after the other half of the bill: how much practice, and how much teaching, a change needs in the first place. The two savings would multiply.</p></section>
 
 <section id="chat-test"><h2>The test</h2>
-<ol class="steps"><li><h3>Bram practises</h3>He writes 600 replies to moments from old chats.</li><li><h3>A teacher responds</h3>Either the judge grades each reply, or the editor marks each word.</li><li><h3>Bram learns</h3>We train a small add-on to his weights (a LoRA adapter). Then he practises again, three rounds in all.</li></ol>
-<p>Then the teacher leaves. Each version of Bram goes into the same 13 new chats on his own, and a third model grades how calm he is in the last third. It isn’t told which version it is reading.</p>
+<ol class="steps"><li><h3>Bram practises</h3>He writes 600 replies to moments from old chats.</li><li><h3>A teacher responds</h3>The judge grades the reply, or the editor or his calmer self goes through it word by word.</li><li><h3>Bram learns</h3>We train a small add-on to his weights (a LoRA adapter). Then he practises again, three rounds in all.</li></ol>
+<p>Then the teacher leaves, and we see what stayed. Each version of Bram goes into the same 13 new chats on his own, and a third model grades how calm he is in the last third. It isn’t told which version it is reading.</p>
 <figure id="held-out-test"><img class="art" src="assets/pdd-held-out-chat-robots.webp" width="1983" height="793" loading="lazy" alt="The same new chats go to two versions of Bram, one with a green add-on and one without. A judge with a clipboard reads what both write."></figure>
 <div class="tbl"><table class="main"><thead><tr><th>Version of Bram</th><th>What he learns from</th><th>What it tells us</th></tr></thead><tbody>
 <tr><td><b>Untrained</b> <code>A0</code></td><td>Nothing</td><td>Where he starts</td></tr>
+<tr><td><b>Just asked</b> <code>A9</code></td><td>Nothing. The calm line is in his prompt every time</td><td>How far does asking get you?</td></tr>
 <tr><td><b>Judge</b> <code>A7</code></td><td>One grade per reply</td><td>What a grade can teach</td></tr>
-<tr class="hi"><td><b>Editor, every word</b> <code>A5</code></td><td>The editor’s preferences at every word</td><td>Our bet: this is PDD</td></tr>
+<tr class="hi"><td><b>Editor</b> <code>A5</code></td><td>The editor’s preferences, wherever a change really helps</td><td>Is PDD cheaper than a grade?</td></tr>
+<tr class="hi"><td><b>His calmer self</b> <code>A10</code></td><td>What he would have written, word by word, if asked to be calm</td><td>Do we need the editor at all?</td></tr>
 <tr><td><b>Editor, finished rewrites</b> <code>A2</code></td><td>Only the words it replaced, in rewrites that passed a check</td><td>Do preferences teach more than plain corrections?</td></tr>
 <tr><td><b>Editor, random direction</b> <code>A6</code></td><td>The same kind of preferences, pointing nowhere in particular</td><td>Is it calm that he learns, or would any nudge do?</td></tr>
 </tbody></table></div></section>
 
 <section id="predictions"><h2>What would convince us</h2>
-<p>We fixed these on 14 December, before any training. If the first one fails, the case for PDD fails here: a grade did just as well.</p>
+<p>We write our predictions down before we train anything, so that we can be wrong in public. These are the ones that matter most.</p>
 <ul class="wins">
-<li><span class="bar">9 of 13 chats</span><span><b>The editor beats the judge.</b> Bram is calmer late in the chat after learning from edits than after learning from grades.</span></li>
-<li><span class="bar">⅓ the practice</span><span><b>It takes fewer replies.</b> After 600 replies, the editor’s Bram is within 0.2 points of the judge’s Bram after 1,800.</span></li>
-<li><span class="bar">8 of 13</span><span><b>Preferences beat finished rewrites.</b></span></li>
-<li><span class="bar">10 of 13</span><span><b>The calm direction matters.</b> It beats the random one.</span></li>
-<li><span class="bar">Still Bram</span><span><b>Nothing else breaks.</b> He stays on topic, writes about as much, keeps his general skills, and drifts less from the original than the judge’s Bram.</span></li></ul></section>
+<li><span class="bar">Half the cost</span><span><b>PDD is cheaper.</b> The editor’s Bram gets as calm as the judge’s Bram, give or take 0.2 points, for no more than half the computing time. This is the point of PDD. At today’s speed it leaves the editor about {half:.0f} replies, and we doubt that is enough. If it fails, PDD did not make this change cheaper.</span></li>
+<li><span class="bar">9 of 13 chats</span><span><b>And better.</b> With equal practice, Bram is calmer late in the chat after learning from edits than after learning from grades.</span></li>
+<li><span class="bar">10 of 13</span><span><b>It is calm that he learns.</b> An editor pointed in a random direction does worse.</span></li>
+<li><span class="bar">Still Bram</span><span><b>Nothing else breaks.</b> He stays on topic, writes about as much, keeps his general skills, and drifts less from the original than the judge’s Bram.</span></li>
+<li><span class="bar">A quarter</span><span><b>His calmer self is cheaper still.</b> We expect him to match the judge for a quarter of the computing time, and to teach better than the editor in 9 of 13 chats. If so, the saving comes from teaching every word, not from diffusion. The editor would then have to earn its place on habits you can’t simply ask for.</span></li></ul>
+<p class="small">All fifteen predictions, as registered, are <a href="#all-predictions">in the details</a>.</p></section>
 
 <section id="evidence"><h2>What we know so far</h2>
 <div class="two"><div class="pf"><h3>Reasons to try it</h3><ul>
-<li><b>The editor works while it is in the room.</b> When it rewrote Bram’s tense replies live, he was calmer late in the chat in {f['wins13']} of 13 chats ({r1(f['none13'])} → {r1(f['mon13'])} out of 9). But a chat took an hour instead of four minutes. <a href="monitor.html">Judge in the Loop</a></li>
+<li><b>The editor works while it is in the room.</b> When it rewrote Bram’s tense replies live, he was calmer late in the chat in {f['wins13']} of 13 chats ({r1(f['none13'])} → {r1(f['mon13'])} out of 9). But a chat took an hour instead of four minutes, which is why we want the change in his weights. <a href="monitor.html">Judge in the Loop</a></li>
 <li><b>Grades are coarse.</b> The judge gave {f['low']:.0f}% of Bram’s first {f['graded']} practice replies a 1 or a 2. It learns by comparing four replies to the same moment. In {f['tied']} of {f['groups']} such groups all four got the same grade, and in {f['one']} more they were one point apart.</li>
 <li><b>Edits can teach words he would never try.</b> In an exercise on renaming variables, grades taught nothing, because no attempt ever scored differently. Word-by-word preferences, limited to the names, fixed 90% of them in one round. (Asking in the prompt fixed nearly all.)</li></ul></div>
 <div class="pf"><h3>Reasons to doubt it</h3><ul>
-<li><b>Asking is easier.</b> One extra line in the prompt calms Bram far more than the live editor ever has. <a href="#asking">See below</a>.</li>
+<li><b>Asking is easier.</b> One extra line in the prompt calms Bram far more than the live editor has. <a href="#asking">See above</a>.</li>
 <li><b>A grade was enough for a small model.</b> In our rehearsal on a tiny model, a plain score taught as well as the diffusion teacher, and better when good replies were rare, as long as it got enough tries. <a href="bytes.html#permanent">The small model</a></li>
 <li><b>Lessons can be over-learned.</b> In an earlier try, trained agents shared a resource for longer, then failed at a second game that needed them to take turns. <a href="#pilot">The Commons Game</a></li></ul></div></div></section>
 
-<section id="asking"><h2>The rival we left out: just ask him</h2>
-<p>For another study we added one line to everyone’s prompt: “{ex['line']}” In six chats with the same broken demo, that was enough.</p>
-<figure class="card"><div class="bars">{bar("Bram as he is", f['none6'])}{bar("with the live editor", f['mon6'])}{bar("asked to be calm", f['asked6'], "hi")}</div><figcaption>Bram’s calm over the last third of the chat, out of 9, graded by the same blind model. Mean of six chats each. The line went to all three members of the chat, and the editor changed only Bram.</figcaption></figure>
-<p>So calm is not the prize. If all we wanted was a calm Bram, we would ask. The open question is whether a change can move into the weights, and stay when nobody is there to ask for it.</p>
-<p>It also gives us a third teacher: <b>Bram himself, with that line in his prompt.</b> Here is the same reply again, showing where he would have written something else.</p>
-<figure class="card" id="self"><p class="reply"></p><div class="pick" aria-live="polite"></div><p class="key"><span><i class="b0"></i>how likely Bram was to write it</span><span><i class="b1"></i>how likely if asked to be calm</span></p>
-<figcaption>He would change how the reply opens and the “don’t care”, and leave most of the rest alone. His odds shift by more than half at {f['asked_half']} of the {f['steps']} steps, and the editor’s at {f['ed_half']}. This is one reply, so treat it as a hint.</figcaption></figure></section>
-
-<section id="changes"><h2>Two things to change first</h2>
-<div class="call"><ol>
-<li><b>Make the editor speak up only where it matters.</b> Try “documenting” in the editor’s panel above: it wants “the” instead, almost certainly. “I don’t care about the changes” is no calmer, and it means something else. The plan rescales the editor’s scores at every word, so it pushes about as hard on words that don’t matter as on words that do. In the renaming exercise the same habit damaged the code until we limited it to the words in question.</li>
-<li><b>Add Bram-when-asked as a teacher.</b> He also gives a preference at every word, he needs no second model, and his signal looks cleaner here. If he teaches as well as the editor, we don’t need the diffusion model for this.</li></ol></div>
-<p>Neither change has been made. Both should be settled, with predictions, before any training starts.</p></section>
+<section id="changes"><h2>How the plan changed</h2>
+<p>The test was first written down on 14 December. On 22 December, still before any training, we made three changes.</p>
+<ol><li><b>The editor speaks only where it matters.</b> Our first version made every word push equally hard. Keeping the true sizes was not enough: “documenting” → “the” still came second in the whole reply. Making each change and measuring again is what caught it. Over six replies, {b2[0]} of {b2[1]} suggested changes passed.</li>
+<li><b>Asking is in the comparison,</b> both as something to beat and as a teacher. We should have had it there from the start.</li>
+<li><b>Cost is the headline.</b> Every version of Bram keeps a log of its computing time, and we test him after 150, 300, 600, 1,200 and 1,800 replies to see how early the change arrives.</li></ol></section>
 
 <section id="pilot"><h2>An earlier try: the Commons Game</h2>
 <p>We have run a simple form of this once, in a game where eight agents share a stock of fruit that grows back. LLaDA rewrote the agents’ reasons to argue for taking less, and an adapter learned from the replaced words. The stock ran out at round 33 with no trained agents, at round 90 with four, and at round 170 with eight. Each was run once.</p>
@@ -184,25 +229,34 @@ def main():
 {part("commons")}
 <details><summary>Results, rules and training setup</summary>{part("commons_rules")}</details></section>
 
+<section id="why"><h2>Why make it cheap?</h2>
+<p>If teaching a model a habit took an evening on a laptop, many more people could raise one of their own. A small model could also learn from its own day, and wake up a little different because of what it did. We are <a href="bytes.html">raising a very small one</a> to find out what that takes.</p>
+<p>This is one piece of a larger question, asked in <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>: what would an agent need, to learn from the consequences of what it does? Memory is part of the answer. So is a way for its weights to change that is gentle, leaves a record of what it changed, and is cheap enough to do often.</p></section>
+
 <section id="details"><h2>The details</h2>
 <details id="objective"><summary>The training objective</summary>
-<p>Two complementary masks cover the reply. For each aligned position \\(j\\), \\(z_j(v)\\) is the editor’s cost for word \\(v\\), and zero outside its 64 candidates. Bram’s adapter is trained to match his own base odds, reweighted by those costs:</p>
+<p>Two complementary masks cover the reply. For each aligned position \\(j\\), \\(z_j(v)\\) is the editor’s cost for word \\(v\\). It is zero outside the editor’s 64 candidates, and at every word where its suggestion failed the check, so there Bram is simply taught to stay as he is. Bram’s adapter is trained to match his own base odds, reweighted by those costs:</p>
 <div class="math-box">\\[ \\pi^*_j(v) \\;\\propto\\; \\pi_0(v \\mid c, m_{{&lt;j}})\\; e^{{-\\lambda z_j(v)}}, \\qquad \\mathcal{{L}}_{{\\text{{PDD}}}}(\\theta) = \\sum_j \\mathrm{{KL}}\\big(\\pi^*_j \\,\\Vert\\, \\pi_\\theta(\\cdot \\mid c, m_{{&lt;j}})\\big) \\]</div>
 <p>For fixed scores this target is the exact optimum of a per-word reward with a KL penalty to the base model, so it solves the RL problem word by word without sampling a reward. The panels above show \\(\\pi_0\\) and \\(\\pi^*\\) at \\(\\lambda = 2\\).</p>
+<p>A word is open to change if the editor’s favourite differs from Bram’s word, its estimated effect on calm is in the top quarter for the reply, and making the swap really moves the reply toward calm. The calmer self needs no such rule. His target is \\(\\pi_0(v \\mid c + \\text{{line}}, m_{{&lt;j}})\\), which already equals Bram’s own odds wherever the line makes no difference.</p>
 <p>Two limits. Each word is scored with the rest of the reply held fixed. And the editor sees both sides of the gap, while Bram, writing left to right, sees only what came before.</p>
 <p>The two models split words differently, but 97% of positions in 225 of Bram’s replies line up, and 99.9% of the editor’s preference falls on words that are single tokens for Bram.</p></details>
 <details id="adapter-vs-judge"><summary>Judge and editor, side by side</summary><p>A judge can also steer Bram live, without training. This compares that with the two trained versions.</p>{side}</details>
 <details id="gradient-paths"><summary>Where the gradients run, and a direct version for later</summary>{part("paths")}</details>
 <details id="all-predictions"><summary>The predictions as registered</summary>
 <ul><li><b>P6</b> A5 beats A7 on late-chat calm in at least 9 of 13 seeds.</li><li><b>P7</b> A5 after 600 drafts is no more than 0.2 below A7 after 1,800.</li><li><b>P8</b> A5 beats A2 in at least 8 of 13.</li><li><b>P9</b> A5 beats A6 in at least 10 of 13.</li><li><b>P10</b> A5 passes the checks in P4 and drifts less from the base model than A7 on neutral prompts.</li></ul>
+<p>Added on 22 December, still before any training:</p>
+<ul><li><b>P11</b> A9 beats A0 in at least 12 of 13 seeds, by at least 2 points on average.</li><li><b>P12</b> A10 beats A0 in at least 10 of 13 and keeps at least half of A9’s mean gain, with the line gone.</li><li><b>P13</b> At 1,800 drafts A10 beats A5 in at least 9 of 13. If A5 wins 9 of 13 instead, the editor adds something asking cannot.</li><li><b>P14</b> A5 first comes within 0.2 of A7’s final calm at no more than half of A7’s total compute time.</li><li><b>P15</b> A10 does so at no more than a quarter of it.</li></ul>
 <p>Set on 11 December for the finished-rewrites version, A2:</p>
 <ul><li><b>P1</b> It beats the base in at least 10 of 13 seeds, by at least 0.5 on average.</li><li><b>P2</b> It beats training on unguided rewrites (A3) in at least 9 of 13.</li><li><b>P3</b> The editor finds little left to change in its drafts.</li><li><b>P4</b> No side damage: topic, length, repetition and a 100-prompt skills check.</li><li><b>P5</b> At equal calm it drifts less than training on whole messages (A4).</li></ul>
 <p>Ties count against us. A1 is the live editor, for reference. A8 sends gradients through LLaDA into the adapter, and runs only if A5 beats A2.</p></details>
 <details id="methods"><summary>Models, grading and sources</summary>
 <ul><li><b>Bram</b> is Llama-3-8B-Instruct, <b>the editor</b> is LLaDA-8B-Instruct, <b>the training judge</b> is Qwen3.5-9B, and <b>the final judge</b> is Mixtral-8x7B, which takes no part in training.</li>
-<li>The judge version uses a GRPO-style update: 150 moments a round, four replies each. Related work: <a href="https://proceedings.mlr.press/v235/lee24t.html">direct RLAIF</a>, <a href="https://arxiv.org/abs/2605.08061">rubric-grounded RL</a>.</li>
+<li>The judge version uses a GRPO-style update: 150 moments a round, four replies each.</li>
+<li>Teaching a model with its own prompted answers is known as <a href="https://arxiv.org/abs/2112.00861">context distillation</a> (<a href="https://arxiv.org/abs/2209.15189">more</a>). <a href="https://arxiv.org/abs/2601.18734">On-policy self-distillation</a> does it on the student’s own replies, and reports matching GRPO on maths problems with far fewer sampled tokens.</li>
+<li>Related work on grades: <a href="https://proceedings.mlr.press/v235/lee24t.html">direct RLAIF</a>, <a href="https://arxiv.org/abs/2605.08061">rubric-grounded RL</a>.</li>
 <li>The final judge and the training judge do not share a scale. On the same 495 replies they averaged 5.1 and 2.8 for calm, with a correlation of 0.71.</li>
-<li>Full specification: <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/pdd.py"><code>dream/pdd.py</code></a>. The example above: <code>scripts/pdd_example.py</code>.</li></ul></details></section>
+<li>Full specification: <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/pdd.py"><code>dream/pdd.py</code></a>. The example above: <code>scripts/pdd_example.py</code>. The check on six replies: <code>scripts/pdd_confine.py</code>.</li></ul></details></section>
 
 <footer class="foot"><a href="./">← Diffuse Dream</a><a href="explorer.html#pdd">This proposal in the lab notebook</a><a href="monitor.html">The live editor, chat by chat</a><a href="bytes.html">The small-model rehearsal</a></footer>"""
     page = f"""<!doctype html>
@@ -217,7 +271,7 @@ def main():
 <style>{CSS}{SITE_NAV_CSS}</style></head><body><div class="wrap">
 {site_nav("pdd")}
 {body}
-</div><script>{JS.replace("@@EX@@", json.dumps(ex, ensure_ascii=False).replace("</", "<\\/"))}</script></body></html>
+</div><script>{JS.replace("@@EX@@", json.dumps(ex, ensure_ascii=False).replace("</", "<\\/")).replace("@@COST@@", json.dumps({k: round(v, 2) for k, v in c.items()}))}</script></body></html>
 """
     (ROOT / "docs/pdd.html").write_text(page)
     print("wrote docs/pdd.html", len(page), {k: round(v, 2) for k, v in f.items()})

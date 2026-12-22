@@ -313,7 +313,7 @@ def main():
 <ul class="strip">{icon("alone", "alone", "Alone")}{icon("company", "company", "In company")}{icon("paper", "paper", "On paper")}{icon("dreams", "dreams", "In dreams")}{icon("scratch", "scratch", "From scratch")}</ul>
 <hr>
 <section class="ch" id="notebook"><h2>The lab notebook</h2>
-<p>Everything on this page comes out of {nexp} small experiments. We write down what we expect before a run, and the notebook keeps the misses next to the hits: so far {held} predictions held, {missed} did not, and {mixed} came out mixed.</p>
+<p>How do we know any of this? Everything on this page comes out of {nexp} small experiments. We write down what we expect before a run, and the notebook keeps the misses next to the hits: so far {held} predictions held, {missed} did not, and {mixed} came out mixed.</p>
 {win(f"{nexp} experiments, one stamp each", notebook(E, fams))}
 <a class="open" href="explorer.html">Open the lab notebook</a></section>
 <hr>
@@ -344,9 +344,9 @@ def main():
 <div class="r"><h3>The dreamer suggests a word</h3><div class="tiles"><span>getting</span><span>a</span><span class="blank">working</span><span>build</span></div>
 <p class="small" style="margin:8px 0 0">How likely Bram is to write “stable” here:</p><div class="opt"><span>now</span><i style="width:{100 * now:.0f}%"></i><em>{100 * now:.0f}%</em><span>the lesson</span><i style="width:{100 * lesson:.0f}%"></i><em>~100%</em></div></div>
 <p class="small">A real reply with its real scores. Bram has not been trained on them yet.</p>""", "side")}
-<p>Sleep seems to help people keep some of the day and let go of the rest. We want to try something like it. At night the dreamer goes over Bram’s tense replies and rewrites them. Bram trains on the rewrites. In the morning the dreamer is gone, and we see whether the calm stayed.</p>
-<p>The simpler rival is a judge that reads each reply and gives it one score. The dreamer can say more: which word to change, and to what. Whether that teaches better is the open question. We call the method Progressive Denoising Distillation, or PDD.</p>
-<p>There is an easier way to get a calm Bram, which is to ask. One line in the prompt does more than the dreamer has. But a prompt has to be there every time, and we want to know what can stay without one.</p>
+<p>Sleep seems to help people keep some of the day and let go of the rest. Imagine something like it for a model. At night the dreamer goes over Bram’s tense replies and shows him what it would rather have read. Bram trains on that. In the morning the dreamer is gone, and we see whether the calm stayed.</p>
+<p>Why go to the trouble? Because teaching a model a new habit is expensive. The usual way is to have it write a great many replies, while a judge gives each one a single score. The dreamer can say which word to change, and to what. If Bram then needs far fewer replies, teaching him gets much cheaper. That is the whole point of the method, which we call Progressive Denoising Distillation, or PDD.</p>
+<p>You could also just ask Bram to be calm. We tried, and one line in the prompt does more than the dreamer has. So the Bram who was asked gets a turn as teacher too. What we want to know is what can stay when nobody is there to ask.</p>
 <p class="go"><a href="{LIVE}pdd.html">A grade or an edit? The PDD proposal</a>{book("pdd")}</p></section>
 
 <hr><section class="ch" id="scratch"><h2>5. We are raising a small one</h2>{works("under construction: mind the blocks")}{shot("d", ALT["D"])}
@@ -359,6 +359,7 @@ def main():
 
 <hr><h2>Why “diffuse”?</h2>
 <p>It is meant twice. The dreamer is a diffusion model. And if a model small enough for a laptop can learn from its own days, then character does not have to come from one place. Many small models could each grow their own, and trade what they have learned.</p>
+<p>That will take a way of learning that is cheap enough to do at home, and honest enough to check in the morning. We don’t have it yet. This page is where we look for it, and you are welcome to look over our shoulder. For why it matters, read <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>.</p>
 
 <hr><h2>Directory</h2>
 <ul class="dir"><li><a href="explorer.html"><b>Lab notebook</b></a> ({nexp} experiments, {npred} predictions)<br><i>Start here for what was tried, what we expected and what happened.</i></li><li><a href="{LIVE}long-sit.html"><b>The Long Sit</b></a> (3 nights) {new}</li><li><a href="{LIVE}bytes.html"><b>The small model</b></a> {new}</li><li><a href="{LIVE}transcripts.html"><b>Chat transcripts</b></a> (131)</li><li><a href="{LIVE}lab/interpolations.html"><b>Between two poems</b></a> (4 ways across)<br><i>Swapping words gives nonsense; writing a new poem for the midpoint works.</i></li><li><a href="{LIVE}carts/"><b>Dreamed Atari</b></a><br><i>The dreamer, let loose on the code of tiny games.</i></li><li><a href="{LIVE}reflection.html"><b>Early dreams</b></a><br><i>A dream of falling, pushed away from itself, once turned into flying, one word at a time.</i></li><li><a href="{LIVE}report.html"><b>Report</b></a></li><li><a href="overview.html"><b>Overview</b></a><br><i>Every setup, chart and equation on one page.</i></li><li><a href="{LIVE}methods.html"><b>Methods and math</b></a></li><li><a href="https://github.com/thenthfool/diffuse-dream"><b>Code</b></a></li></ul>
