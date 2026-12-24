@@ -287,6 +287,28 @@ def values():
     v["e18_pal_pad_s1"] = f"{100 * D['runs']['e18-palimpsest-s1']['result']['contradict']['flip-pad-1']['direct-1pass']['both_exact']:.1f}%"
     v["e18_mv_pad_s0"] = f"{100 * D['runs']['e18-mask+vis-s0']['result']['contradict']['flip-pad-1']['direct-1pass']['both_exact']:.1f}%"
     v["e18_mv_pad_s2"] = f"{100 * D['runs']['e18-mask+vis-s2']['result']['contradict']['flip-pad-1']['direct-1pass']['both_exact']:.1f}%"
+
+    # E19: patch_size=2 breaks the 4-byte alternating-column lock and yields surgical Palimpsest repair
+    e19_rows = []
+    for kind, label in (("clean-0", "clean-0 (0 errors)"),
+                        ("flip-sum-1", "flip-sum-1 (1 bad sum digit)"),
+                        ("flip-sum-2", "flip-sum-2 (2 bad sum digits)"),
+                        ("flip-pad-1", "flip-pad-1 (1 bad carry bit)"),
+                        ("flip-both-2", "flip-both-2 (1 carry + 1 sum)")):
+        def cell(arm):
+            d1 = mean(seeds(f"e19-{arm}", "contradict", kind, "direct-1pass", "both_exact"))
+            t1 = mean(seeds(f"e19-{arm}", "contradict", kind, "self-thresh", "r1", "both_exact"))
+            s1 = sum(D["runs"][f"e19-{arm}-s{s}"]["result"]["contradict"][kind]["self-thresh"]["r1"]["scraped"] for s in range(3)) / 3
+            s2 = sum(D["runs"][f"e19-{arm}-s{s}"]["result"]["contradict"][kind]["self-thresh"]["r2"]["scraped"] for s in range(3)) / 3
+            return f"{d1:.1f}% / {t1:.1f}% <span class='mut'>({s1:.2f}→{s2:.2f} B)</span>"
+        ra4 = f"{mean(seeds('e19-palimpsest', 'contradict', kind, 'rand-25', 'r4', 'both_exact')):.1f}%"
+        e19_rows.append((label, cell("mask-only"), cell("mask+vis"), cell("palimpsest"), ra4))
+    v["table_e19"] = table(("planted contradiction (patch=2, 3-seed mean)", "mask-only (1p / th1)", "mask+vis (1p / th1)", "palimpsest (1p / th1)", "rand-25 r4"), e19_rows)
+    v["e19_mo_full"] = f"{mean(seeds('e19-mask-only', 'init', 'full', 'exact')):.1f}%"
+    v["e19_mv_full"] = f"{mean(seeds('e19-mask+vis', 'init', 'full', 'exact')):.1f}%"
+    v["e19_pal_full"] = f"{mean(seeds('e19-palimpsest', 'init', 'full', 'exact')):.1f}%"
+    v["e19_pal_s1_1p"] = f"{mean(seeds('e19-palimpsest', 'init', 's1_1pass', 'exact')):.1f}%"
+    v["e19_mo_s1_1p"] = f"{mean(seeds('e19-mask-only', 'init', 's1_1pass', 'exact')):.1f}%"
     return v
 
 
@@ -430,7 +452,7 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 {{table_e15}}
 <p class="note">20%-follow bases on the Conv1d + RoPE U-Net, 2,048 drafts per round, exact reward filter, 15% blank replay, three seeds.</p>
 
-<h2 id="palimpsest">10 · The Palimpsest Mind: bounded scratchpad and in-place revision (E16–E18)</h2>
+<h2 id="palimpsest">10 · The Palimpsest Mind: bounded scratchpad and in-place revision (E16–E19)</h2>
 <p>Autoregressive models think by appending tokens to an ever-growing tape. A masked diffusion model can instead revise a fixed-size canvas in place: lock the input bytes, keep a small editable scratchpad alongside the answer, and repeatedly scrape and re-denoise the bytes that do not fit.</p>
 <p>We tested this on 4-digit addition (<code>4827 + 6395 = 11222</code>) in a 28-byte patch-aligned canvas (400 held-out pairs, zero train/test overlap, 2,000 steps with late fade, temperature 0, three seeds). The <code>direct</code> model predicts the 8-byte answer from fixed spaces; the <code>scratch</code> model jointly denoises an 8-byte carry buffer (<code>c:1111</code>) and the answer.</p>
 {{table_e16_init}}
@@ -449,11 +471,16 @@ details{margin:.8rem 0;font:14.5px/1.55 var(--body)}summary{cursor:pointer;font-
 <p class="note">Single unmasked forward pass <code>argmax</code> (<code>1-pass</code>, zero remasking loop) on 400 held-out pairs, 3-seed mean <code>both_exact</code>. Parentheses on <code>clean-0</code> show mean bytes scraped per round by <code>self-thresh</code> (<code>p &lt; 0.90</code>).</p>
 <p><b>E18 separated two distinct effects cleanly.</b> First, cramming all four 10-way digits <code>[s3, s2, s1, s0]</code> into one 4-byte patch hurt grokking (0.7% to 1.3% full exact at 2,500 steps) and revealed an alternating stride-2 bottleneck: 7 of 9 runs solved even phases <code>(s3, s1)</code> to 84–98% while leaving <code>(s2, s0)</code> at 10% chance, and one run flipped to <code>(s2, s0)</code>. Second, the objective comparison proved the identity-shortcut trap: naive <code>mask+vis</code> reached 0.00 false alarms on <code>clean-0</code>, yet went blind to contradictions even on the carry pad it knew to 99.8% (<code>flip-pad-1</code> 1-pass: {{e18_mv_pad_s0}} on s0, {{e18_mv_pad_s2}} on s2). Adding 15% random substitutions (<code>palimpsest</code>) broke the shortcut: a single unmasked forward pass kept <b>100.0%</b> of <code>clean-0</code> intact across all 3 seeds (deferring to visible bytes on unmastered digits at the ~0.89 Bayes prior instead of destroying them) while repairing <b>{{e18_pal_pad_s1}}</b> of <code>flip-pad-1</code> on the seed that mastered carries.</p>
 
+<p><b>Breaking the bottleneck with 2-byte patches (E19).</b> Keeping the exact same 28-byte canvas, 400 held-out pairs, 2,500-step budget, and three objectives from E18, we changed only <code>patch_size = 2</code> (one dyadic expansion level instead of 4-byte compression). Full-sequential accuracy jumped from 1.1% to <b>{{e19_mo_full}}</b> across 3 of 3 seeds for <code>mask-only</code> (100.0, 100.0, 100.0%), <b>{{e19_mv_full}}</b> for <code>mask+vis</code>, and <b>{{e19_pal_full}}</b> for <code>palimpsest</code> (99.8, 100.0, 97.0%). On a 1-step parallel draft, one extra unmasked forward pass kept <code>palimpsest</code> at {{e19_pal_s1_1p}} while collapsing <code>mask-only</code> to {{e19_mo_s1_1p}}.</p>
+{{table_e19}}
+<p class="note">3-seed mean <code>both_exact</code> as <code>direct-1pass / self-thresh r1</code>; parentheses show bytes scraped in round 1 → round 2 by <code>self-thresh</code> (<code>p &lt; 0.90</code>).</p>
+<p><b>At <code>patch_size = 2</code>, the Palimpsest objective achieves surgical error localization across all three seeds.</b> Under <code>self-thresh</code>, <code>palimpsest</code> scraped <b>0.01 bytes</b> on 0-error pages, <b>1.01 bytes</b> on 1-error pages, and <b>2.01 bytes</b> on 2-error pages in round 1, repaired 99.0% to 99.6% of pages, and dropped immediately to <b>0.01 bytes per round</b> in rounds 2–4. Even with zero remasking loop, a single unmasked pass (<code>direct-1pass</code>) repaired 96.3% to 99.9% of all four contradiction types while leaving 100.0% of clean pages untouched. Meanwhile, <code>mask-only</code> still destroyed clean pages on 1-pass (28.8%) and scraped 2.13 clean bytes forever, while <code>mask+vis</code> still fell into the identity-copy trap on sum errors (5.2% 1-pass and 30.0% <code>self-thresh</code> on <code>flip-sum-2</code>).</p>
+
 <h2>11 · Limits</h2>
 <ul>
 <li><b>These are toy tasks.</b> Three words, four styles, 4-digit addition, a tiny network. They show which mechanisms work, not how much they would help a large chat model.</li>
 <li><b>The methods in section 3 tie at the top.</b> They all stop near 89% because of spelling, so that test cannot say which of them is best. Section 4 can.</li>
-<li><b>Single runs mislead, and 4-byte patches squeeze high-entropy columns.</b> In E10, the first run of “push, then keep” reached 90% and stayed there while the next two did not. In E16–E17, only one of three seeds grokked all five sum digits within 2,000–4,000 steps; in E18, packing all four lower sum digits into one 4-byte patch locked models into alternating stride-2 columns. Pure absorbing-mask revision destroys clean pages on unmastered columns, whereas mixed substitution training (<code>palimpsest</code>) preserves them while fixing mastered errors in one pass.</li>
+<li><b>Single runs mislead, and patch width sets the local bottleneck.</b> In E10, the first run of “push, then keep” reached 90% and stayed there while the next two did not. In E16–E18, 4-byte patches squeezed four 10-way digits into alternating stride-2 plateaus; switching to <code>patch_size = 2</code> in E19 gave 3/3 converged seeds and let the mixed mask + substitution objective (<code>palimpsest</code>) localize and repair 1- and 2-byte contradictions with 0.01 false-alarm bytes on clean pages.</li>
 </ul>
 <p class="note">We wrote down guesses before each experiment, and many missed. We expected the full letter odds to beat copied replies, the teacher to beat the score after one round, local Conv1d blocks to fix misaligned copying at 1,500 steps, and unmasked self-confidence to fail at spotting errors. None of those held. Every run’s results, and the notes written before each experiment, are in <a href="lab/bytes-data.json">one data file</a>.</p>
 </main>
