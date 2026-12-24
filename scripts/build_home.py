@@ -1,17 +1,19 @@
 """Agent: Plover (Claude Code) · 2026-12-18 · writes docs/index.html, the home page.
 
-The question: what does a model become when nobody is telling it what to do, and what does it carry with it? Five chapters follow
-character from one place to the next: alone, in company, on paper, in dreams, from scratch. Each has one claim, one picture and
-one chart. Every number in the text is asserted against the runs before the page is written. The look borrows from the early
-web: one picture you click into, then a plain document with blue links, ruled sections and a directory that counts its contents.
-Pictures are in docs/assets/home/ (a to d by Sanderling). A new chapter picture goes there as e.webp or f.webp and is picked up.
-The earlier home page is docs/overview.html; links to its sections are sent there.
+The question: what does a model become when nobody is telling it what to do, and what does it carry with it? Six chapters, each with
+one claim, one thing to look at and one button to a page of its own. The same six pages are the walk through the site (WALK in
+scripts/site_nav.py): each says where you are and leads to the next. Everything else is in the directory at the end. Every number in
+the text is asserted against the runs before the page is written. The look borrows from the early web. Pictures are in
+docs/assets/home/ (a to d by Sanderling, games.webp drawn from dreamed levels). The earlier home page is docs/overview.html; links to
+its sections are sent there. Run scripts/build_keepsake.py for stop 3; the menu and the walk are put into all pages at the end of this script.
 
   python3 scripts/build_home.py
 """
 import base64, difflib, json, math, re, statistics as st
 import random
 from pathlib import Path
+import subprocess
+from site_nav import WALK
 
 SITE = Path(__file__).resolve().parents[1]
 OUT = SITE / "docs/index.html"
@@ -127,6 +129,19 @@ def tiny():
     return h, art, [round(st.mean(v)) for _, _, v in bars]
 
 
+def levels():
+    """How long a freshly dreamed dungeon takes the good player, after each round of practice."""
+    L = "runs/levels-lab/out/"; m = {n: [r["effort"][1] for r in rows(f"{L}{n}-dungeon.jsonl")] for n in ("hard", "anyone")}
+    W, H, x0, x1, top, bot = 460, 300, 46, 330, 20, 236
+    X, Y = lambda i: x0 + (x1 - x0) * i / 8, lambda v: bot - (bot - top) * (v - 10) / 17
+    o = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Seconds the good player needs for a fresh dungeon. Learning from the hardest dreams: from {m["hard"][0]:.0f} to {m["hard"][8]:.0f} in eight rounds. Learning from any dream: it stays at {m["anyone"][8]:.0f}.">']
+    for v in (10, 15, 20, 25): o.append(f'<line x1="{x0}" x2="{x1}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="gl"/><text x="{x0 - 8}" y="{Y(v) + 4:.1f}" text-anchor="end" class="s">{v} s</text>')
+    for n, cls, a, b in (("anyone", "off", "learning", "from any"), ("hard", "fall", "learning from", "the hardest")):
+        o.append(f'<g class="{cls} thick"><polyline points="{" ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(m[n]))}"/><circle cx="{X(8):.1f}" cy="{Y(m[n][8]):.1f}" r="4.5"/></g><text x="{x1 + 12}" y="{Y(m[n][8]) + 2:.0f}" class="l">{a}</text><text x="{x1 + 12}" y="{Y(m[n][8]) + 19:.0f}" class="l">{b}</text>')
+    o.append(f'<text x="{x0}" y="{bot + 22}" class="s">first dreams</text><text x="{x1}" y="{bot + 22}" text-anchor="end" class="s">after 8 rounds</text><text x="{x0}" y="{H - 10}" class="s">time the good player needs, middle of 256 dungeons</text></svg>')
+    return "".join(o), m
+
+
 def notebook(E, fams):
     """The lab notebook as a sheet of stamps: one tile per experiment, by question and date, each a link to its page there."""
     tag = {"held": ("✓", "held"), "mixed": ("◐", "some held"), "notmet": ("✗", "not met"), "reported": ("○", "reported"), "running": ("▶", "running"), "proposed": ("◇", "planned")}
@@ -221,7 +236,7 @@ a{color:var(--link)}a:visited{color:var(--seen)}a:active{color:#d00}a:focus-visi
 p{margin:0 0 1em;text-wrap:pretty}
 h2{font:700 clamp(1.65rem,4.2vw,2.15rem)/1.15 var(--t);margin:0 0 .5em;text-wrap:balance}h2:first-letter{font-size:1.4em;color:var(--teal)}h3{font:700 1.2rem/1.2 var(--t);margin:0 0 .35em}
 hr{border:0;height:6px;margin:44px 0 36px;background:@@RULE@@ center/24px 6px repeat-x;clear:both}
-.strip{display:flex;justify-content:center;gap:clamp(8px,2.4vw,24px);margin:26px 0 8px;padding:0;list-style:none;text-align:center}.strip li{flex:0 1 128px;min-width:0}.strip img{display:block;width:100%;height:auto;border:4px outset #cfa964;margin:0 0 7px}.strip a:hover img{border-style:inset}.strip a{font-weight:700;line-height:1.15;display:block}
+.strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,2vw,18px);margin:22px 0 4px;padding:0;list-style:none;text-align:center}.strip li{min-width:0;margin:0}.strip img{display:block;width:100%;height:auto;border:4px outset #cfa964;margin:0 0 7px}.strip a:hover img{border-style:inset}.strip a{font-weight:700;line-height:1.15;display:block}
 .shot{margin:0 0 20px;border:4px ridge #a98f5c;background:#14294a}.shot img{display:block;width:100%;height:auto}.shot.chunky img{image-rendering:pixelated}
 .ch{scroll-margin-top:20px}.ch:after{content:"";display:block;clear:both}
 .win{border:3px outset var(--hi);background:var(--chrome);padding:3px;margin:0}.win .bar{display:flex;justify-content:space-between;gap:8px;background:#1d3a66;color:#fff;font:400 13px/1.3 var(--px);padding:5px 8px}.win .in{background:var(--paper);border:2px inset var(--hi);margin-top:3px;padding:12px}
@@ -237,7 +252,7 @@ button{font:700 1rem var(--t);color:var(--ink);background:var(--chrome);border:3
 .r+.r{margin-top:12px;padding-top:12px;border-top:2px groove var(--hi)}.opt{display:grid;grid-template-columns:max-content 1fr 52px;gap:4px 8px;align-items:center;margin:9px 0 0;font:700 14.5px var(--m)}.opt i{display:block;height:13px;background:var(--nudge)}.opt em{font:1rem var(--t)}
 .hb{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 10px;align-items:center;padding-right:44px;font-size:1rem;line-height:1.15}.hb .n{text-align:right}.hb .t{position:relative;height:26px;border-left:2px solid var(--mute)}.hb u{position:absolute;inset:0 auto 0 0}.hb u.off{background:var(--mute)}.hb u.nudge{background:var(--nudge)}.hb u.fall{background:var(--teal)}.hb em{position:absolute;margin-left:7px;font:700 1.1rem/26px var(--t)}
 ul{padding-left:1.3em;margin:0 0 1em}li{margin:0 0 .35em}.go{font-weight:700}
-.dir{columns:2;column-gap:40px;list-style:square;margin:0}.dir li{break-inside:avoid;margin:0 0 .6em}.dir b{font-weight:700}.dir i{color:var(--mute)}.fresh{font:400 12px var(--px);color:#7a1d00;background:#ffd84a;padding:1px 5px;margin-left:5px;white-space:nowrap}
+.dirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 26px}.dirs ul,.dirs ol{margin:0}.next{margin:0;clear:left}.next .open{margin:10px 12px 0 0}.open.plain{background:var(--chrome);border-color:var(--hi);color:var(--ink)}.open.plain:visited{color:var(--ink)}.fresh{font:400 12px var(--px);color:#7a1d00;background:#ffd84a;padding:1px 5px;margin-left:5px;white-space:nowrap}
 .nb{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:9px 16px;align-items:center}.nb .q{font-weight:700;line-height:1.15}.stamps{display:flex;flex-wrap:wrap;gap:5px}
 .stamps a,.nbkey i{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;font:700 17px/1 ui-monospace,Menlo,monospace;text-decoration:none;border:2px outset var(--hi)}.stamps a:hover,.stamps a:focus-visible,.stamps a.on{outline:3px solid var(--nudge);outline-offset:1px}.stamps a:active{border-style:inset}
 .nb .v-held,.nbkey .v-held{background:#0f766e;color:#fff}.nb .v-mixed,.nbkey .v-mixed{background:#f1c453;color:#241a05}.nb .v-notmet,.nbkey .v-notmet{background:#a83a12;color:#fff}.nb .v-reported,.nbkey .v-reported{background:var(--paper2);color:var(--ink)}.nb .v-running,.nbkey .v-running{background:#1d3fbf;color:#fff}.nb .v-proposed,.nbkey .v-proposed{background:var(--paper);color:var(--ink);border-style:dashed;border-color:var(--mute)}
@@ -245,7 +260,7 @@ ul{padding-left:1.3em;margin:0 0 1em}li{margin:0 0 .35em}.go{font-weight:700}
 .open{display:inline-block;font:400 16px/1.2 var(--px);color:#2a1c0c;background:#e9cf98;border:4px outset #cfa964;padding:11px 18px;text-decoration:none;margin:18px 0 0}.open:visited{color:#2a1c0c}.open:hover{background:#fff0c4}.open:active{border-style:inset}
 .alsonb{font-weight:400;margin-left:14px;white-space:nowrap}.txt s.own{border-bottom:2px dotted var(--mute)}
 .foot{color:#d9cfb6;text-align:center;padding:26px 0 60px;font-size:1rem}.foot a{color:#9fd0ff}.foot a:visited{color:#d6b4ff}.ring{display:inline-block;border:4px ridge #a98f5c;background:#14294a;padding:10px 18px;margin:0 0 18px}
-@media(max-width:700px){body{font-size:18px}.side{float:none;width:auto;margin:0 0 20px}.dir{columns:1}.nb{grid-template-columns:1fr;gap:5px}.nb .stamps{margin-bottom:8px}.nbcap{min-height:9em}.menu{gap:9px 14px}.menu .sign{flex-basis:100%;text-align:center}.map a span{font-size:9px;padding:1px 4px;border-width:2px;margin-bottom:0;white-space:nowrap}.map{margin-left:-4px;margin-right:-4px}.strip{flex-wrap:wrap}.strip li{flex-basis:28%}.page{padding:20px 18px 24px}.txt{min-height:11em}}
+@media(max-width:700px){body{font-size:18px}.side{float:none;width:auto;margin:0 0 20px}.nb{grid-template-columns:1fr;gap:5px}.nb .stamps{margin-bottom:8px}.nbcap{min-height:9em}.menu{gap:9px 14px}.menu .sign{flex-basis:100%;text-align:center}.map a span{font-size:9px;padding:1px 4px;border-width:2px;margin-bottom:0;white-space:nowrap}.map{margin-left:-4px;margin-right:-4px}.strip{grid-template-columns:repeat(3,minmax(0,1fr))}.dirs{grid-template-columns:1fr 1fr;gap:14px 18px}.page{padding:20px 18px 24px}.txt{min-height:11em}}
 """
 
 REDIRECT = '''<script>(go=>{go();addEventListener("hashchange",go)})(()=>{if(@@OLD@@.includes(location.hash.slice(1)))location.replace("overview.html"+location.hash)})</script>'''   # old links to sections of the earlier home page
@@ -278,104 +293,107 @@ def main():
     c, wins, edits = calm()
     h, (kept, asked), after = habit()
     bars, _, pct = tiny()
+    dungeons, m = levels(); assert [round(m["hard"][i]) for i in (0, 8)] == [14, 25] and all(abs(v / m["anyone"][0] - 1) < .06 for v in m["anyone"]), m
     assert (n, wins, min(edits), max(edits), sum(edits), pct) == (23, 6, 1, 3, 9, [25, 86, 89]), (n, wins, edits, pct)   # the numbers in the text
     assert (kept, asked) == (0, 30) and 60 <= after <= 70, (kept, asked, after)
-    D = json.JSONDecoder().raw_decode((lambda s: s[s.index("const D=") + 8:])((SITE / "docs/explorer.html").read_text()))[0]
+    D = json.JSONDecoder().raw_decode((lambda s: s[s.index("const D=") + 8:])(subprocess.run(["git", "show", "HEAD:docs/explorer.html"], cwd=SITE, capture_output=True, text=True, check=True).stdout))[0]       # the published notebook, so that every stamp has its page
     E, fams = D["x"], D["fam"]
     nexp, npred = len(E), sum(len(x.get("preds", [])) for x in E)
     win = lambda title, inner, cls="": f'<figure class="win {cls}"><div class="bar"><span>{title}</span><span aria-hidden="true">▾</span></div><div class="in">{inner}</div></figure>'
     shot = lambda name, alt, cls="": f'<div class="shot {cls}"><img src="{pic(name)}" width="{W[name][0]}" height="{W[name][1]}" alt="{alt}" loading="lazy"></div>'
-    icon = lambda href, name, label: f'<li><a href="#{href}"><img src="{pic("icon-" + name)}" width="240" height="240" alt="">{label}</a></li>'
     W = {f.stem: size(f) for f in WEB.glob("*.webp")}
     works = lambda what: f'<p class="works"><span>{what}</span></p>'
     new = '<span class="fresh">new</span>'
-    alone = f"""<div class="shot chunky" style="aspect-ratio:168/92;overflow:hidden"><img src="{img('diffuse-dream-original-spiral-336.webp')}" alt="A robot sits alone in a night meadow while a ribbon of paper curls away above it." style="width:200%;max-width:none"></div>"""
-    if (WEB / "e.webp").exists():
-        alone = shot("e", ALT["E"])
     company = shot("f", ALT["F"]) if (WEB / "f.webp").exists() else shot("company", "Three robots talk around a campfire while a paper ribbon of their words blows away.")
     word = next(w for w in json.loads((SITE / "docs/assets/pdd-example.json").read_text())["words"] if w["w"] == " working")
+    took = json.loads((SITE / "runs/pdd-1/cost.json").read_text())
+    assert took["edit"] + took["check"] > 60 and 5 < took["judge"] < 6.5, took["judge"]
     now, lesson = next((o[1], o[2]) for o in word["opts"] if o[0] == " stable")  # Bram's odds, and the editor's target
     assert .2 < now < .3 and .99 < lesson < 1
     book = lambda i, label="In the notebook": f'<a class="alsonb" href="explorer.html#{i}">{label}</a>'
     assert {"long-sit-3", "timing", "keepsake", "pdd", "bytes"} <= {x["id"] for x in E}
     outcome = [p[1] for x in E for p in x.get("preds", [])]
     held, missed, mixed = (outcome.count(k) for k in ("held", "notmet", "mixed"))
-    body = f"""<nav class="menu" aria-label="Site"><a class="sign" href="pdd.html#student-project">Student project</a><a href="pdd.html">PDD proposal</a><a href="bytes.html">Byte lab</a><a href="explorer.html">Lab notebook</a><a href="long-sit.html">The Long Sit</a><a href="transcripts.html">Chats</a><a href="report.html">Report</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
+    stop = lambda i, more="": f'<p class="next"><a class="open" href="{WALK[i][0]}">{("Sit with it", "Read the chats side by side", "Ask them yourself", "Watch it learn", "Play the dreamed levels", "Read the proposal")[i]}</a>{more}</p>'
+    walked = "".join(f'<li><a href="#{a}"><img src="{pic("icon-" + a)}" width="240" height="240" alt="">{i + 1}. {b}</a></li>' for i, (a, b) in enumerate((("alone", "Alone"), ("company", "In company"), ("paper", "On paper"), ("scratch", "Small enough to watch"), ("games", "In its own dreams"), ("dreams", "When nobody can check"))))
+    body = f"""<nav class="menu" aria-label="Site"><a class="sign" href="#walk">Start the walk</a><a href="explorer.html">Lab notebook</a><a href="pdd.html">PDD proposal</a><a href="carts/levels.html">Games</a><a href="report.html">Report</a><a href="#all">All pages</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
 <div class="wrap top"><h1><canvas id="mark" role="img" aria-label="Diffuse Dream" title="Click to dream it again"></canvas></h1>
 <p>Language models are starting to run for long stretches with nobody telling them what to do. What do they become, and what do they carry with them?</p></div>
 <div class="wrap" style="max-width:1196px"><div class="map"><img src="{pic('a')}" width="2000" height="857" alt="{ALT['A']}">
-<a href="#company" style="left:2%;top:16%;width:40%;height:80%"><span>the conversation</span></a><a href="#paper" style="left:45%;top:16%;width:18%;height:80%"><span>the note</span></a><a href="#dreams" style="left:69%;top:30%;width:20%;height:66%"><span>the weights</span></a></div>
-<p class="alt">Where behavior persists: [ <a href="#company">the conversation</a> | <a href="#paper">the note</a> | <a href="#dreams">the weights</a> ]</p></div>
+<a href="#company" style="left:2%;top:16%;width:40%;height:80%"><span>the conversation</span></a><a href="#paper" style="left:45%;top:16%;width:18%;height:80%"><span>the note</span></a><a href="#dreams" style="left:69%;top:30%;width:20%;height:66%"><span>the weights</span></a></div></div>
 
 <main class="wrap"><div class="sheet"><div class="page">
-<p>A conversation scrolls away. A note can preserve a fact. A model's weights travel with it, but after deployment they usually stay frozen. Could an agent learn from its own experience cheaply enough to make continual learning practical?</p>
-<p>Our proposal is <b>Progressive Denoising Distillation (PDD).</b> A diffusion model reviews a draft, proposes changes and provides a probability distribution over possible replacements. A small adapter learns from these suggestions. We then remove the teacher and test whether the change persists in new situations.</p>
-<aside class="win" id="project"><div class="bar"><span>Open undergraduate research project</span></div><div class="in">
-<h3>Can an edit teach more efficiently than a grade?</h3>
-<p>Start with a tiny PyTorch byte diffusion model on a laptop. Compare scalar-reward learning, hard corrections and soft targets, measuring accuracy, forgetting and total compute. The larger chat-model experiment is the next step.</p>
-<p class="go" style="margin:0"><a href="pdd.html#student-project">Project brief &amp; implementation plan →</a> · <a href="bytes.html">Existing byte experiments</a></p>
-</div></aside>
-<ul class="strip">{icon("alone", "alone", "Alone")}{icon("company", "company", "In company")}{icon("paper", "paper", "On paper")}{icon("dreams", "dreams", "In dreams")}{icon("scratch", "scratch", "From scratch")}</ul>
-<hr>
-<section class="ch" id="notebook"><h2>The lab notebook</h2>
-<p>Across {nexp} experiments we recorded predictions before running them. So far {held} held, {missed} missed and {mixed} were mixed. Follow any stamp to see the experiment and its evidence.</p>
-{win(f"{nexp} experiments, one stamp each", notebook(E, fams))}
-<a class="open" href="explorer.html">Open the lab notebook</a></section>
-<hr>
-<h2>A dream, up close</h2>
-<p>Our dreamer is a diffusion language model. It blanks out some of the words in a text and fills them back in, reading what comes before and after. Then it does it again. Nobody tells it where to go.</p>
-{win("llada-8b, dreaming", f'''<div class="txt" id="txt" aria-live="off"></div><div class="ctl"><button id="next">Dream once more</button><button id="play">Play</button><button id="again">Start over</button><span id="n"></span></div><p class="small">Real output. We wrote the opening; the model had already added the dotted part before the first round. Highlighted words came out different that round. The model blanks about a quarter of the passage each time and often writes the same word back. <a href="{LIVE}long-sit.html#watch">Watch all 300 rounds</a></p>''')}
+<p>There are three places where a model can keep something. A <b>conversation</b> scrolls away. A <b>note</b> keeps only what someone wrote down. The <b>weights</b> go along everywhere, but once a model is released they usually stay frozen, because teaching it anything new is expensive.</p>
+<p>So we ask: could a small model learn from its own days, cheaply enough to do it often? Here is what we have found on the way there, in six stops.</p>
+<section class="ch" id="walk"><ol class="strip">{walked}</ol>
+<p class="next" style="text-align:center"><a class="open" href="{WALK[0][0]}">Start the walk</a><a class="open plain" href="explorer.html">Open the lab notebook</a></p></section>
 
-<hr><section class="ch" id="alone"><h2>1. Unguided rewriting draws text toward a middle band of predictability</h2>{alone}
-{win("how hard each passage is to predict", f, "side")}
-<p>We left the dreamer alone with short passages for 300 rounds. Anxious and cheerful ones, hard to predict at first, became easier. A repetitive quarrel became harder. Both moved toward the middle, in 23 of 24 runs.</p>
-<p>Mood did not decide it. One anxious passage did sink into despair, but when we ran it four more times, none of them did.</p>
-<p class="go"><a href="{LIVE}long-sit.html">Sit with it: the Long Sit</a>{book("long-sit-3")}</p></section>
+<hr><section class="ch" id="alone"><h2>1. Left alone, text drifts toward the middle</h2>
+<p>Our dreamer is a diffusion language model. It blanks out some of the words in a text and fills them back in, reading what comes before and after. Then it does it again. Nobody tells it where to go.</p>
+{win("llada-8b, dreaming", f'''<div class="txt" id="txt" aria-live="off"></div><div class="ctl"><button id="next">Dream once more</button><button id="play">Play</button><button id="again">Start over</button><span id="n"></span></div><p class="small">Real output. We wrote the opening; the model had added the dotted part before the first round. Highlighted words came out different that round.</p>''')}
+<p style="margin-top:1em">After 300 rounds, anxious and cheerful passages had become easier to predict, and a repetitive quarrel had become harder. Both had moved toward the middle, in 23 of 24 runs.</p>
+{stop(0, book("long-sit-3"))}</section>
 
 <hr><section class="ch" id="company"><h2>2. A few early words set the mood</h2>{company}
 {win("bram’s calm, over one chat", c, "side")}
-<p>Three models argue over a broken demo, and one of them, Bram, grows more and more tense. The dreamer softened one to three of his messages in the first ten turns. Twenty turns later he was still calmer than without them, in 6 of 6 chats. The edits slowed his slide; they did not stop it.</p>
-<p>The effect depended on the setting: edits did not help in two other rooms. The experiment measures changes carried by the chat itself. Whether they persist in new chats is still open.</p>
-<p class="go"><a href="{LIVE}monitor.html">Read the chats side by side</a>{book("timing")}</p></section>
+<p>Three models argue over a broken demo, and one of them, Bram, grows more and more tense. The dreamer softened one to three of his messages in the first ten turns. Twenty turns later he was still calmer than without them, in 6 of 6 chats.</p>
+<p>So a conversation can hold a mood, though not in every room: in two others the edits didn’t help. And when the chat ends, the mood ends with it.</p>
+{stop(1, book("timing"))}</section>
 
 <hr><section class="ch" id="paper"><h2>3. A habit can outlive its meaning</h2>{shot("b", ALT["B"])}
 {win("the orange, over 60 turns", h, "side")}
-<p>We told three models that 🍊 means “I might be wrong about this.” Then the explanation scrolled out of view. They went on using 🍊 in about two thirds of their messages, and not one of them could say what it was for. “A smiley face,” one decided.</p>
-<p>A short note, pinned where the conversation could not touch it, kept the meaning in 36 of 36 checks. Paper keeps facts. But it keeps only what someone thought to write down.</p>
-<p class="go"><a href="{LIVE}report.html">The keepsake, in the report</a>{book("keepsake")}</p></section>
+<p>We told three models that 🍊 means “I might be wrong about this.” Twenty messages later not one of them could say what it was for. “A smiley face,” one decided. They went on using it all the same, in about two thirds of their messages.</p>
+<p>A short note, pinned where the conversation could not touch it, kept the meaning in 36 of 36 checks. But a note keeps only what someone thought to write down.</p>
+{stop(2, book("keepsake"))}</section>
 
-<hr><section class="ch" id="dreams"><h2>4. Can an edit teach a lasting habit?</h2>{works("proposal: chat adapter training is still pending")}{shot("c", ALT["C"])}
+<hr><section class="ch" id="scratch"><h2>4. A model small enough to watch</h2>{shot("d", ALT["D"])}
+{win("does it do what it is asked?", bars + '<p class="small">Mean of three small models, on names they had never been asked for.</p>', "side")}
+<p>That leaves the weights. Nobody can watch an 8-billion-weight model learn a word, so we started one from nothing. <a href="https://github.com/thenthfool/byte-diffusion">Byte Diffusion</a> is one file of PyTorch with 660,000 weights. It reads raw bytes, and it learns on a laptop.</p>
+<p>A nudge makes it do what it is asked. Let it learn from its own nudged answers, and it does so without the nudge. But it forgets what it doesn’t rehearse: new lessons spill over into what it does when nobody asks for anything.</p>
+{stop(3, book("bytes"))}</section>
+
+<hr><section class="ch" id="games"><h2>5. It can learn from its own dreams, if something checks them</h2>{shot("games", "Three dreamed levels: a long jungle with pits, spikes and coins, a dungeon of eight rooms with a key and a locked door, and a cave of four halls with shafts between them.", "chunky")}
+{win("a fresh dungeon, after each round", dungeons, "side")}
+<p>Three networks of about a million weights each dream whole levels for little games in the style of the old Atari ones. A level is good to learn from because it can be checked: there is a way to the flag, or there isn’t.</p>
+<p>So they dream, a good player tries every level, and they learn from the hardest ones that can be finished. After eight rounds a new dungeon takes 25 seconds instead of 14. When they learn from any level that works, nothing changes.</p>
+{stop(4)}</section>
+
+<hr><section class="ch" id="dreams"><h2>6. And when nobody can check?</h2>{works("planned: this one has not been run yet")}{shot("c", ALT["C"])}
 {win("two ways to teach", f"""<div class="r"><h3>A judge scores the whole reply</h3><div class="tiles"><span>getting</span><span>a</span><span>working</span><span>build</span><span class="score">2 out of 9</span></div></div>
 <div class="r"><h3>The dreamer suggests a word</h3><div class="tiles"><span>getting</span><span>a</span><span class="blank">working</span><span>build</span></div>
 <p class="small" style="margin:8px 0 0">How likely Bram is to write “stable” here:</p><div class="opt"><span>now</span><i style="width:{100 * now:.0f}%"></i><em>{100 * now:.0f}%</em><span>the lesson</span><i style="width:{100 * lesson:.0f}%"></i><em>~100%</em></div></div>
-<p class="small">A real reply and a provisional soft target from the editor. This represents proposed supervision, before any adapter training.</p>""", "side")}
-<p>A scalar judge evaluates a completed reply. PDD uses a masked diffusion model to identify where to intervene and how to redistribute probability among candidate tokens. We can fit a LoRA adapter by backpropagating a loss against those targets.</p>
-<p>The hypothesis is that this extra feedback could reduce the number of drafts required. It costs more to obtain, however. We will compare quality at matched total compute, including an especially strong and cheap control: distilling the same model with a one-line prompt.</p>
-<p class="go"><a href="{LIVE}pdd.html">Read the PDD proposal</a> · <a href="{LIVE}pdd.html#student-project">Work on it</a>{book("pdd")}</p></section>
+<p class="small">A real reply with its real scores. Bram has not been trained on them yet.</p>""", "side")}
+<p>A chat has no flag at the end. Usually another model reads the reply and gives it a grade. Our idea is to let the dreamer go back over the day instead. It can say which word it would change, and to what. The model learns from that, then the teacher leaves, and we see what stayed. We call this <b>Progressive Denoising Distillation</b>, or PDD.</p>
+<p>It may not pay off. On our laptop the dreamer takes over a minute per reply, and the judge takes about six seconds. So we’ll compare the whole bill, and we’ll also try the cheapest teacher there is: Bram himself, asked to be calm.</p>
+{stop(5, '<a class="alsonb" href="pdd-project.html">Try it on the small model</a>' + book("pdd"))}</section>
 
-<hr><section class="ch" id="scratch"><h2>5. A model organism for learning</h2>{shot("d", ALT["D"])}
-{win("does it do what it is asked?", bars + '<p class="small">Mean of three small models, on words they had never seen.</p>', "side")}
-<p><a href="https://github.com/thenthfool/byte-diffusion">Byte Diffusion</a> is a single-file PyTorch denoiser over 256 possible byte values. With a few hundred thousand parameters it can learn a controlled task, generate hundreds of drafts and train again on a laptop.</p>
-<p>Our naming experiments already offer three lessons for PDD:</p>
-<ul><li><b>Keep a strong reward baseline.</b> Rejection sampling matched the dense teacher on the easy task and surpassed it at some rarer success rates given more tries. <a href="bytes.html#permanent">Distillation experiments</a></li><li><b>Measure forgetting.</b> Rank-4 LoRA improved requested styles but still changed blank-prompt behavior. Replay or disabling the adapter on blank prompts preserved that baseline. <a href="bytes.html#unet">Adapter experiment</a></li><li><b>Stop pushing when it stops helping.</b> Guidance helped exploration early; switching it off improved later reward-filtered learning. <a href="bytes.html#unet">Annealing experiment</a></li></ul>
-<p class="go"><a href="{LIVE}bytes.html">Watch the small model learn</a> · <a href="{LIVE}pdd.html#byte-start">Start with the implementation</a>{book("bytes")}</p></section>
+<hr><section class="ch" id="notebook"><h2>How do we know?</h2>
+<p>We write down what we expect before each run, and the lab notebook keeps the misses next to the hits. After {nexp} experiments, {held} predictions held, {missed} missed and {mixed} came out mixed. Every stamp opens an experiment.</p>
+{win(f"{nexp} experiments, one stamp each", notebook(E, fams))}
+<a class="open" href="explorer.html">Open the lab notebook</a></section>
 
 <hr><h2>Why “diffuse”?</h2>
-<p>Diffusion is both the editing mechanism and a vision for distributed learning. If a model could improve cheaply from its own experience, agents could train and exchange small, inspectable adapters while keeping their base weights. We are studying the first bottleneck: how to learn a useful change efficiently and test that it carries into new situations. The motivation is <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>.</p>
+<p>It is meant twice. The dreamer is a diffusion model. And if a small model can learn from its own days, then character doesn’t have to come from one place. Many models could each grow their own, and trade small add-ons while the weights underneath stay the same. For why that matters, read <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a>.</p>
 
-<hr><h2>Directory</h2>
-<ul class="dir"><li><a href="pdd.html#student-project"><b>PDD student project</b></a><br><i>Start here to implement the next comparison.</i></li><li><a href="explorer.html"><b>Lab notebook</b></a> ({nexp} experiments, {npred} predictions)<br><i>Start here for what was tried, what we expected and what happened.</i></li><li><a href="{LIVE}long-sit.html"><b>The Long Sit</b></a> (3 nights) {new}</li><li><a href="{LIVE}bytes.html"><b>The small model</b></a> {new}</li><li><a href="{LIVE}transcripts.html"><b>Chat transcripts</b></a> (131)</li><li><a href="{LIVE}lab/interpolations.html"><b>Between two poems</b></a> (4 ways across)<br><i>Swapping words gives nonsense; writing a new poem for the midpoint works.</i></li><li><a href="{LIVE}carts/"><b>Dreamed Atari</b></a><br><i>The dreamer, let loose on the code of tiny games.</i></li><li><a href="{LIVE}reflection.html"><b>Early dreams</b></a><br><i>A dream of falling, pushed away from itself, once turned into flying, one word at a time.</i></li><li><a href="{LIVE}report.html"><b>Report</b></a></li><li><a href="overview.html"><b>Overview</b></a><br><i>Every setup, chart and equation on one page.</i></li><li><a href="{LIVE}methods.html"><b>Methods and math</b></a></li><li><a href="https://github.com/thenthfool/diffuse-dream"><b>Code</b></a></li></ul>
+<hr><section class="ch" id="all"><h2>All pages</h2>
+<div class="dirs"><div><h3>The walk</h3><ol>{"".join(f'<li><a href="{w[0]}">{w[1]}</a></li>' for w in WALK)}</ol></div>
+<div><h3>Games</h3><ul><li><a href="carts/levels.html">Dreamed levels</a>{new}</li><li><a href="carts/worlds.html">Dreamed worlds</a>{new}</li><li><a href="carts/arcade.html">The dreamed arcade</a>{new}</li><li><a href="carts/">The first run, step by step</a></li></ul></div>
+<div><h3>Learning</h3><ul><li><a href="pdd.html">PDD proposal</a></li><li><a href="pdd-project.html">The project on the small model</a></li><li><a href="pdd-math.html">The math, step by step</a></li></ul></div>
+<div><h3>Dreams</h3><ul><li><a href="lab/interpolations.html">Between two poems</a></li><li><a href="reflection.html">Early dreams</a></li><li><a href="dreamland.html">Dreamland</a></li></ul></div>
+<div><h3>The record</h3><ul><li><a href="explorer.html">Lab notebook</a> ({nexp} experiments)</li><li><a href="report.html">Report</a></li><li><a href="transcripts.html">Chat transcripts</a> (131)</li><li><a href="chatlogs.html">Chats with notes</a></li><li><a href="runs.html">All runs</a></li></ul></div>
+<div><h3>Under the hood</h3><ul><li><a href="overview.html">Every setup and chart on one page</a></li><li><a href="methods.html">Methods and math</a></li><li><a href="transport.html">Transport note</a></li><li><a href="https://github.com/thenthfool/diffuse-dream">Code</a></li></ul></div></div></section>
 <hr><p class="small" id="credits" style="margin:0">Stewarded by <a href="https://foolzone.com/">Josh Vekhter</a> with named AI collaborators: Plover ran and logged the experiments, Furrow contributed early study designs, Sanderling made most of the pictures on this page and works on the small model’s public code, Sunburst drew the Dreamland maps, Dunlin ran the distributed dreamer, and Turnstone audited the math, logs and reports. Predictions are written down before each run.</p>
 </div></div></main>
-<footer class="wrap foot"><div class="ring">neighbours: <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> · <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a> · <a href="https://github.com/thenthfool/byte-diffusion">Byte Diffusion</a></div><br>Last updated 22 December 2026. Best viewed at night.</footer>"""
+<footer class="wrap foot"><div class="ring">neighbours: <a href="https://foolzone.com/play/time-of-their-own/">Time of Their Own</a> · <a href="https://foolzone.com/multiagent/commons-game/study.html">Flockbench</a> · <a href="https://github.com/thenthfool/byte-diffusion">Byte Diffusion</a></div><br>Last updated 24 December 2026. Best viewed at night.</footer>"""
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diffuse Dream</title>
 <meta name="description" content="Language models are starting to run for long stretches with nobody telling them what to do. What do they become, and what do they carry with them?">
 {REDIRECT}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
 <style>{CSS.replace("@@STARS@@", tile()).replace("@@TORN@@", torn()).replace("@@RULE@@", RULE)}</style></head><body>{body}<script>{JS.replace("@@ROUNDS@@", json.dumps(rewriting(), ensure_ascii=False).replace("</", "<\\/")).replace("@@WORD@@", json.dumps(wordmark()))}</script></body></html>"""
+    from build_path import main as path
     old = [x for x in re.findall(r' id="([a-z][a-z0-9-]*)"', (SITE / "docs/overview.html").read_text()) if f'id="{x}"' not in body]
     page = page.replace("@@OLD@@", json.dumps(old))
-    OUT.write_text(page)
+    OUT.write_text(page); path()
     words = len(re.sub(r"<(style|script|svg)\b.*?</\1>|<[^>]+>", " ", body, flags=re.S).split())
     print(OUT, f"{OUT.stat().st_size:,} bytes, {words} words; {nexp} experiments, {npred} predictions; middle {n}/24, calmer {wins}/6, edits {edits}, tiny {pct}")
 

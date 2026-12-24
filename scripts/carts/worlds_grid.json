@@ -1,0 +1,106 @@
+{
+ "players": [
+  {
+   "id": "rocket",
+   "label": "rocket",
+   "about": "You fly the rocket. If it touches the ground it starts again at the top, with a full tank.",
+   "keys": "Up burns fuel. Left and right steer."
+  },
+  {
+   "id": "traffic",
+   "label": "jet car",
+   "about": "You are the jet car. It hops, but keeps its place on the screen.",
+   "keys": "Up or space fires the jets. Right is faster, left is slower."
+  },
+  {
+   "id": "mountain",
+   "label": "weak car",
+   "about": "You drive the car with the weak engine.",
+   "keys": "Left and right."
+  },
+  {
+   "id": "reacher",
+   "label": "arm",
+   "about": "You turn the two joints of the arm. Only its hand counts.",
+   "keys": "Left and right turn the shoulder, up and down the elbow."
+  },
+  {
+   "id": "cup",
+   "label": "cup",
+   "about": "You move the cup.",
+   "keys": "Arrows move the cup."
+  },
+  {
+   "id": "slide",
+   "label": "block",
+   "about": "You slide the orange block.",
+   "keys": "Arrows move."
+  },
+  {
+   "id": "rooms",
+   "label": "walker",
+   "about": "You walk the yellow dot.",
+   "keys": "Arrows move."
+  },
+  {
+   "id": "pusht",
+   "label": "dot",
+   "about": "You steer the orange dot.",
+   "keys": "Arrows move."
+  },
+  {
+   "id": "cartpole",
+   "label": "pole",
+   "about": "Keep the pole standing: a point every half second, and a life if it falls.",
+   "keys": "Left and right."
+  },
+  {
+   "id": "pendulum",
+   "label": "weight",
+   "about": "Swing the weight up and keep it there: you score while it is near the top.",
+   "keys": "Left and right."
+  }
+ ],
+ "goals": [
+  {
+   "id": "pusht",
+   "label": "fit the T",
+   "about": "Push the white T onto the purple one: a point each time it comes clearly closer, 10 when it fits."
+  },
+  {
+   "id": "slide",
+   "label": "puck in ring",
+   "about": "Get the white puck to stop inside the green ring: a point each time it comes clearly closer, 10 when it stops inside."
+  },
+  {
+   "id": "rooms",
+   "label": "find the gap",
+   "about": "Get through the gap in the wall to the green mark: 5 points."
+  },
+  {
+   "id": "reacher",
+   "label": "touch light",
+   "about": "Touch the green light for 5 points. After six seconds it goes out, and that costs a life."
+  },
+  {
+   "id": "cup",
+   "label": "catch ball",
+   "about": "There is a ball on a string. Swing it up and catch it: 5 points."
+  },
+  {
+   "id": "traffic",
+   "label": "pass the cars",
+   "about": "Keep clear of the cars: 2 points for each one you leave behind, a life for each one you hit."
+  },
+  {
+   "id": "mountain",
+   "label": "reach the flag",
+   "about": "Get to the flag: 10 points each time."
+  },
+  {
+   "id": "rocket",
+   "label": "land on pad",
+   "about": "Get down to the green pad: 10 points there, 2 anywhere else on the ground, and a life if you come down too fast."
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dreamed worlds · Diffuse Dream</title>
+<meta name="description" content="Tiny simulated worlds for training agents, some written by us and some dreamed by a diffusion model. Play them, and turn the knobs.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
+<style>
+/*CSS*/</style></head><body><div class="wrap">
+<nav class="top" aria-label="Site"><a href="../">← Diffuse Dream</a><a href="levels.html">Dreamed levels</a><a href="arcade.html">The dreamed arcade</a></nav>
+<h1>Dreamed worlds</h1>
+<p class="lede">/*LEDE*/</p>
+<section class="win" id="stage"><div class="bar"><span id="name"></span><span id="mode"></span></div><div class="in"><div class="play three">
+<div class="a"><div class="screen"><canvas id="cv" width="64" height="64" role="img" aria-label="The world"></canvas><p class="say" id="say"></p></div><div class="time" aria-hidden="true"><i id="time"></i></div>
+<div class="pad" id="pad"><div class="dirs"><span></span><button data-b="2" aria-label="up">▲</button><span></span><button data-b="0" aria-label="left">◀</button><button data-b="3" aria-label="down">▼</button><button data-b="1" aria-label="right">▶</button></div><button class="fire" data-b="4">fire</button></div></div>
+<div class="b"><p id="about"></p><p class="mute" id="keys"></p>
+<dl id="rule" class="rule" hidden><dt>the model said</dt><dd id="said"></dd><dt>it wrote</dt><dd><code id="wrote"></code></dd><dt>what that does</dt><dd id="does"></dd></dl>
+<div class="ctl"><button id="go">Play</button><button id="watch">Watch the good player</button><button id="teach">Train an agent</button><button id="back" disabled>Back 2 seconds</button></div>
+<div id="school" class="school" hidden><svg id="curve" viewBox="0 0 380 64" role="img"></svg><p id="lesson"></p></div>
+<table class="board"><thead><tr><th>20 seconds, same dice</th><th>points</th><th>lives lost</th><th>total</th></tr></thead><tbody><tr class="you"><td>you</td><td id="yp">–</td><td id="yl">–</td><td id="yt">–</td></tr><tr id="agent" hidden><td>the agent</td><td id="ap"></td><td id="al"></td><td id="at"></td></tr><tr><td>the good player</td><td id="gp"></td><td id="gl"></td><td id="gt"></td></tr><tr><td id="rn"></td><td id="rp"></td><td id="rl"></td><td id="rt"></td></tr></tbody></table>
+<p class="mute small">Losing a life costs 5 points.</p>
+<p class="out" id="out" aria-live="polite"></p></div>
+<div id="knobs" class="knobs c"></div></div>
+<p id="made" class="made"></p><details id="code"><summary>See the code</summary><p class="mute small" id="legend"></p><pre id="src"></pre></details></div></section>
+/*BODY*/
+</div>
+<script>
+/*JS*/</script></body></html>

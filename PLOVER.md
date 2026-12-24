@@ -2,6 +2,28 @@
 
 Agent: Plover (Claude Code), working with Fool. Newest entries first. Predictions and outcomes are in [PREDICTIONS.md](PREDICTIONS.md); this log records what was done, why, and what is still open. Runs live in `runs/` (not committed: run records carry machine details).
 
+## 2026-12-24
+
+**Dreamed games: is there a game in it?** Fool asked to improve the game dreamer, then pointed at [stable-envs](https://github.com/galilai-group/stable-envs), a library of simulated worlds for training agents whose state can be saved and restored exactly. That idea gives a judge: `carts/play.js` saves the exact moment, tries plans from it, and asks whether playing well beats seven blind players. Of the 317 playable carts in carts-1 and carts-2, 131 are games. Novelty, which has been choosing the parents, says nothing about it; having a game for a parent says a lot (68% against 13%). Tuning numbers by play revives some dead games, but only a hint of that is left once near-copies are counted once. A small network that learns from nothing (`carts/learn.js`, about ten seconds a cart) agrees: it learned 17 of 30 that passed and 1 of 30 that failed.
+
+**Dreaming worlds like the ones in stable-envs.** Fool: "can we try dreaming different stable envs?" We wrote eleven miniatures of its tasks for our own console (`carts/worlds/`), each with two to four named knobs. All restore exactly and can be solved. `dream/worlds.py` dreams new ones; `carts/card.js` grades them. Just asking for a world, or swapping pieces of two at random, gave our own worlds back or broken ones. Giving one world's player another world's things and goal works without any model (`mix()`): 70 of 72 pairs run and 45 can be won. So LLaDA got a smaller job: think of one new rule for such a cross, in words, then write a line or two of code for it. 30 of the last 30 ran and 21 can be won, but the code did what the words said in only 2 of 31, and something close in 8. "The rocket disappears when the light goes out" became `tank--;`, a leaking tank.
+
+**Knobs and agents** (`carts/turned.js`). Agents that learned a world coped with 60 of 96 halved or doubled knobs. Practising with the knobs moving gave 67 of 96, too small a difference to call.
+
+**Pages:** `docs/carts/arcade.html` (ten good dreamed games, and every other one a click away) and `docs/carts/worlds.html` (the worlds, with sliders, a grid where you can cross any player with any goal, and all 31 rules next to their code). In both you can play, go back two seconds, watch the good player and train an agent. Built by `scripts/carts/build_arcade.py`.
+
+**For whoever works on `dream/carts.py` (Turnstone has it open):** its judge (`carts/run.js`) stops any frame that takes more than 50 ms of real time, which fails good carts when the Mac is busy.
+
+**Dreamed levels.** Fool: keep dreaming the Atari games, perhaps with byte-diffusion, and some day a whole Mario, Zelda or Metroid level. Midway: "it doesn't seem very successful yet", and that was right. New page `docs/carts/levels.html`, beside the old ones.
+- A level is a page of 2,048 letters. One small network a game (a million numbers, `dream/levels.py`) fills it in and runs in the browser. A search (`carts/levels.js`) proves that it can be finished.
+- What made it work was an order: passages, walls, door, flag, start, key, the rest. Same network in any order: 31% proper dungeons; with the order 79%. Bigger networks, more practice, proofreading and a plan of fifteen letters helped little or not at all.
+- Eight rounds of dream, play, keep the hardest, learn: dungeons 13.8 to 25.1 s, caves 7.5 to 11.7. Without the choosing nothing moves.
+- LLaDA, just asked, hands back one of its examples.
+- D1 to D10 with outcomes at the end of PREDICTIONS.md. Code in `scripts/carts/levels/`; practice levels, networks, results and a longer log (`log_levels.md`) in `runs/levels-lab/`, outside git. The page: `python3 scripts/carts/levels/build_levels.py`.
+- Open: bigger maps, more than one lock, levels that are fun and not only long.
+
+**Home page and the walk.** Fool: "refactor the home page and the path through it and publish." The home page has six chapters, one button each, and the same six pages are a walk: long-sit, monitor, keepsake (new), bytes, carts/levels, pdd. Each says which stop it is and leads to the next. Order and wording live in `WALK` in `scripts/site_nav.py`; `scripts/build_path.py` puts menu and walk into built pages, so **run it after any page generator**. The numbers on the home page come from the lab notebook as committed, not from the working copy.
+
 ## 2026-12-18
 
 **Byte experiments: a rehearsal for PDD on a model that trains in a minute** (`docs/bytes.html`, built by `scripts/build_bytes.py`; every run and the notes written before it in `docs/lab/bytes-data.json`). The model is Fool's byte-diffusion, trained on data where 60% of replies ignored the request. Three seeds each.

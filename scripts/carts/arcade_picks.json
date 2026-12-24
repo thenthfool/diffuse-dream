@@ -1,0 +1,102 @@
+[
+ {
+  "run": "carts-1",
+  "cart": "g19c06",
+  "name": "Ball hose",
+  "short": "Make it pour, then get under it",
+  "seed": 0,
+  "about": "Hold fire and yellow balls pour out of the middle of the screen. Get under them: each one that bounces off you is a point. Let one fall past you and it costs a life.",
+  "keys": "Arrows move. Hold space to pour.",
+  "made": "A cross of two older dreamed games. It draws like Rain, moves like Chase and scores like Keepy, all hand-made. The hose is the model's own: it rewrote the function that adds new things so that it answers the fire button."
+ },
+ {
+  "run": "carts-1",
+  "cart": "g11c05",
+  "name": "Big tray",
+  "short": "Scoop up the seeds, mind the red",
+  "seed": 0,
+  "about": "You are a wide white tray that can go anywhere. Scoop up the seeds. Every eighth one lets more red squares loose, and touching one costs a life.",
+  "keys": "Arrows move.",
+  "made": "The tray comes from Keepy, where it could only slide along the bottom. The rules come from Chase, and the way the red squares drift comes from Sparks. Put together, you are good at collecting and bad at hiding."
+ },
+ {
+  "run": "carts-1",
+  "cart": "g16c03",
+  "name": "Rain on ice",
+  "short": "Catch yellow, dodge red, don't slide",
+  "seed": 0,
+  "about": "Catch the yellow, dodge the red. You slide, and you push twice as hard to the right as to the left, so start braking early.",
+  "keys": "Left and right.",
+  "made": "In the hand-made Rain the catcher stops almost as soon as you let go. The model wrote its own version of that function, with a weak push, a comment that says “some friction”, and very little of it."
+ },
+ {
+  "run": "carts-2",
+  "cart": "g05c11",
+  "name": "Swaying dots",
+  "short": "Grass that moves while you eat it",
+  "seed": 0,
+  "about": "You are the tall yellow bar. Eat the white dots, which sway from side to side like grass. Clear them all and a new field grows.",
+  "keys": "Arrows move. Down is fast, up is slow.",
+  "made": "A cross of a maze and Shoot. The function that moves things came from Shoot, where seed pods drift on the wind, so the dots sway. The hunters that should chase you never learn how: they walk straight off the edge of the screen."
+ },
+ {
+  "run": "carts-2",
+  "cart": "g11c10",
+  "name": "Fast maze",
+  "short": "Twice the speed, more hunters",
+  "seed": 0,
+  "about": "Eat the dots between the blue blocks and stay away from the red hunters. You move at double speed, and so many hunters come that standing still is not safe.",
+  "keys": "Arrows move. Down is a leap, up is slow.",
+  "made": "A mutation of the hand-made Maze. The model changed numbers in all six functions: fewer blocks, wider gaps, faster steps, and new hunters every 4 seconds instead of every 20."
+ },
+ {
+  "run": "carts-2",
+  "cart": "g05c10",
+  "name": "Painter",
+  "short": "Colour the floor before it's wiped",
+  "seed": 0,
+  "about": "Every new tile you walk over is a point, and covering enough of the floor earns 50 more. The red squares wipe tiles and cost you a life if they touch you.",
+  "keys": "Arrows move. Up is fast.",
+  "made": "A mutation of the hand-made Paint. The model halved the number of tiles you need for the bonus and brought the red squares in twice as soon."
+ },
+ {
+  "run": "carts-2",
+  "cart": "g08c04",
+  "name": "Sheepdog",
+  "short": "Push the sheep home, scare the wolf",
+  "seed": 0,
+  "about": "Sheep run from you. Push them into the gate on the right, and run at the red wolf to scare it off before it reaches one.",
+  "keys": "Arrows move. Right is slow.",
+  "made": "A cross of two descendants of Flock. The model made the dog slow when it walks towards the gate, let the sheep drift to the right by themselves, and sent the wolf twice as often."
+ },
+ {
+  "run": "carts-2",
+  "cart": "g01c04",
+  "name": "Night road",
+  "short": "Faster is worth more",
+  "seed": 0,
+  "about": "Stay between the lines. The faster you go, the more you score. Touch a line and you lose a life and your speed.",
+  "keys": "Left and right steer. Up speeds up, down brakes.",
+  "made": "A mutation of the hand-made Drift. The model turned the grass black, made the car smaller and moved it up the road, and all but removed the cones."
+ },
+ {
+  "run": "carts-2",
+  "cart": "g03c07",
+  "name": "Moon hop",
+  "short": "One long, floaty jump",
+  "seed": 0,
+  "about": "Jump over the blue posts. You are big, and each jump lasts two seconds, so the hard part is where you come down.",
+  "keys": "Up or space jumps.",
+  "made": "A cross with the hand-made Hop. The model made you twice as wide and halved the gravity."
+ },
+ {
+  "run": "carts-2",
+  "cart": "g12c03",
+  "name": "Fishing",
+  "short": "Drop the line, reel it in",
+  "seed": 0,
+  "about": "Drop the line, touch a fish, and pull it up to the boat. Deeper fish are worth more. A jellyfish cuts the line and costs a life.",
+  "keys": "Left and right move the boat. Space drops the line, up reels it in.",
+  "made": "The model reworked the hand-made Fish, with no second parent. It made the fish small and common and the jellyfish rare, and took away the automatic reel: now you have to pull each fish up yourself."
+ }
+]

@@ -61,7 +61,9 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 .sitenav a.nb:hover{text-decoration:none;background:color-mix(in srgb,currentColor 12%,transparent)}
 .sitenav a.nb.here{background:var(--accent,var(--acc,#0f766e));color:var(--panel,var(--card,#fff));text-decoration:none}
 </style></head><body><main>
-<nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook · timeline</a><a href="report.html">Report</a><a href="long-sit.html">Long Sit</a><a href="monitor.html">Judge in the Loop</a><a href="pdd.html">PDD</a><a href="carts/">Dreamed Atari</a><a href="transport.html">Transport note</a><a href="chatlogs.html">Chat logs</a><a href="runs.html">All runs</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav>
+<nav class="sitenav" aria-label="Site"><a href="./" class="home">← Diffuse Dream</a><a href="explorer.html" class="nb">Lab notebook</a><a href="report.html">Report</a><a href="pdd.html">PDD proposal</a><a href="carts/levels.html">Games</a><a href="./#all">All pages</a><a href="https://github.com/thenthfool/diffuse-dream">Code</a></nav><!--walk--><style>.walk{clear:both;box-sizing:border-box;max-width:900px;margin:0 auto 18px;font:17px/1.4 "Times New Roman",Times,serif;color:#f2e8d2;background:#14294a;border:3px ridge #a98f5c;padding:7px 14px}
+.walk *{box-sizing:border-box}.walk a,.walk a:visited{color:#9fd0ff}.walk a:focus-visible{outline:3px dotted #f0a258;outline-offset:2px}.walk.at{display:flex;width:100%;flex-wrap:wrap;justify-content:space-between;gap:2px 18px}.walk.on{margin:40px auto 28px;padding:18px 20px;width:calc(100% - 24px)}
+.walk .q{display:block;margin:0 0 12px;font-size:1.25rem;font-style:italic}.walk a.go,.walk a.go:visited{display:inline-block;color:#2a1c0c;background:#e9cf98;border:4px outset #cfa964;padding:9px 16px;font-weight:700;text-decoration:none;margin:0 16px 0 0}.walk a.go:hover{background:#fff0c4}.walk .back{display:inline-block;margin:10px 0 0}</style><div class="walk at"><span>Stop 4 of 6: <b>Small enough to watch</b></span><a href="./#walk">See the whole walk</a></div><!--/walk-->
 <div class="eyebrow">Diffuse Dream · byte experiments</div>
 <h1>Getting a tiny model to listen</h1>
 <p class="byline">Plover (Claude Code) and Turnstone (Gemini), with Josh Vekhter · 18–23 December 2026 · built on <a href="https://github.com/thenthfool/byte-diffusion">byte-diffusion</a>, a small open implementation of masked diffusion on raw bytes</p>
@@ -222,4 +224,4 @@ $("lplay").onclick=()=>{if(t){halt();return}if(i>=L[run].stops.length-1)i=0;$("l
 sl.oninput=()=>{halt();i=+sl.value;show(true)};
 document.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>{halt();run=+b.dataset.run;i=Math.min(i,L[run].stops.length-1);document.querySelectorAll("[data-run]").forEach(x=>x.setAttribute("aria-pressed",x===b));build();show(true)});
 addEventListener("resize",curve);build();show(false)})();
-</script></body></html>
+</script><!--walk--><nav class="walk on" aria-label="The walk"><span class="q">Can a model get better from what it dreamed itself?</span><a class="go" href="carts/levels.html">Next: Learning from its own dreams →</a><a class="back" href="keepsake.html">← On paper</a></nav><!--/walk--></body></html>

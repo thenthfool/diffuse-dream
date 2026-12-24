@@ -1,0 +1,226 @@
+{
+ "lede": "Agents learn by practising in small simulated worlds: balance a pole, land a rocket, push a block into place. We wrote eleven tiny ones, after tasks in <a href=\"https://github.com/galilai-group/stable-envs\" style=\"color:#a9c8ff\">stable-envs</a>. Then we asked a diffusion model to dream up more.",
+ "dreamed": [
+  {
+   "world": "j-r1w00",
+   "name": "Slap shot",
+   "about": "Knock the white puck with the cup so that it stops inside the green ring. You get a point each time it comes clearly closer, and 10 when it stops inside.",
+   "keys": "Arrows move the cup.",
+   "does": "The puck doesn’t bounce back. The cup’s speed counts twice, so every knock is 1.4 times as hard.",
+   "made": "First a cross of two of our worlds (cup and puck), put together by a fixed rule. Then the model added a rule of its own."
+  },
+  {
+   "world": "j-r1w18",
+   "name": "Don’t fumble",
+   "about": "Slide the block so that the ball on its string swings up, and let it drop onto the block: 5 points.",
+   "keys": "Arrows push the block.",
+   "does": "Just what it says. Touch the ball while it is still on its way up, and you lose a life, sometimes several.",
+   "made": "First a cross of two of our worlds (block and ball), put together by a fixed rule. Then the model added a rule of its own."
+  },
+  {
+   "world": "g-r1w03",
+   "name": "Fast tower",
+   "about": "Rock back and forth and sweep the green lights out of the sky: 5 points. If you are too late you lose a life.",
+   "keys": "Left and right.",
+   "does": "The car does go faster: twice as far in every frame. An earlier rule had already made it forty pixels tall.",
+   "made": "First a cross of two of our worlds (weak car and light), put together by a fixed rule. Then the model added a rule of its own."
+  },
+  {
+   "world": "j-r1w05",
+   "name": "Leaky tank",
+   "about": "Fly to the green light before it goes out: 5 points. If you are too late you lose a life. If the rocket touches the ground it starts again at the top.",
+   "keys": "Up burns fuel. Left and right steer.",
+   "does": "The rocket stays, but the spare fuel leaks away in two seconds. After the first landing you fall with an empty tank, again and again, and can only steer.",
+   "made": "First a cross of two of our worlds (rocket and light), put together by a fixed rule. Then the model added a rule of its own."
+  },
+  {
+   "world": "j-r1w24",
+   "name": "Windy elbow",
+   "about": "Touch the flag with the yellow hand: 10 points. It is back at once, so stay there if you can.",
+   "keys": "Left and right turn the shoulder, up and down the elbow.",
+   "does": "Close. The forearm keeps turning clockwise. An earlier rule did the same, so now it goes twice as fast, and holding up only slows it down.",
+   "made": "First a cross of two of our worlds (arm and flag), put together by a fixed rule. Then the model added a rule of its own."
+  },
+  {
+   "world": "j-r1w07",
+   "name": "Side wind",
+   "about": "Slide the block to the green light before it goes out: 5 points. If you are too late you lose a life.",
+   "keys": "Arrows push the block.",
+   "does": "The light stays where it is. A steady wind pushes the block to the right.",
+   "made": "First a cross of two of our worlds (block and light), put together by a fixed rule. Then the model added a rule of its own."
+  },
+  {
+   "world": "j-r1w01",
+   "name": "Side engine",
+   "about": "The rocket has a ball on a string. Swing the ball up and catch it: 5 points. If the rocket touches the ground it starts again at the top.",
+   "keys": "Up burns fuel. Left and right steer. Space is the new engine.",
+   "does": "Something else: a second engine on the fire button. It pushes up and to the left, and burns no fuel.",
+   "made": "First a cross of two of our worlds (rocket and ball), put together by a fixed rule. Then the model added a rule of its own."
+  },
+  {
+   "world": "j-r1w09",
+   "name": "Falling pulls",
+   "about": "Move the dot so that the ball on its string swings up, and catch it from below: 5 points.",
+   "keys": "Arrows move the dot.",
+   "does": "Close, but the wrong way round: the dot is pulled to the right while the ball comes down.",
+   "made": "First a cross of two of our worlds (walker and ball), put together by a fixed rule. Then the model added a rule of its own."
+  }
+ ],
+ "crossed": [
+  {
+   "world": "rocket+pusht",
+   "name": "Rocket tug",
+   "short": "Soft landing × Push the T",
+   "about": "Fly against the white T until it sits on the purple one. You get a point each time it comes clearly closer, and 10 when it fits. If the rocket touches the ground it starts again at the top, with a full tank.",
+   "keys": "Up burns fuel. Left and right steer.",
+   "made": "The player of “Soft landing” with the things and the goal of “Push the T”, put together by a fixed rule."
+  },
+  {
+   "world": "rocket+rooms",
+   "name": "Mind the gap",
+   "short": "Soft landing × Two rooms",
+   "about": "Fly through the gap in the wall and touch the green mark on the other side for 5 points. Then the gap and the mark move. If the rocket touches the ground it starts again at the top, with a full tank.",
+   "keys": "Up burns fuel. Left and right steer.",
+   "made": "The player of “Soft landing” with the things and the goal of “Two rooms”, put together by a fixed rule."
+  },
+  {
+   "world": "rocket+traffic",
+   "name": "Low flight",
+   "short": "Soft landing × Jet car",
+   "about": "The faster you fly to the right, the faster the cars come. Two points for every car you leave behind, a life for every one you hit. If the rocket touches the ground it starts again at the top, with a full tank.",
+   "keys": "Up burns fuel. Left and right steer.",
+   "made": "The player of “Soft landing” with the things and the goal of “Jet car”, put together by a fixed rule."
+  },
+  {
+   "world": "rocket+slide",
+   "name": "Space hockey",
+   "short": "Soft landing × Shove the puck",
+   "about": "Bump the white puck so that it stops inside the green ring. You get a point each time it comes clearly closer, and 10 when it stops inside. If the rocket touches the ground it starts again at the top, with a full tank.",
+   "keys": "Up burns fuel. Left and right steer.",
+   "made": "The player of “Soft landing” with the things and the goal of “Shove the puck”, put together by a fixed rule."
+  },
+  {
+   "world": "reacher+cup",
+   "name": "Arm and ball",
+   "short": "Two-joint arm × Ball in a cup",
+   "about": "The arm holds a ball on a string. Swing it up and catch it in the hand: 5 points.",
+   "keys": "Left and right turn the shoulder, up and down the elbow.",
+   "made": "The player of “Two-joint arm” with the things and the goal of “Ball in a cup”, put together by a fixed rule."
+  },
+  {
+   "world": "traffic+cup",
+   "name": "Jet car and ball",
+   "short": "Jet car × Ball in a cup",
+   "about": "The jet car has a ball on a string. Take off, yank the ball up and catch it from below: 5 points.",
+   "keys": "Up or space fires the jets. Left and right swing the ball.",
+   "made": "The player of “Jet car” with the things and the goal of “Ball in a cup”, put together by a fixed rule."
+  },
+  {
+   "world": "mountain+reacher",
+   "name": "Light on the hill",
+   "short": "Weak engine × Two-joint arm",
+   "about": "The engine is still too weak for the hill. Get to the green light before it goes out: 5 points. If you are too late you lose a life. Some of the lights hang out of reach.",
+   "keys": "Left and right.",
+   "made": "The player of “Weak engine” with the things and the goal of “Two-joint arm”, put together by a fixed rule."
+  },
+  {
+   "world": "cup+slide",
+   "name": "Cup and puck",
+   "short": "Ball in a cup × Shove the puck",
+   "about": "Nudge the white puck with the cup so that it stops inside the green ring. You get a point each time it comes clearly closer, and 10 when it stops inside.",
+   "keys": "Arrows move the cup.",
+   "made": "The player of “Ball in a cup” with the things and the goal of “Shove the puck”, put together by a fixed rule."
+  }
+ ],
+ "ours": [
+  {
+   "world": "cartpole",
+   "name": "Balancing pole",
+   "short": "Keep it standing",
+   "about": "Push the cart left and right so that the pole stays up. Every half second it stands is a point. If it falls, you lose a life.",
+   "keys": "Left and right.",
+   "made": "Written by us, after CartPole in stable-envs."
+  },
+  {
+   "world": "mountain",
+   "name": "Weak engine",
+   "short": "Rock your way up",
+   "about": "The engine is too weak for the hill. Roll back and forth until you are fast enough to reach the flag. Each flag is 10 points.",
+   "keys": "Left and right.",
+   "made": "Written by us, after MountainCar in stable-envs."
+  },
+  {
+   "world": "pendulum",
+   "name": "Swing up",
+   "short": "Lift it, then hold it",
+   "about": "Swing the weight up and keep it there. The motor is too weak to lift it in one go. You score while the weight is near the top.",
+   "keys": "Left and right.",
+   "made": "Written by us, after Pendulum in stable-envs."
+  },
+  {
+   "world": "rooms",
+   "name": "Two rooms",
+   "short": "Find the door",
+   "about": "Go through the door and touch the green mark in the other room. Then the wall, the door and the mark all move.",
+   "keys": "Arrows move.",
+   "made": "Written by us, after TwoRoom in stable-envs."
+  },
+  {
+   "world": "pusht",
+   "name": "Push the T",
+   "short": "Line it up",
+   "about": "Push the white T onto the purple one. You get a point each time it comes clearly closer, and 10 when it fits.",
+   "keys": "Arrows move.",
+   "made": "Written by us, after Push-T in stable-envs."
+  },
+  {
+   "world": "reacher",
+   "name": "Two-joint arm",
+   "short": "Touch the light",
+   "about": "Turn the two joints until the tip of the arm touches the green light. After six seconds the light goes out and you lose a life.",
+   "keys": "Left and right turn the shoulder, up and down the elbow.",
+   "made": "Written by us, after Reacher in stable-envs."
+  },
+  {
+   "world": "cup",
+   "name": "Ball in a cup",
+   "short": "Swing, then catch",
+   "about": "The ball hangs from the cup on a string. Swing it up and catch it. Each catch is 5 points.",
+   "keys": "Arrows move the cup.",
+   "made": "Written by us, after the ball-in-cup task in stable-envs."
+  },
+  {
+   "world": "rocket",
+   "name": "Soft landing",
+   "short": "Slow down in time",
+   "about": "Land gently before the fuel runs out: 10 points on the green pad, 2 anywhere else. The band on the rocket is green while you are slow enough. Land too fast and you lose a life.",
+   "keys": "Up burns fuel. Left and right steer.",
+   "made": "Written by us, after the PyFlyt rocket landing in stable-envs."
+  },
+  {
+   "world": "slide",
+   "name": "Shove the puck",
+   "short": "Make it stop in the ring",
+   "about": "Knock the white puck so that it glides into the green ring and stops there. You get a point each time it comes clearly closer, and 10 when it stops inside.",
+   "keys": "Arrows move.",
+   "made": "Written by us, after FetchSlide in stable-envs."
+  },
+  {
+   "world": "traffic",
+   "name": "Jet car",
+   "short": "Hop the traffic jam",
+   "about": "Your car has jets. Hop over the traffic: 2 points for every car you clear, a life for every one you touch. The jets refill on the road.",
+   "keys": "Up or space fires the jets. Right is faster, left is slower.",
+   "made": "Written by us, after RoadsterTrafficJam in stable-envs."
+  },
+  {
+   "world": "blocks",
+   "name": "Room of blocks",
+   "short": "Through your own eyes",
+   "about": "You see the room from the inside. Walk into the green block for 5 points and keep clear of the red ones. They all keep moving.",
+   "keys": "Left and right turn. Up and down walk.",
+   "made": "Written by us, after MiniWorld’s moving blocks in stable-envs."
+  }
+ ],
+ "verdict": "Of the 31 we could compare, the code does what the rule says in two and comes close in eight. In the other 21 it does something else. Some of those accidents are good ones: a wind, a leaking tank, an engine on the side."
+}

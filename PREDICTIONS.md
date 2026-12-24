@@ -673,3 +673,130 @@ none's means: calm 7.14, entertaining 3.97, on topic 8.22, coherent 7.95, 33.2 w
 - **TR6 held, weakly**: Bram's gains, calm prompt / calm edit: calm +2.89 / +0.96, entertaining +1.08 / +0.39, on topic +0.61 / +0.06. Same signs, the edit about a third the size. They part on length: the prompt shortened Bram by 2.6 words, the edit lengthened him by 0.9.
 - **TR7 mixed**: the cosine is −0.007, negative as predicted but within chance (two random directions in 4,096 dimensions differ by about ±0.016). Calm and fun are orthogonal at layer 24, not opposed.
 - **Reading, for PDD**: train calm with on topic; keep brevity out of the same adapter; give fun its own adapter, with an on-topic guard. Caveats: one judge, reading each message alone; six seeds per room; T(fun → topic) = −5.3 is large because topic's own gain is small (+0.28).
+
+## Is there a game in it?, written 2026-12-23 before scoring (`carts/play.js`, `scripts/carts/rescue.js`, `carts/learn.js`)
+
+Fool asked to improve the game dreamer. Its judge only asks whether a cart runs, moves and reacts to the buttons. `carts/play.js` asks whether playing well pays: a player that saves the exact state, tries 15 plans from there with other dice and plays the best one, against seven blind players (nothing, one held button, random). The rule and the player were set on the 18 hand-made games and five fakes, then frozen: 17 of 18 pass, the luck fakes pass 0 of 72 times. (K1, a guess that at least 18 of 20 hand-made games would pass, was dropped when those games became the ones the rule was set on.) Then all 317 playable children of carts-1 and carts-2 were scored (three could not be: two crash when played well, one is too slow; they count as not games).
+
+| | prediction | outcome |
+|---|---|---|
+| K2 | at least a quarter have no game in them | held: 186 of 317 (59%); carts-1 126 of 200, carts-2 60 of 117 |
+| K3 | novelty, which picks the parents, says little about it (rank correlation under .3) | held: −.01 and −.12 |
+| K4 | in carts-1 the share of games falls from generations 1–10 to 21–30 | held in direction, small: 40% to 34% |
+| K5 | every playable cart restores exactly | 335 of 337; the other two crash |
+| K6 | a child whose first parent is a game is at least twice as likely to be one | held: 112 of 165 (68%) against 19 of 152 (13%). Children are mostly near-copies of their parents, which is part of why |
+| K7 | tuning numbers by play turns at least 1 in 4 of 64 dead games into games | missed: 14 (22%) |
+| K8 | at least twice as many as the old tuning, by action | held as written: 14 against 3 (random changes: 5). But counting each family of near-copies once it is 8 of 32 against 3, six families better and one worse (p = .13) |
+| L1 | a small network learns at least half of 30 random games that pass | held: 17 of 30 |
+| L2 | and at most 3 of 30 that fail | held: 1 of 30. That one gets 97% of the points by holding up; the network found the rest |
+
+What it means for the dreamer: breed from games. The judge also has a fault: it stops any frame that takes over 50 ms of real time, and on a busy Mac that fails good carts (`carts/play.js` and `carts/card.js` have no such clock).
+
+## Does an agent cope when a knob turns?, written 2026-12-23 before the run (`carts/turned.js`)
+
+Seven of our eleven worlds, the ones the small network of `carts/learn.js` can learn; three training seeds; 3,840 games each. One agent practises with the knobs as written ("still"), one with new values every generation, each between half and double ("moving"). Then one knob at a time is halved or doubled, leaving out settings where the good player can't win either: 32 settings, 96 tests per kind. An agent copes if it beats the best blind player on all three test seeds, by 2 or more on average.
+
+| | prediction | outcome |
+|---|---|---|
+| T1 | still copes with fewer than half of the turned settings | missed: 60 of 96 |
+| T2 | moving copes with more | 67 of 96, so as written yes, but not a real difference: better in 7 of the 32 settings, worse in 3, the same in 22 (p = .34) |
+| T3 | and pays for it: a lower score with the knobs as written in at least 4 of the 7 worlds | missed: 3 of 7. In the rocket world it scores twice as much (33 against 16) |
+
+The difference sits in two worlds, the hill (6 of 6 against 2) and the rocket (14 of 15 against 11). On the hill the still agents had learned one rhythm.
+
+## Dreaming small worlds, written 2026-12-23 before the first run (`dream/worlds.py`)
+
+LLaDA-8B and eleven miniatures of tasks from stable-envs. A world "can be solved" if the good player of `carts/play.js` beats every blind one.
+
+- **W1** first drafts that run before any repair: changing one function > crossing two worlds > rewriting to fit a new idea > just asking, and just asking under 1 in 5
+- **W2** of the children that run, at least 1 in 3 can be solved
+- **W3** every child that runs restores exactly
+- **W4** at least 3 solvable children have a function less than 70% like any hand-written one
+- **W5** repairs get at least half of the broken first drafts running
+
+Added 24 Dec, before worlds-3, when crossing became "one world's player, the other's things and goal" instead of swapping functions at random:
+- **W6** at least 1 in 4 second chances gives a world that can be solved
+- **W7** after the model has gone over them, at least half of the crosses can still be solved
+- **W8** so can at least 1 in 3 of the children that changing and rewriting make from such crosses
+
+Added 24 Dec, before worlds-6, when the model was asked only to add one new rule to a cross that works:
+- **W9** at least half of these twists can be solved
+- **W10** at least half of the drafts that run change something: with the same dice and buttons the game goes another way
+- **W11** in at least a third of the twists that can be solved, the new lines do what the model said they would (read by me)
+
+### Outcomes
+
+Ten runs in one night, `runs/worlds-1` to `-10`, because the method changed as we learned what this model can't do. Every finished child counts; seven more starts were stopped after 0 to 3 children for faults in the program. `scripts/carts/cross.py --merge` puts everything into one run, `runs/worlds-all`.
+
+| how to make a world | tries | ran at once | ran in the end | can be won |
+|---|---|---|---|---|
+| just ask: one world as an example, all six pieces written at once | 3 | 1 | 3 | 1 |
+| rewrite one piece of a world | 6 | 3 | 6 | 4 |
+| think of a new world, rewrite two or three pieces to fit | 5 | 3 | 4 | 1 |
+| swap pieces of two worlds at random, mend the seams | 5 | 2 | 3 | 1 |
+| a second chance for a world that can't be won | 1 | 0 | 0 | 0 |
+| one world's player, another's things and goal; no model | 72 | 70 | – | 45 |
+| the same, and the model goes over it | 16 | 15 | 15 | 8 |
+| the model adds one new rule to a cross that can be won | 51 | 26 | 49 | 34 |
+
+- **W1** missed (runs 1 and 2): rewriting to fit an idea 2 of 4, changing one function 2 of 4, swapping 2 of 5, just asking 1 of 3. Too few to rank.
+- **W2** held: 5 of 13 in those two runs, 49 of 80 in all ten.
+- **W3** held: all 80, and all 70 crosses made without a model.
+- **W4** held in the letter (4), not in spirit. Just asking gave one world that can be won: the balancing pole under a new name, with the pole missing from the picture. Swapping gave the pole again.
+- **W5** held: 6 of 10 in runs 1 and 2.
+- **W6** 0 of 1, no answer.
+- **W7** held, just: 8 of 16. The rule alone gives the same verdict for all eight pairs we can compare. The model changes 6% of the tokens, names and numbers mostly, and what a world is about stays the same.
+- **W8** 2 of 3, too few.
+- **W9** held: 31 of 48. All their parents could be solved. With the last version of the program 30 of 30 ran and 21 could be solved.
+- **W10** held: 35 of 50 in runs 9 and 10, where the check compares pictures and scores. Another 23 drafts didn't run.
+- **W11** missed: 2 of 31, and 8 more come close. All 31 are listed with their code in `scripts/carts/worlds_rules.json`.
+
+**What it comes to.** The best way to a new world has no model in it: give one world's player another world's things and goal, by a fixed rule (`mix()`); 70 of 72 pairs run and 45 can be won. The model can think of a sensible rule in words, and it can write a line of code that runs, but the two are seldom the same: "the rocket disappears when the light goes out" became `tank--;`. What helped it most: six examples of rules in code, less to read, about two tokens a pass, and keeping only the fewest lines that change the picture or the score.
+
+The small agent of `carts/learn.js` learned 13 of the 25 crosses it was tried on and 20 of the 34 worlds with a new rule that can be won.
+
+## Dreaming whole levels, written 2026-12-24 before any training ([`dream/levels.py`](dream/levels.py))
+
+Fool, 2026-12-24: keep dreaming the Atari games, perhaps with byte-diffusion, and some day a whole Mario, Zelda or Metroid level. A level can be written as a page of letters, one letter for each tile. So here byte-diffusion's recipe dreams the place, and the rules stay fixed.
+
+**The games** (`carts/levels.js`): one hero, one alphabet of ten tiles, 2,048 tiles a level. *Jungle*: run and jump, 16 × 128. *Cave*: the same hero, 32 × 64; boots that jump twice as high lie somewhere, and the flag can't be reached without them. *Dungeon*: seen from above, eight rooms, a key and a locked door. **The judge** is a search over exact saved moments. A level can be finished if it finds a way, and the tape of buttons is played again as proof.
+
+**The first levels** come from three plain level makers of about twenty lines each: 2,000 a game, all finished by the judge.
+
+**The dreamer**: under a million numbers. It hides a random share of the letters and learns to guess them, then fills in a blank page in 64 passes. **Mending**: where the good player is stuck, a box of about 10 × 10 tiles around the first wall in its way is hidden and dreamed again, up to six times. **Harder**: eight rounds of dreaming 256 levels a game, playing them, keeping the 500 hardest that can be finished (jumps needed in the jungle, seconds needed in the other two; caves must need the boots, dungeons a key), and training a little on those.
+
+**What counts.** Changed still before any training: a quarter of the levels made of random letters could be “finished”, because the flag happened to lie next to the start. So a level only counts as *proper* if it has one start and one flag and the way asks for something: a hundred tiles of jungle, a key for a door, or the boots. Every method gets the same help with the first part: extra starts and flags are wiped, and a missing one is put on a random spot to stand on.
+
+**Another rule from before the training.** A first try of the random edits filled its pool with near-copies (four tiles of 2,048 apart). So for the model and the random edits alike, a level that differs from a kept one in fewer than 3% of its tiles stays out.
+
+- **D1**: from a blank page, before any mending, 50% or more of the jungles are proper levels, 25% of the dungeons, 20% of the caves.
+- **D2**: after up to six mends 80%, 60% and 50%. Mending where the player is stuck beats mending at a random place by ten points or more in all three games.
+- **D3**: a chain of columns cut from the plain levels (each next column one that followed this one somewhere) does about as well in the jungle, within 15 points, and makes under 10% proper levels in the other two.
+- **D4**: it doesn't copy. The longest stretch of columns shared with a training level is no longer than between two plain levels.
+- **D5**: after eight rounds a freshly dreamed jungle needs at least 1.5 times as many jumps as at the start, and dungeons and caves take at least 1.4 times as long.
+- **D6**: the same rounds without choosing (keep any that can be finished) stay within 10% of the start.
+- **D7**: random edits with the same judge and the same number of plays, no model, climb at least as fast in the jungle, and fall behind in the dungeon and the cave, where a change has to keep the walls whole.
+- **D8**: LLaDA, just asked for a jungle with two examples to go by, gets at most 1 of 5 that can be finished.
+
+Added the same day, after the first two models were weak and a third one was better, and before running it. *Typos*: patches of 3 × 3 tiles that occur in none of the practice levels. Levels nobody practised on have none in the jungle and the cave, and about one in the dungeon.
+
+- **D9**: one level at a time. The same 48 plain levels a game, the same judge, 40 tries each. A piece is hidden and dreamed again (every third time in the dungeon and the cave the things are picked up and find new places), and stays if the good player needs longer. Chance does the same with boxes from other levels, random letters and random places. Chance gains at least as much in the jungle and no less than two thirds as much in the other two. But its levels end with three times as many typos as the model's in all three games.
+
+Changed the same day, after seven models that dreamed ruins instead of dungeons. The practice dungeons have their doorways in the middle of the walls now, as in Zelda; before, a doorway could be anywhere along its wall. Every game has its own network of a million numbers. And a page is dreamed in layers: first the passages (the ten doorways of a dungeon, the three floors of a cave with a shaft through each), then the walls, then the few things that everything hangs on (the door before the flag, the start and the key), then the rest. The methods without a model were run again on the new dungeons.
+
+- **D10**, written before the run: the same network, the same practice levels and the same number of steps, but without layers, so that any letter can come at any time. With layers at least 20 points more of the dungeons are proper, straight from a blank page. In the cave the difference is less than 15 points.
+
+### Outcomes
+
+2026-12-24. The first design failed: straight from a blank page 18, 0 and 2% proper levels (jungle, dungeon, cave), so by its own terms D1 was wrong. The numbers below are for the last design, the one D10 describes, on dungeons whose maker had changed in between. 192 levels a game; D9 has 48.
+
+- **D1**: holds for the last design: 100, 79 and 78%.
+- **D2**: half right. After six mends 100, 82 and 97%. But mending where the player is stuck is not ten points better than a random place: 100, 80 and 91%. If too easy levels are mended as well, up to eight times, it is 100, 100 and 99%.
+- **D3**: wrong. Chains of columns make 52% proper jungles when each column fits the last one and 88% when it fits the last four; dungeons 12 and 20%; caves 13 and 94%. Those caves are mostly copied: 56 of 64 columns in a row from one level.
+- **D4**: holds. The middle dreamed level shares 24, 8 and 12 columns in a row with a practice level, exactly as a new plain level does. The longest single stretches are 40, 12 and 24, against 36, 12 and 20.
+- **D5**: right in two of three. A fresh dungeon takes 25.1 s after eight rounds instead of 13.8 (1.8 times), a cave 11.7 instead of 7.5 (1.55). A jungle needs 14 jumps instead of 11, only 1.3 times. A price: straight from a blank page 49% of the caves are proper after practice, 72% before.
+- **D6**: holds at the end: 0, 4 and 3% from the start.
+- **D7**: wrong in the jungle, right in the other two. The middle one of the 500 kept levels: 14 jumps with random edits, 15 with the model; 19.7 s against 25.1 in the dungeon; 12.8 against 13.5 in the cave (at the same number of plays, 3,200; 14.4 at the end, after 4,650).
+- **D8**: wrong as written. LLaDA's five jungles can all be finished, because they are copies: 0 to 2% of the tiles differ from one of the two levels it was shown. Asked for the other two as well, it gets 4 of 5 dungeons and 1 of 5 caves; those five differ by 0.2 to 4.4%.
+- **D9**: mixed. Jungle: chance 10.8 to 16.0 jumps, the model to 15.5, as predicted. But in the other two chance gains only 56% and 50% as much as the model (dungeon 15.1 to 18.0 s against 20.3; cave 8.2 to 10.9 against 13.5). Typos: 54 against 10, 13 against 7, 13 against 4, so three times as many in the jungle and the cave, and twice as many in the dungeon.
+- **D10**: right in the dungeon, wrong in the cave. Without layers 31% of the dungeons are proper, with layers 79. In the cave it is 36 against 78, and I had expected hardly a difference. One network each, one seed.

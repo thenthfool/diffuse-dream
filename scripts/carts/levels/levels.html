@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dreamed levels · Diffuse Dream</title>
+<meta name="description" content="A small diffusion model dreams whole levels of three little games, in your browser. Watch it, play them, or paint half a level and let it fill in the rest.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
+<style>
+/*CSS*/
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{font:400 15px/1.2 var(--px)}.tabs button[aria-pressed=true]{border-style:inset;background:var(--paper2)}
+.mapbox{overflow-x:auto;overflow-y:hidden;border:4px inset var(--hi);background:#0b0b12}.mapbox canvas{display:block;width:100%;image-rendering:pixelated}.mapbox.tall{max-width:820px;margin:0 auto}
+.status{min-height:3.1em;margin:10px 0 4px}.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:0 0 18px}.tools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 6px;min-width:62px;font-size:.88rem;font-weight:400}.tools canvas{width:24px;height:24px;image-rendering:pixelated}.tools button[aria-pressed=true]{border-style:inset;background:var(--paper2);outline:3px solid #f2a93b;outline-offset:-1px}
+.hint{margin:14px 0 8px}.levels{display:grid;gap:10px;list-style:none;margin:0;padding:0;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.levels.long{grid-template-columns:minmax(0,1fr)}.levels button{width:100%;padding:6px;text-align:left;font-weight:400;font-size:.95rem;display:block}.levels canvas{display:block;width:100%;image-rendering:pixelated;margin:0 0 5px}
+.pick{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}.pick button{font-weight:400;padding:4px 10px}.pick button[aria-pressed=true]{border-style:inset;background:var(--paper2)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pad.above .fire{visibility:hidden}@media(max-width:820px){.mapbox.long canvas{width:980px;max-width:none}}
+</style></head><body><div class="wrap">
+<nav class="top" aria-label="Site"><a href="../">← Diffuse Dream</a><a href="worlds.html">Dreamed worlds</a><a href="arcade.html">The dreamed arcade</a></nav>
+<h1>Dreamed levels</h1>
+<p class="lede">/*LEDE*/</p>
+<section class="win" id="stage"><div class="bar"><span id="name"></span><span id="mode"></span></div><div class="in">
+<div class="tabs" role="group" aria-label="Pick a game"><button data-game="jungle">Jungle</button><button data-game="dungeon">Dungeon</button><button data-game="cave">Cave</button><button data-game="endless">Without an end</button></div>
+<div class="mapbox" id="mapbox"><canvas id="map" role="img" aria-label="Map of the whole level"></canvas></div>
+<p class="status" id="status"></p><p class="sr" id="tell" aria-live="polite"></p>
+<div class="ctl"><button id="dream">Dream a new level</button><button id="fill" hidden>Fill in the holes</button><button id="harder" hidden>Make it harder</button><span class="pick" id="who" role="group" aria-label="Which dreamer"></span></div>
+<p class="hint" id="hint">Or paint on the map yourself. Hide a piece, and the model fills it in so that it fits.</p>
+<div class="tools" id="brushes" role="group" aria-label="Brushes"></div>
+<div class="play"><div><div class="screen"><canvas id="cv" width="128" height="128" role="img" aria-label="The game"></canvas><p class="say" id="say"></p></div>
+<div class="pad" id="pad"><div class="dirs"><span></span><button data-b="4" aria-label="up">▲</button><span></span><button data-b="1" aria-label="left">◀</button><button data-b="8" aria-label="down">▼</button><button data-b="2" aria-label="right">▶</button></div><button class="fire" data-b="16">jump</button></div></div>
+<div><p id="about"></p><p class="mute" id="keys"></p><div class="ctl"><button id="go">Play</button><button id="watch">Watch the good player</button></div>
+<table class="board" id="times"><thead><tr><th></th><th>time</th><th>falls</th><th>coins</th></tr></thead><tbody><tr class="you"><td>you</td><td id="ys">–</td><td id="yf">–</td><td id="yc">–</td></tr><tr><td>the good player</td><td id="gs">–</td><td id="gj">–</td><td id="gc">–</td></tr></tbody></table>
+<table class="board" id="miles" hidden><thead><tr><th>tiles</th><th>falls left</th><th>coins</th><th>your best</th></tr></thead><tbody><tr class="you"><td id="far">0</td><td id="left">3</td><td id="gold">0</td><td id="best">–</td></tr></tbody></table>
+<p class="out" id="out" aria-live="polite"></p></div></div></div></section>
+<section class="win" id="past"><div class="bar"><span>dreamed earlier</span><span>click one to play it</span></div><div class="in"><ul class="levels" id="shelf"></ul></div></section>
+/*BODY*/
+</div>
+<!--end-->
+<script id="engine">
+/*ENGINE*/</script>
+<script id="worker" type="text/plain">
+/*WORKER*/</script>
+<script>
+(() => {
+/*VIEW*/
+/*JS*/
+})();</script></body></html>

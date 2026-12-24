@@ -698,7 +698,6 @@ def main():
     <a href="dreamland-more.html#labyrinth">Interactive Labyrinth viewer →</a>
     <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/sit3.py">Night 3 code ↗</a>
     <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/labyrinth.py">Labyrinth code ↗</a>
-    <a href="monitor.html">Next: Judge in the Loop →</a>
   </footer>
 </div>
 </body></html>

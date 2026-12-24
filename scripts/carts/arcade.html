@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The dreamed arcade · Diffuse Dream</title>
+<meta name="description" content="Tiny games written by a diffusion model that rewrites bits of older ones. Play the ones where playing well pays off.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
+<style>
+/*CSS*/</style></head><body><div class="wrap">
+<nav class="top" aria-label="Site"><a href="../">← Diffuse Dream</a><a href="levels.html">Dreamed levels</a><a href="worlds.html">Dreamed worlds</a><a href="./">The first run, step by step</a></nav>
+<h1>The dreamed arcade</h1>
+<p class="lede">A diffusion model wrote these games by rubbing out pieces of older ones and filling in the gaps. Most of what it writes runs. Fewer than half of those are really games. Here are ten that are, and a way to tell.</p>
+<section class="win" id="stage"><div class="bar"><span id="name"></span><span id="mode"></span></div><div class="in"><div class="play">
+<div><div class="screen"><canvas id="cv" width="64" height="64" role="img" aria-label="The game"></canvas><p class="say" id="say"></p></div><div class="time" aria-hidden="true"><i id="time"></i></div>
+<div class="pad" id="pad"><div class="dirs"><span></span><button data-b="2" aria-label="up">▲</button><span></span><button data-b="0" aria-label="left">◀</button><button data-b="3" aria-label="down">▼</button><button data-b="1" aria-label="right">▶</button></div><button class="fire" data-b="4">fire</button></div></div>
+<div><p id="about"></p><p class="mute" id="keys"></p>
+<div class="ctl"><button id="go">Play</button><button id="watch">Watch the good player</button><button id="teach">Train an agent</button><button id="back" disabled>Back 2 seconds</button></div>
+<div id="school" class="school" hidden><svg id="curve" viewBox="0 0 380 64" role="img"></svg><p id="lesson"></p></div>
+<table class="board"><thead><tr><th>20 seconds, same dice</th><th>points</th><th>lives lost</th><th>total</th></tr></thead><tbody><tr class="you"><td>you</td><td id="yp">–</td><td id="yl">–</td><td id="yt">–</td></tr><tr id="agent" hidden><td>the agent</td><td id="ap"></td><td id="al"></td><td id="at"></td></tr><tr><td>the good player</td><td id="gp"></td><td id="gl"></td><td id="gt"></td></tr><tr><td id="rn"></td><td id="rp"></td><td id="rl"></td><td id="rt"></td></tr></tbody></table><p class="mute small">Losing a life costs 5 points. Running out starts the game again.</p>
+<p class="out" id="out" aria-live="polite"></p></div></div>
+<p id="made" class="made"></p><details id="code"><summary>See the code</summary><p class="mute small" id="legend"></p><pre id="src"></pre></details></div></section>
+<section class="win"><div class="bar"><span>ten good ones</span><span>the good player is at the controls</span></div><div class="in"><ul class="shelf" id="shelf"></ul></div></section>
+<section class="win"><div class="bar"><span>which ones are games?</span></div><div class="in text">
+<p>The dreamer already throws out whatever crashes, freezes or ignores the buttons. What is left can still be empty: things move, you press, and nothing you do matters. So each one now gets a harder question. <b>Does playing well pay?</b></p>
+<p>Two kinds of player find out. The blind ones hold one button, press at random or do nothing. The good one saves the game four times a second, tries 15 plans from that exact moment, with different luck than it will really get, and plays the best. If it can’t beat the best blind player in three games out of three, there was nothing there to be good at.</p>
+<figure><div class="fams" id="fams"></div><figcaption>Every square is a dreamed game that runs, {{n}} in all. The {{games}} filled ones passed. <b>Click any square to play it</b>, the empty ones too.</figcaption></figure>
+<p style="margin-top:14px">Something that starts from nothing mostly agrees. We let a tiny network practise in 60 of these, 3,840 games in each. It learned 17 of the 30 that passed, and 1 of the 30 that didn’t. “Train an agent” does the same thing while you watch.</p></div></section>
+<section class="win"><div class="bar"><span>what that says about the dreamer</span></div><div class="in text">
+<p><b>It has been choosing the wrong parents.</b> So far it breeds from the games that behave least like the others. That turns out to say nothing about whether a game is any good (rank correlation {{rho1}} in the first run, {{rho2}} in the second). But being a game runs in families: {{pgg}}% of a game’s children are games, and only {{png}}% of the others’ are. The next run should breed from games.</p>
+<p><b>It rarely writes anything new.</b> The typical function it writes is {{like}}% the same as one we wrote by hand. The new games come from swapping parts and changing numbers. When it does write something really different, the game usually breaks: {{pnew}}% of those are games, against {{pold}}% of the rest.</p>
+{{rescue}}</div></section>
+<section class="win"><div class="bar"><span>what the test can’t see</span></div><div class="in text">
+<p><b>It isn’t a test of fun.</b> It only shows that skill is worth something. The good player also reads the game’s memory, not its picture, so it doesn’t mind when your piece has left the screen. That happened in {{unseen}} of the games that passed.</p>
+<p><b>It can’t tell a rule from a cheat.</b> In <a href="#carts-2/g07c04">this sheep game</a> the fire button drops a new sheep straight into the pen. In {{crash}} other carts, playing well crashed the game, which the old check never noticed.</p>
+<p class="mute">Saving a game exactly and trying many futures from one moment is an idea from <a href="https://github.com/galilai-group/stable-envs">stable-envs</a>, a library of fast simulated worlds for training agents. It is also what makes “Back 2 seconds” work. The rule was fixed on 18 hand-made games and five fakes before any dreamed game was scored. 17 of the 18 pass; none of the fakes do. The model is LLaDA-8B, running on one Mac. The names and descriptions of the ten are ours.</p></div></section>
+</div>
+<script>
+/*JS*/</script></body></html>

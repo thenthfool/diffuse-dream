@@ -1,0 +1,22 @@
+<section class="win"><div class="bar"><span>dreamed</span><span>a cross, plus one new rule by the model</span></div><div class="in"><ul class="shelf" id="dreamed"></ul></div></section>
+<section class="win"><div class="bar"><span>crossed</span><span>one world’s player, another world’s goal</span></div><div class="in"><ul class="shelf" id="crossed"></ul></div></section>
+<section class="win"><div class="bar"><span>cross them yourself</span><span>10 players × 8 goals</span></div><div class="in">
+<p>Each row is a player with its physics, each column something to do. Click a square to play it.</p>
+<div id="mix" class="mix"></div>
+<p class="mute small"><i class="key"></i>can be won &nbsp; <i class="key no"></i>can’t, or a blind player does as well &nbsp; <i class="key us"></i>one of ours &nbsp; × doesn’t run. The pole and the weight score by themselves, whatever the goal.</p></div></section>
+<section class="win"><div class="bar"><span>ours</span><span>what it started from</span></div><div class="in"><ul class="shelf" id="ours"></ul></div></section>
+<section class="win"><div class="bar"><span>can it dream a world?</span></div><div class="in text">
+<p>Every world has to answer four questions. Does it run? If you save it halfway and carry on from there, does everything come out the same? Can it be won, so that a good player beats one with its eyes shut? And does each knob change anything?</p>
+<p>First we just asked for a new world. Of three tries one could be won, and that was our balancing pole under a new name, “pool”, with the pole missing from the picture. Swapping pieces of two worlds at random gave us the pole once more, and worlds with nothing to do. What did work needs no model at all: take the player and the physics of one world, and the things and the goal of another. Of 72 such pairs {{rran}} run and {{rwin}} can be won.</p>
+{{table}}
+<p>So the model got a smaller job. It takes a cross that works, thinks of one new rule, and writes a few lines of code for it. Nearly all of those worlds run, and two in three can be won. But its words and its code are two different things.</p>
+<p>{{verdict}}</p>
+{{every}}
+</div></section>
+<section class="win"><div class="bar"><span>does practice carry over?</span></div><div class="in text">
+<p>That is what the knobs are for. An agent may have learned to balance a pole, or only to balance <i>this</i> pole. Train one, turn a knob, and see.</p>
+<p>We tried it on the seven of our worlds that this little agent can learn, with three agents in each. When one knob was halved or doubled they still coped 60 times out of 96. The usual cure is to practise with the knobs moving all the time. Here it made little difference: 67 out of 96. It helped most on the hill. Agents that had only practised on one slope coped with a new one 2 times out of 6, and the others 6 out of 6.</p></div></section>
+<section class="win"><div class="bar"><span>what these aren’t</span></div><div class="in text">
+<p><b>They aren’t stable-envs worlds.</b> We made small copies of eleven of its tasks for our own toy console, 64 pixels wide with five buttons, so that the model can hold a whole world in mind at once.</p>
+<p><b>Winnable isn’t the same as learnable.</b> The good player tries its plans out on an exact copy of the world before it moves. The agent has no such copy, and has to find out by trying. It learned seven of our eleven, {{clearn}} of the {{cn}} crosses we tried it on, and {{tlearn}} of the {{tn}} worlds with a new rule that can be won.</p>
+<p class="mute">The model is LLaDA-8B, running on one Mac. On the top shelf the rules and their code are the model’s, the names and descriptions are ours. To show it what we meant, we gave it three rules in words and six in code, and you can hear some of them in its answers.</p></div></section>
