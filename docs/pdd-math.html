@@ -65,7 +65,7 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 
 <header><p class="eyebrow">PDD · mathematical walkthrough</p>
 <h1>Two optimization problems</h1>
-<p><a href="pdd.html">← Research proposal</a> · <a href="pdd-project.html">Student project</a> · <a href="#one-byte">Try the example</a></p>
+<p><a href="pdd.html">← Research proposal</a> · <a href="pdd-project.html">Byte-scale proposal</a> · <a href="#one-byte">Try the example</a></p>
 </header>
 <section id="gradient-paths"><p>In the matched byte experiment, both methods seek an adapter <var>θ</var> that lowers a frozen evaluator's cost <var>C</var><sub>φ</sub>(<var>c</var>, <var>y</var>) on new replies. The base model stays frozen. The key difference is the optimization problem we solve to obtain an update.</p>
 
@@ -280,12 +280,12 @@ padding:0 0 12px;margin:0 0 18px;border-bottom:1px solid var(--line,#d9e0e6)}
 </details>
 
 <h2 id="matched-test">The decisive comparison</h2>
-<p>Use the same learned evaluator and adapter capacity for reward filtering or policy gradients, exact soft targets, and gradient-estimated soft targets. Measure held-out accuracy, retention and cost to reach both. Exact candidate costs tell us whether dense feedback helps; replacing them with gradients tests whether that feedback can be obtained cheaply. <a href="pdd-project.html#steps">Student experiment and milestones.</a></p>
+<p>Use the same learned evaluator and adapter capacity for reward filtering or policy gradients, exact soft targets, and gradient-estimated soft targets. Measure held-out accuracy, retention and cost to reach both. Exact candidate costs tell us whether dense feedback helps; replacing them with gradients tests whether that feedback can be obtained cheaply. <a href="pdd-project.html#steps">Experimental plan and milestones.</a></p>
 </section>
 <details id="objective"><summary>Chat-specific implementation</summary>
 <p>For Bram, LLaDA scores its top 64 candidates under two complementary reply masks. <code>Teacher.score</code> estimates and standardizes candidate costs. <code>Teacher.open</code> checks actual substitutions before permitting a tilt. The target is the frozen autoregressive actor's distribution, conditioned on the same prefix, reweighted by the verified costs. Unchecked positions retain their base odds.</p>
 <p>The tokenizer bridge aligned 97% of positions in 225 replies and mapped 99.9% of top-candidate mass. The editor can see both sides of a gap; Bram generates left to right. <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/pdd.py">Specification and implementation.</a></p>
 </details>
-<footer class="foot"><a href="pdd.html">← Research proposal</a><a href="pdd-project.html">Student project</a><a href="bytes.html">Byte experiments</a></footer>
+<footer class="foot"><a href="pdd.html">← Research proposal</a><a href="pdd-project.html">Byte-scale proposal</a><a href="bytes.html">Byte experiments</a></footer>
 
 </div><script>const openObjective=()=>{if(location.hash==="#objective"){const d=document.getElementById("objective");d.open=true;d.scrollIntoView()}};openObjective();addEventListener("hashchange",openObjective);</script></body></html>

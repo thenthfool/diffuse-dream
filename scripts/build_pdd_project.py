@@ -1,4 +1,4 @@
-"""Agent: Plover (Claude Code) · 2026-12-22 · writes docs/pdd-project.html, the student brief for PDD on a laptop
+"""Agent: Plover (Claude Code) · 2026-12-22 · writes docs/pdd-project.html, the byte-scale PDD research proposal
 
 The brief was first written into docs/pdd.html (692ab5a). It now has its own page, so the proposal can make its argument and
 the brief can say what to do. The starter's results come from runs/pdd-starter/s*.txt, the plain output of
@@ -84,13 +84,13 @@ def main():
     assert gap[lo] >= 20 and abs(gap[hi]) <= 5 and gap[lo] > gap[ns[1]] > 0, gap
     verdict = f"""<p>With only {lo} drafts, the edit is far ahead: {m(("edit", lo), "obeys")}% against {m(("grade", lo), "obeys")}%. It can learn from a wrong draft, while the grade has to throw that draft away. But the lead shrinks fast. By {hi} drafts the two are {"level" if gap[hi] == 0 else f"{abs(gap[hi])} points apart"}, even though this editor knows every answer. So an editor may only be worth its price when drafts are scarce or expensive. That is the thing to pin down.</p>"""
     body = f"""
-<header><p class="eyebrow">Student project · all you need is a laptop</p>
+<header><p class="eyebrow">Research proposal · Byte Diffusion</p>
 <h1>Can an edit teach more cheaply than a grade?</h1>
 <p class="lede">Most models learn new habits from grades: write a reply, get a score, do more of what scored well. An editor could say more. It could point at the letter that’s wrong and say what it would rather see. But an editor costs more than a grader, so is it worth it?</p>
-<p class="lede">We don’t know yet. You can help find out, with a model small enough to train on a laptop, on a task where you always know the right answer.</p>
-<p class="status"><b>What you’d find out:</b> how much a model learns per unit of computing from grades, from corrections, and from an editor’s full opinion. A clear “no, it isn’t worth it” is a good result. The larger question behind this is in <a href="pdd.html">the PDD proposal</a>.</p></header>
+<p class="lede">We propose a controlled comparison using a laptop-scale byte denoiser. A naming task with known answers lets us measure the quality and compute cost of each form of feedback.</p>
+<p class="status"><b>Research question</b> how much a model learns per unit of computing from grades, from corrections, and from an editor’s full opinion. A clear “no, it isn’t worth it” is a good result. The larger question behind this is in <a href="pdd.html">the PDD proposal</a>.</p></header>
 
-<section id="start"><h2>Start here</h2>
+<section id="start"><h2>Reproduce the pilot</h2>
 <p>The model is <a href="{REPO}">Byte Diffusion</a>: one readable PyTorch file. It learns to fill in missing letters. Install it and run its tests.</p>
 <pre class="code"><code>git clone {REPO}.git
 cd byte-diffusion
@@ -104,7 +104,7 @@ python -m unittest discover -s tests</code></pre>
 <p>The model sees a request and three words, and has to write a name in the style it was asked for.</p>
 <figure><div class="rec"><div><b>the request</b><code>Use CONSTANTS.</code></div><div><b>the words</b><code>page user time</code></div><div class="r"><b>the reply, which it writes</b><code>PAGE_USER_TIME</code></div></div>
 <figcaption>Each part is 16 bytes, so a row is 48. Only the reply is ever hidden or changed.</figcaption></figure>
-<p>We give it a bad habit first. In its training data only 40% of the replies follow the request, and the rest use snake_case whatever was asked. So it mostly ignores you, and your job is to teach it to listen. There are two things to measure:</p>
+<p>We give it a bad habit first. In its training data only 40% of the replies follow the request, and the rest use snake_case whatever was asked. This creates a deliberately biased base model whose instruction following can be measured before and after training. There are two things to measure:</p>
 <ul><li><b>Does it obey?</b> The share of exactly right names, in the three styles that aren’t its habit. The names are new to it, though it has usually seen the same three words in another order.</li>
 <li><b>Does it forget?</b> With no request at all, it should still use snake_case. Lessons tend to spill over.</li></ul></section>
 
@@ -112,7 +112,7 @@ python -m unittest discover -s tests</code></pre>
 <div class="tbl"><table class="main"><thead><tr><th>Lesson</th><th class="n">Usable drafts</th><th class="n">Obeys</th><th class="n">Keeps its habit</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="small" style="margin-top:12px">Mean of three seeds, on development names. Obeys, seed by seed: {"; ".join(f"grade {n}: {each(('grade', n), 'obeys')}, edit {n}: {each(('edit', n), 'obeys')}" for n in ns)}. Every student gets the same number of updates.</p>
 {verdict}
-<div class="call"><h3>Don’t celebrate yet</h3><p>This editor was handed the answer key. For every hidden letter it knows exactly which byte is right, so of course its lessons are good. The result says your training loop works. The research begins when you take the answer key away, and the editor has to learn what a good reply looks like.</p></div></section>
+<div class="call"><h3>What remains to test</h3><p>This editor was handed the answer key. For every hidden letter it knows exactly which byte is right, so of course its lessons are good. This is an implementation check with privileged supervision. The proposed experiment replaces the oracle with a learned evaluator shared by all arms.</p></div></section>
 
 <section id="ways"><h2>Four ways to teach</h2>
 <p>Start every student from the same model, and give each the same drafts.</p>
@@ -125,21 +125,21 @@ python -m unittest discover -s tests</code></pre>
 <p>Two controls keep you honest: the untouched base model, and an editor that refills letters with no goal at all.</p>
 <div class="call" id="gradient-check"><h3>See where the gradients go</h3><p>The <a href="pdd-math.html#gradient-paths">mathematical walkthrough</a> shows three computational graphs: policy gradients from a scalar reward, soft targets from a frozen editor, and a direct feature-loss gradient into the adapter. Download <a href="assets/pdd_gradient_check.py" download><code>pdd_gradient_check.py</code></a> and run it next to <code>byte_diffusion.py</code> at the pinned revision. It traces actual input and LoRA gradients, verifies them against the soft-target formula and a finite-difference check, and uses random weights to isolate the graph.</p><pre class="code"><code>python pdd_gradient_check.py</code></pre><p class="small">The starter above already runs the reward-filtering and oracle soft-target comparison. The diagnostic also enumerates all 256 discrete swaps and checks the exact expected-cost gradient. Explore the <a href="pdd-math.html#one-byte">single-byte credit assignment applet</a> to see when sparse grades contain useful information.</p></div></section>
 
-<section id="steps"><h2>The project, step by step</h2>
+<section id="steps"><h2>Experimental plan</h2>
 <ol class="miles">
-<li><div><h3 id="byte-start">Get to know the model</h3><p>Read <a href="{REPO}/blob/{REV}/byte_diffusion.py">byte_diffusion.py</a>, then do the <a href="#exercise">first exercise</a> below. It takes seconds to run.</p>
-<p class="done"><b>Done when</b> you can explain why filling in both letters at once goes wrong, and filling them in one at a time doesn’t.</p></div></li>
+<li><div><h3 id="byte-start">Get to know the model</h3><p>Read <a href="{REPO}/blob/{REV}/byte_diffusion.py">byte_diffusion.py</a>, then do the <a href="#exercise">minimal sampling check</a> below. It takes seconds to run.</p>
+<p class="done"><b>Milestone:</b> you can explain why filling in both letters at once goes wrong, and filling them in one at a time doesn’t.</p></div></li>
 <li><div><h3>Make the grade as strong as you can</h3><p>A weak rival makes any method look good. Give the grade more drafts, more rounds and a fair tuning budget. Then make the task harder: retrain the base model so that only 20% or 10% of its training replies obey (<code>--rate .2</code>), and see where grades run out of good drafts to keep.</p>
-<p class="done"><b>Done when</b> you have a curve of obedience against drafts for the grade, for three seeds at each rate.</p></div></li>
+<p class="done"><b>Milestone:</b> you have a curve of obedience against drafts for the grade, for three seeds at each rate.</p></div></li>
 <li><div><h3>Check the opinion against the answer key</h3><p>At each hidden letter the target is <code>softmax(log p_base − strength · cost)</code>. The starter does this with the exact cost. Vary the strength, and the number of letters you ask about. Count every question to the editor as work.</p>
-<p class="done"><b>Done when</b> you know how strong the tilt must be before a letter the model would hardly ever write can win.</p></div></li>
+<p class="done"><b>Milestone:</b> you know how strong the tilt must be before a letter the model would hardly ever write can win.</p></div></li>
 <li><div><h3>Take away the answer key</h3><p>Train a small learned cost evaluator. Generate complete replies from the base and a range of corrupted or partially corrected training examples. For each record, label the normalized Hamming error of the 16-byte reply against the requested name. Fit a scalar head over the byte network's reply features to regress that cost using squared error. Check its held-out predictive accuracy, then freeze the evaluator.</p>
 <p>Use the same learned cost in every arm. A grade is its negative value on a complete reply. For the editor, first enumerate all 256 replacements of a masked byte and score each changed record. Then estimate the same costs from one input gradient and the embedding matrix. Verify the estimate on development swaps. Both sets of costs can be converted into the same KL-regularized target. Keep the base, replay, adapter rank and optimization budget consistent. Once a one-byte comparison works, repeat across successive reveal steps at the same denoising budget. Log the intermediate states and the costs of every teacher query.</p>
-<p class="done"><b>Done when</b> you have a matched comparison of scalar reward, exact candidate scores and gradient-estimated scores. Report the cost-ranking agreement, improvement after actual swaps, held-out task accuracy and the complete compute bill for each. The <a href="pdd-math.html#matched-test">matched experiment table</a> specifies the controls.</p></div></li>
+<p class="done"><b>Milestone:</b> you have a matched comparison of scalar reward, exact candidate scores and gradient-estimated scores. Report the cost-ranking agreement, improvement after actual swaps, held-out task accuracy and the complete compute bill for each. The <a href="pdd-math.html#matched-test">matched experiment table</a> specifies the controls.</p></div></li>
 <li><div><h3>Draw the cost curve</h3><p>Before you run it, write down what would count as enough: say, 80% obedience with no more than 5 points of the old habit lost. Then plot obedience against total computing, for every teacher, on test names you haven’t touched. Include the drafts nobody could use and the suggestions that were rejected.</p>
-<p class="done"><b>Done when</b> someone who disagrees with you could rerun it and get the same picture.</p></div></li></ol></section>
+<p class="done"><b>Milestone:</b> someone who disagrees with you could rerun it and get the same picture.</p></div></li></ol></section>
 
-<section id="traps"><h2>Easy ways to fool yourself</h2>
+<section id="traps"><h2>Experimental controls</h2>
 <ul><li><b>Tuning on the test names.</b> The starter scores on development names until you pass <code>--test</code>. Pass it once. For a stricter test, hold out some words, or sets of three words, altogether.</li>
 <li><b>Comparing drafts and forgetting the teacher.</b> An editor that needs half the drafts and ten times the work has lost.</li>
 <li><b>Giving the editor a better judge than the grade gets.</b> Then you have compared two judges, not two ways of teaching.</li>
@@ -147,13 +147,13 @@ python -m unittest discover -s tests</code></pre>
 <li><b>Reading one seed.</b> Use at least three, with the same starting model for every teacher within a seed, and report them all.</li>
 <li><b>Moving the text by a byte.</b> The model reads four bytes at a time, and copying gets harder when a word straddles that boundary. Keep the 16-byte fields until you mean to test this. <a href="bytes.html#copying">More on that</a></li></ul></section>
 
-<section id="hand-in"><h2>What to hand in</h2>
-<p>Your code and settings, one row of raw results per run, the cost curve, and a page or two that says what you expected, what happened and where it failed. Show some of the replies it got wrong.</p>
-<p>With three people, one can own the data, sampler and grades, one the editor and its losses, and one the scoring, the cost log and the plots. Agree on one test harness first.</p>
-<p>What next? Try the winner as a small add-on (a rank-4 LoRA adapter) with the base model frozen, which is how <a href="pdd.html#chat-test">the 8-billion-weight version</a> will learn. If it works there too, small models could learn from their own days cheaply enough to do it often. <a href="https://foolzone.com/play/time-of-their-own/">That is what we’re after</a>.</p></section>
+<section id="hand-in"><h2>Research deliverables</h2>
+<p>Publish the implementation and configuration, per-seed results, compute–accuracy curves, retention measurements, and examples of failure. Record predictions before training so the results can be assessed against them.</p>
+<p>Use a shared evaluation harness. The data and reward baseline, the editor and its losses, and the independent evaluation and cost accounting can be developed in parallel.</p>
+<p>Repeat the strongest method with a rank-4 LoRA adapter and frozen base weights, the intended setup for <a href="pdd.html#chat-test">the 8-billion-parameter chat experiment</a>. If it works there too, small models could learn from their own days cheaply enough to do it often. <a href="https://foolzone.com/play/time-of-their-own/">That is what we’re after</a>.</p></section>
 
-<section id="notes"><h2>Notes for when you need them</h2>
-<details id="exercise"><summary>First exercise: two letters that must agree</summary><p>This model only ever sees “AA” and “BB”. Save this next to <code>byte_diffusion.py</code> and run it.</p><pre class="code"><code>{escape(EXERCISE, quote=False)}</code></pre>
+<section id="notes"><h2>Implementation notes</h2>
+<details id="exercise"><summary>Sampling check: two bytes that must agree</summary><p>This model only ever sees “AA” and “BB”. Save this next to <code>byte_diffusion.py</code> and run it.</p><pre class="code"><code>{escape(EXERCISE, quote=False)}</code></pre>
 <p>Filling in one letter at a time, nearly all of the 120 come out as AA or BB. Filling in both at once, only about half do. Why?</p></details>
 <details><summary>The functions you’ll use</summary><div class="tbl"><table class="main"><tbody>
 <tr><td><code>corrupt(clean)</code></td><td>Hides a random number of letters, at least one, at random places. A hidden letter has the value 256.</td></tr>
@@ -167,7 +167,7 @@ python -m unittest discover -s tests</code></pre>
 <footer class="foot"><a href="pdd.html">The PDD proposal</a><a href="bytes.html">What the small model has taught us</a><a href="explorer.html#pdd">Lab notebook</a><a href="{REPO}">Code</a></footer>"""
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Student project: can an edit teach more cheaply than a grade? · Diffuse Dream</title>
+<title>Byte-scale PDD research proposal · Diffuse Dream</title>
 <meta name="description" content="A laptop-sized research project: teach a tiny byte model to follow requests, from grades, corrections or an editor’s full opinion, and measure what each lesson costs.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>{CSS}{STYLE}{SITE_NAV_CSS}</style></head><body><div class="wrap">

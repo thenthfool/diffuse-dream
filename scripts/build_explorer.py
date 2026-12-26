@@ -21,10 +21,10 @@ OUT = ROOT / "docs" / "explorer.html"
 MINI = ROOT / "docs" / "assets" / "notebook-timeline.svg"
 
 FAMILIES = [
-    ("alone", "Left alone", "A rewriting loop with no guidance: where does it go?"),
+    ("alone", "Unguided rollouts", "Where does a model go when it is left alone?"),
     ("steer", "Steering", "Steering a conversation turn by turn: what bends it, and what does not?"),
-    ("persist", "What persists", "Facts, habits and behaviour: what survives, and where should it live?"),
-    ("paths", "Paths between texts", "Steering as a boundary-value problem: the path between two fixed texts, as a probe of the geometry the diffusion model gives to language."),
+    ("persist", "Persistence & learning", "What survives in context, records or weights?"),
+    ("paths", "Interpolation", "How can we move between two texts while preserving fluency?"),
 ]
 
 VERDICTS = {
@@ -164,9 +164,9 @@ X = [
      "viz": {"kind": "frac", "items": [{"l": "later probes right, with patching", "k": 1, "n": 21}]},
      "neg": "Restoring a fact inside drifting text: rewritten again within a round.",
      "links": [["overview.html#per-turn", "keepsake"]], "src": "report §3, Q3"},
-    {"id": "pdd", "fam": "persist", "name": "Train the chat adapter (PDD)", "date": "2026-12-11", "verdict": "proposed",
+    {"id": "pdd", "fam": "persist", "name": "PDD: chat-model adapter", "date": "2026-12-11", "verdict": "proposed",
      "method": "Train a LoRA on the editor's own per-token signal instead of a judge's one-number reward, then remove the editor",
-     "take": "A judge gives a reply one grade; a diffusion editor says what it would rather see, word by word. If that means far fewer practice replies, teaching a model a habit gets much cheaper. That is the aim, so cost is now the first thing the test measures.",
+     "take": "Proposed: compare scalar rewards and diffusion-derived token targets at matched total compute, then test the LoRA adapter with the teacher removed.",
      "did": "Spec v3 (22 Dec, dream/pdd.py), written before any training. The editor's signal is used only at words where its change, really made, moves the reply toward calm. Asking joins the comparison twice: Bram with one calm line in his prompt, and the asked Bram as a teacher for the unasked one. Each arm logs its compute and is tested after 150, 300, 600, 1,200 and 1,800 drafts, on 13 fresh seeds, against RL from the judge. Spec v2 (14 Dec) set the budget and P1–P10.",
      "happened": "No adapter trained yet. Pre-check B2, on six real replies: picking words by the estimated size of their effect was not enough, since “documenting” → “the” stayed open. Making each swap and measuring again closed it, and 62 of 77 swaps passed. The editor is not steady, though: hide a different half of the reply and, of the words chosen in either pass, only 20% are chosen in both. It is also slow: 66 seconds a reply, against 6 for the judge and 5 for the asked Bram, so to halve the cost it must teach the lesson in about 140 replies instead of 1,800. The first 600 drafts for the judge arm are written and graded: 84% scored 1 or 2 out of 9, and all four drafts tied in 31 of 150 groups. In an earlier pilot, the Commons Game (Flockbench), flocks trained to take less delayed the collapse (round 33 → 90 → 170) but never prevented it.",
      "viz": {"kind": "stat", "v": "½", "l": "the aim: match the judge's result for half its compute or less"},
@@ -190,7 +190,7 @@ X = [
                ["P13", "proposed", "the asked Bram is the better teacher here: A10 beats A5 in ≥ 9 of 13"],
                ["P14", "proposed", "the aim: A5 comes within 0.2 of the judge's final calm for ≤ half its total compute"],
                ["P15", "proposed", "A10 does so for ≤ a quarter of it"]],
-     "links": [["pdd.html", "proposal (spec v3)"], ["pdd.html#cg", "Commons Game replay"], ["https://foolzone.com/multiagent/commons-game/study.html", "Flockbench"]], "src": "docs/pdd.html"},
+     "links": [["pdd.html", "Chat-model research proposal"], ["pdd-math.html", "Mathematical comparison"], ["pdd-project.html", "Byte-scale research proposal"], ["pdd.html#cg", "Commons Game replay"], ["https://foolzone.com/multiagent/commons-game/study.html", "Flockbench"]], "src": "docs/pdd.html"},
     {"id": "rewrites", "fam": "persist", "name": "The rewrite audit", "date": "2026-12-12", "verdict": "reported",
      "method": "Every LLaDA rewrite from the monitored rooms, checked as PDD training data",
      "take": "The live editor is too slow a source of training data: 27 usable rewrites against a target of 300.",
@@ -206,6 +206,17 @@ X = [
      "happened": "At temperature 0.25 the model follows 25% of requests, and 86% with a confined push of 3, which touches about a fifth of the letters. All three training signals reach 88–89%. Without blank-request rows the old habit is lost (97% → 3%); with them it stays at 98%. When only 2 in 10 training examples followed the request, copies of the teacher stopped near its own level (65%) and a score with 2,048 drafts a round climbed past it, to 86%; at 1 in 10, 21% against 38%.",
      "viz": {"kind": "bars", "unit": "%", "items": [{"l": "no push", "v": 25, "txt": "25%"}, {"l": "confined push", "v": 86, "txt": "86%"}, {"l": "trained on the teacher", "v": 89, "txt": "89%"}, {"l": "trained on a score", "v": 89, "txt": "89%"}], "max": 100, "lab": "requests followed"},
      "links": [["bytes.html", "watch it write"], ["pdd.html", "PDD"]], "src": "docs/lab/bytes-data.json"},
+    {"id": "pdd-starter", "fam": "persist", "name": "PDD: byte-scale oracle pilot", "date": "2026-12-22", "verdict": "mixed",
+     "method": "Same base model and update budget; reward filtering versus oracle-guided soft targets at 32, 128 and 512 drafts, three seeds.",
+     "take": "With 32 drafts, oracle soft targets achieved 80% naming accuracy versus 56% from reward filtering. By 512 drafts the gap was two points.",
+     "did": "Trained a deliberately biased byte denoiser. From the same generated drafts, the grade arm retained correct replies; the edit arm learned from byte distributions tilted by the oracle's cost. Evaluated exact-match accuracy on development names in three seeds and measured the old snake_case habit on blank requests.",
+     "happened": "Mean accuracy: grade versus edit, 56% vs 80% at 32 drafts, 79% vs 86% at 128, and 86% vs 88% at 512. Seventeen of 18 runs retained the blank-request habit within ten points of base; the 128-draft grade arm in seed 1 fell from 100% to 86%.",
+     "caveat": "The editor had the answer key. These results check the implementation and motivate the matched learned-evaluator experiment. They do not establish a compute or sample-efficiency advantage over policy gradients.",
+     "viz": {"kind": "bars", "max": 100, "lab": "Exact-match accuracy, 32 drafts (3 seeds)", "items": [{"l": "reward filtering", "v": 56, "txt": "56%"}, {"l": "oracle soft targets", "v": 80, "txt": "80%"}]},
+     "preds": [["G1", "held", "at 32 drafts, ≥20 points advantage for the edit; observed +24"],
+               ["G2", "held", "at 512 drafts, arms within 10 points; observed +2"],
+               ["G3", "notmet", "all arms within 10 points of the old habit; one of 18 runs fell short"]],
+     "links": [["pdd-project.html#first-result", "Per-seed results and research plan"], ["assets/pdd_starter.py", "Starter code and registered predictions"], ["pdd-math.html#matched-test", "Matched learned-evaluator design"]], "src": "docs/assets/pdd_starter.py; runs/pdd-starter/s0–s2.txt"},
     {"id": "bvp", "fam": "paths", "name": "The string between two poems", "date": "2026-12-10", "end": "2026-12-11", "verdict": "notmet",
      "method": "Jabberwocky → “The Goose and the Common”: six texts, erase-and-refill pulled to neighbours' midpoint",
      "take": "Erase-and-refill buys fluency by giving up straightness, and the pull, as built, does not buy it back.",
@@ -361,6 +372,7 @@ LINEAGE = {
             ("card", "motivated", "facts can be re-sent; behaviour has to be learned into weights")],
     "rewrites": [("pdd", "motivated", "does the live editor make enough training data?"), ("monitor", "data", "all 352 rewrites from the monitored rooms")],
     "bytes": [("pdd", "motivated", "is a diffusion teacher really a better teacher than a score? try it where a run takes a minute")],
+    "pdd-starter": [("bytes", "method", "the naming task makes per-byte feedback testable"), ("pdd", "motivated", "isolate the difference in supervision before testing trained chat adapters")],
     "bvp": [("pull", "motivated", "the pull fixes one end; fix both ends and ask for the path between")],
     "adjoint": [("bvp", "method", "the same path energy, descended by gradients through LLaDA instead of by refills")],
     "short": [("bvp", "motivated", "shorter poems, so each round runs in seconds")],
@@ -390,12 +402,14 @@ FINDINGS = [
      "Calm can live in one word, so the calm edits work; the entertaining push let in 3 of 45 rewrites and stayed flat, while just asking for fun reached 7.0.", ["lively", "dreamer"]),
     ("Any score you steer toward gets gamed; read the outputs blind.",
      "Pulling toward calm improved the score by changing the subject (0 of 9 stayed with the worry). A paired direction from the same worry, calm and anxious, removed the gaming.", ["pull"]),
-    ("Facts persist from outside; behaviour has to be learned.",
+    ("External records can preserve facts across a drifting context.",
      "A re-sent card kept the meaning in 36 of 36 probes; patching it back into drifting text got 1 of 21. The rewrites that teach behaviour are scarce: 27 usable of the 300 the adapter needs.", ["card", "patch", "keepsake", "rewrites", "pdd"]),
+    ("Dense feedback helps in the low-draft oracle pilot.",
+     "At 32 drafts, exact-match accuracy was 80% versus 56%; by 512 the advantage was two points. The next test compares a shared learned evaluator, including its query cost, against scalar-reward learning.", ["pdd-starter", "bytes", "pdd"]),
     ("Steering one behaviour moves the others.",
      "One persona line moves its own target in nearly every chat, and spills over: keeping on topic also calms the room (+0.6), being fun costs focus (8.2 → 6.7 on topic), and being brief costs calm and focus. So behaviours have to be trained in chosen groups, not one at a time.", ["transfer", "lively"]),
     ("A path between two texts has to be a path of distributions.",
-     "Chains of single texts are rough: their energy grows like the number of steps under any metric we tried, so they cannot settle into a harmonic path. The gradient leaves the space of words, and erase-and-refill wanders. The fix is transport: price edits by LLaDA's own erase-and-refill kernel and sample Schrödinger bridges, whose nodes are distributions over texts.", ["transport", "bvp", "short", "adjoint", "harmonic"]),
+     "Chains of single texts are rough: their energy grows like the number of steps under any metric we tried, so they cannot settle into a harmonic path. The gradient leaves the space of words, and erase-and-refill wanders. One proposed alternative is transport: price edits by LLaDA's own erase-and-refill kernel and sample Schrödinger bridges, whose nodes are distributions over texts.", ["transport", "bvp", "short", "adjoint", "harmonic"]),
 ]
 
 
@@ -423,9 +437,10 @@ def harmonic_state():
 
 def mini_timeline() -> str:
     """A small static timeline for the homepage card: lanes by question, one mark per experiment, coloured by result."""
-    from datetime import date
-    W, H, L, R, T, B = 640, 150, 104, 10, 10, 22
-    d0, d1 = date(2026, 11, 29), date(2026, 12, 20)
+    from datetime import date, timedelta
+    W, H, L, R, T, B = 640, 150, 130, 10, 10, 22
+    d0 = min(date.fromisoformat(x["date"]) for x in X) - timedelta(days=1)
+    d1 = max(date.fromisoformat(x.get("end", x["date"])) for x in X) + timedelta(days=1)
     sx = lambda d: L + (W - L - R) * (date.fromisoformat(d) - d0).days / (d1 - d0).days
     lane = (H - T - B) / len(FAMILIES)
     col = {"held": "held", "mixed": "mixed", "notmet": "notmet", "running": "run", "reported": "mute", "proposed": "mute"}
@@ -501,7 +516,7 @@ h1{font:700 clamp(1.8rem,3.6vw,2.4rem)/1.1 var(--display);letter-spacing:-.02em;
 .kpis{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1.4rem}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem;min-width:118px}
 .kpi b{display:block;font:700 1.35rem/1.1 var(--display)}.kpi span{font-size:12px;color:var(--mute)}
-.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:1000px){.grid{grid-template-columns:1fr}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem}
 .panel h2{font:700 1.08rem/1.2 var(--display);margin:0 0 .2rem}.panel .sub{font-size:12.5px;color:var(--mute);margin:0 0 .7rem}
@@ -511,11 +526,11 @@ h1{font:700 clamp(1.8rem,3.6vw,2.4rem)/1.1 var(--display);letter-spacing:-.02em;
 .filters input{font:13px var(--body);padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:160px;margin-left:auto}
 .famhead{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:1rem 0 .3rem;padding-top:.5rem;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
 .famhead i{font:italic 12.5px var(--serif);text-transform:none;letter-spacing:0}
-.row{display:grid;grid-template-columns:minmax(0,1.25fr) 74px 120px minmax(0,1.35fr);gap:10px;align-items:center;padding:.5rem .45rem;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.row{display:grid;grid-template-columns:minmax(0,2fr) 92px 108px minmax(0,1fr);gap:10px;align-items:center;padding:.5rem .45rem;border-radius:8px;cursor:pointer;border:1px solid transparent}
 .row:hover{background:var(--soft)}.row[aria-expanded=true]{background:var(--soft);border-color:var(--line)}
 .row:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-@media (max-width:720px){.row{grid-template-columns:1fr 96px}.row .date{display:none}.row .viz{grid-column:1/-1}}
-.nm{font:600 14.5px/1.25 var(--display)}.mt{font-size:12.3px;color:var(--mute);line-height:1.35;margin-top:2px}
+@media (max-width:720px){.row{grid-template-columns:1fr 96px}.row .date{grid-column:2;grid-row:1;align-self:start;text-align:right}.row>div:nth-child(3){grid-column:2;justify-self:end}.row .viz{grid-column:1/-1}}
+.nm{font:600 14.5px/1.25 var(--display)}.mt{font-size:13.5px;color:var(--mute);line-height:1.4;margin-top:5px}
 .date{font:12px var(--mono);color:var(--mute)}
 .badge{display:inline-flex;align-items:center;gap:5px;font:600 11.5px var(--body);border-radius:999px;padding:2px 8px;border:1px solid currentColor;white-space:nowrap}
 .v-held{color:var(--held)}.v-mixed{color:var(--mixed)}.v-notmet{color:var(--notmet)}.v-running{color:var(--run)}.v-reported,.v-proposed{color:var(--mute)}
@@ -528,7 +543,7 @@ h1{font:700 clamp(1.8rem,3.6vw,2.4rem)/1.1 var(--display);letter-spacing:-.02em;
 @media (max-width:560px){.detail dl{grid-template-columns:1fr}}
 .preds{display:flex;flex-wrap:wrap;gap:6px}.pred{font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;background:var(--bg)}.pred b{font-family:var(--mono);font-size:12px;margin-right:4px}
 .src{font:11.5px var(--mono);color:var(--mute)}
-.tl svg{width:100%;height:auto;display:block}.tl text{font:12px var(--body);fill:var(--mute)}.tl .lane{font:600 13px var(--body);fill:var(--fg)}
+.chartscroll{overflow-x:auto;padding-bottom:4px}.tl svg{width:100%;min-width:760px;height:auto;display:block}.tl text{font:12px var(--body);fill:var(--mute)}.tl .lane{font:600 13px var(--body);fill:var(--fg)}
 .tl .mk{cursor:pointer}.tl .mk:hover circle,.tl .mk:focus circle{stroke-width:3}
 .findings ol{margin:0;padding-left:1.25rem}.findings li{margin:0 0 .8rem}.findings li b{font:600 14.5px/1.35 var(--display);display:block;margin-bottom:2px}
 .findings p{margin:0;font-size:13.5px}.ev{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
@@ -540,22 +555,32 @@ h1{font:700 clamp(1.8rem,3.6vw,2.4rem)/1.1 var(--display);letter-spacing:-.02em;
 .tl .edge{fill:none;stroke-width:2;opacity:.75}.tl .edge:hover{opacity:1;stroke-width:3.2}
 .lin{font:500 12.5px var(--body);border:1px solid var(--line);border-radius:6px;background:none;color:var(--acc);padding:0 6px;cursor:pointer}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mute);margin-top:.5rem}
-.stack{display:grid;gap:18px}
+.stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}@media(max-width:820px){.stack{grid-template-columns:1fr}}
 .live{font:12px var(--mono);color:var(--run);margin-top:.4rem}
 .empty{color:var(--mute);font-size:13.5px;padding:.6rem}
+.direction{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 26px;border-top:2px solid var(--acc);border-bottom:1px solid var(--line);padding:1rem 0;margin:0 0 1.4rem}
+.direction .eyebrow{margin:0 0 .4rem}.direction h2{font:700 clamp(1.2rem,2.2vw,1.55rem)/1.2 var(--display);margin:0 0 .3rem}
+.direction p:not(.eyebrow){margin:0;max-width:70ch;font-size:14px;color:var(--mute)}
+.direction-links{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;font-size:13px}
+.jump{border:0;background:none;color:var(--acc);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:0}
+.filters{display:grid;grid-template-columns:1fr;gap:8px}.filterline{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.filterlabel{color:var(--mute);font:500 11px var(--mono);min-width:4rem;text-transform:uppercase}.filters input{margin:0;flex:1;min-width:180px}.count{font-size:12.5px;color:var(--mute);margin:.3rem 0 .8rem}
+.famhead{position:sticky;top:0;background:var(--panel);z-index:1;padding:.65rem 0;margin:.8rem 0 .3rem}.row{border-bottom:1px solid var(--line);border-radius:0;padding:.75rem .45rem;scroll-margin-top:3.5rem}.row[aria-expanded=true]{border-radius:8px}
+@media(max-width:720px){.direction{grid-template-columns:1fr}.direction-links{flex-direction:row;flex-wrap:wrap;gap:6px 15px}.row{grid-template-columns:minmax(0,1fr) 90px;gap:7px}.row>div:first-child{grid-row:span 2}.row .date{grid-row:1}.row>div:nth-child(3){grid-row:2}.famhead{position:static}.famhead i{display:none}}
+
 __SITENAVCSS__</style></head><body><div class="wrap">
 __SITENAV__
-<div class="eyebrow">Diffuse Dream · lab notebook</div>
-<h1>Lab notebook: every experiment, one page</h1>
-<p class="lede">The timeline shows when each experiment ran and how it came out. Below it, each row is one experiment: what it asked, how its predictions fared, and its headline number. Click a mark or a row for the takeaway, what we did, what happened, every scored prediction, and links to the runs. Predictions were written before each run; a ✓ or ✗ is scored against what was written, not against what we hoped.</p>
+<div class="eyebrow">Diffuse Dream · research record</div>
+<h1>Lab notebook</h1>
+<p class="lede">What happens during unguided rollouts, what can steer them, and what carries into the next conversation? Browse experimental results, predictions registered before training or sampling, and the evidence behind each finding.</p>
+<section class="direction" aria-labelledby="direction"><div><p class="eyebrow">Current research direction · PDD</p><h2 id="direction">Can dense feedback make continual learning cheaper?</h2><p>Measure whether a diffusion editor can teach a small adapter more efficiently than scalar rewards. The byte-scale pilot validates the training loop using an answer key. A shared learned evaluator and a chat-model test with the teacher removed are the next experiments.</p></div><div class="direction-links"><a href="pdd-project.html">Byte-scale research proposal →</a><a href="pdd.html">Chat-model proposal →</a><a href="pdd-math.html">Optimization and gradients →</a><button data-go="pdd-starter" class="jump">Pilot results ↓</button></div></section>
 <div class="kpis" id="kpis"></div>
-<section class="panel tl" aria-labelledby="tlh" style="margin-bottom:18px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><h2 id="tlh">Timeline</h2><span class="seg" id="tlmode" role="group" aria-label="Timeline view"><button type="button" data-m="time" aria-pressed="true">Timeline</button><button type="button" data-m="lineage" aria-pressed="false">Lineage</button></span></div><p class="sub" id="tlsub">When each experiment ran, by question, and how its predictions fared. Click a mark to open that experiment below.</p><svg id="tl" viewBox="0 0 1200 270" role="img" aria-label="Timeline of experiments by question"></svg><div class="legend" id="legend"></div></section>
+<section class="panel tl" aria-labelledby="tlh" style="margin-bottom:18px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><h2 id="tlh">Experiment timeline</h2><span class="seg" id="tlmode" role="group" aria-label="Timeline view"><button type="button" data-m="time" aria-pressed="true">Timeline</button><button type="button" data-m="lineage" aria-pressed="false">Lineage</button></span></div><p class="sub" id="tlsub">All experiments, grouped by question and date. Select a mark to open its entry below.</p><div class="chartscroll" tabindex="0" role="region" aria-label="Scrollable experiment timeline"><svg id="tl" viewBox="0 0 1200 270" role="img" aria-label="Timeline of experiments by question"></svg></div><div class="legend" id="legend"></div></section>
 <div class="grid">
- <section class="panel" aria-labelledby="mx"><h2 id="mx">The experiments</h2><p class="sub">Grouped by question, oldest first. Each row's chart has its own scale; the label says what it counts.</p>
-  <div class="filters" id="filters"></div><div id="matrix"></div></section>
+ <section class="panel" aria-labelledby="mx"><h2 id="mx">The experiments</h2><p class="sub">Newest first within each question. Open a row for the method, results, registered predictions and sources. <a href="#kf">Key findings</a> · <a href="#rp">Negative results</a></p>
+  <div class="filters" id="filters"></div><p class="count" id="result-count" aria-live="polite"></p><div id="matrix"></div></section>
  <div class="stack">
-  <section class="panel findings" aria-labelledby="kf"><h2 id="kf">Key findings</h2><p class="sub">What the experiments add up to so far, with the rows that carry each one.</p><ol id="findings"></ol></section>
-  <section class="panel retired" aria-labelledby="rp"><h2 id="rp">Negative results and retired paths</h2><p class="sub">What did not work, kept so nobody tries it again by accident.</p><ul id="retired"></ul></section>
+  <section class="panel findings" aria-labelledby="kf"><h2 id="kf">Key findings</h2><p class="sub">Findings linked to their supporting experiments.</p><ol id="findings"></ol></section>
+  <section class="panel retired" aria-labelledby="rp"><h2 id="rp">Negative results and retired paths</h2><p class="sub">Recorded failures and superseded approaches.</p><ul id="retired"></ul></section>
  </div>
 </div>
 </div>
@@ -576,8 +601,8 @@ function viz(x){const v=x.viz;if(!v)return"";const pct=t=>Math.max(0,Math.min(10
   return `<div class="cap">${esc(v.lab)}</div>`+v.items.map(it=>`<div class="fr pr"><span class="fl">${esc(it.l)}</span><span class="pb"><span class="fb"><i style="width:${pct(100*it.a/mx)};background:var(--a)"></i></span><span class="fb"><i style="width:${pct(100*it.b/mx)};background:var(--b)"></i></span></span><span class="fv" title="${esc(v.keys[0])} ${it.a} vs ${esc(v.keys[1])} ${it.b}">${it.a<it.b?"✓":"✗"} ${it.a} / ${it.b}</span></div>`).join("")+
   `<div class="legend" style="margin-top:3px"><span><span style="color:var(--a)">■</span> ${esc(v.keys[0])}</span><span><span style="color:var(--b)">■</span> ${esc(v.keys[1])}</span><span>✓ = ${esc(v.keys[0])} lower</span></div>`}
  return ""}
-function detail(x){const rows=[["What we did",x.did],["What happened",x.happened]];if(x.caveat)rows.push(["Caveat",x.caveat]);
- let h=`<div class="detail" id="d-${x.id}"><p class="take">${esc(x.take)}</p><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}`;
+function detail(x){const rows=[["Method",x.method],["What we did",x.did],["What happened",x.happened]];if(x.caveat)rows.push(["Caveat",x.caveat]);
+ let h=`<div class="detail" id="d-${x.id}"><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}`;
  if(x.preds)h+=`<dt>Predictions</dt><dd><div class="preds">${x.preds.map(([n,v,t])=>`<span class="pred"><b>${esc(n)}</b>${badge(v)} ${esc(t)}</span>`).join("")}</div></dd>`;
  if(x.live)h+=`<dt>Live</dt><dd class="live">${x.live.map(esc).join("<br>")}</dd>`;
  const kids=X.filter(z=>z.parents.some(p=>p[0]===x.id));
@@ -585,26 +610,29 @@ function detail(x){const rows=[["What we did",x.did],["What happened",x.happened
   +kids.map(z=>{const [,type,why]=z.parents.find(p=>p[0]===x.id);return `<div>led to <button class="lin" data-go="${z.id}">${esc(z.name)}</button> <span class="src">(${ENAME[type]})</span>: ${esc(why)}</div>`}).join("")+`</dd>`}
  h+=`<dt>Read more</dt><dd>${x.links.map(([u,t])=>`<a href="${esc(u)}">${esc(t)}</a>`).join(" · ")} <span class="src">· source: ${esc(x.src)}</span></dd></dl></div>`;return h}
 function match(x){return (fam==="all"||x.fam===fam)&&(ver==="all"||x.verdict===ver)&&(!q||(x.name+" "+x.method+" "+x.take+" "+x.did+" "+x.happened).toLowerCase().includes(q))}
-function renderMatrix(){let h="";for(const [k,name,qq] of D.fam){const xs=X.filter(x=>x.fam===k&&match(x)).sort((a,b)=>a.date.localeCompare(b.date));if(!xs.length)continue;
-  h+=`<div class="famhead"><span>${esc(name)}</span><i>${esc(qq)}</i></div>`;
-  for(const x of xs){const o=open.has(x.id);h+=`<div class="row" role="button" tabindex="0" aria-expanded="${o}" aria-controls="d-${x.id}" data-id="${x.id}" id="r-${x.id}"><div><div class="nm">${esc(x.name)}</div><div class="mt">${esc(x.method)}</div></div><div class="date">${fmtDate(x.date)}${x.end?"–"+fmtDate(x.end).split(" ")[1]:""}</div><div>${badge(x.verdict)}</div><div class="viz">${viz(x)}</div></div>`;if(o)h+=detail(x)}}
+function renderMatrix(){let h="";for(const [k,name,qq] of D.fam){const xs=X.filter(x=>x.fam===k&&match(x)).sort((a,b)=>b.date.localeCompare(a.date));if(!xs.length)continue;
+  h+=`<div class="famhead"><span>${esc(name)} · ${xs.length}</span><i>${esc(qq)}</i></div>`;
+  for(const x of xs){const o=open.has(x.id);h+=`<div class="row" role="button" tabindex="0" aria-expanded="${o}" aria-controls="d-${x.id}" data-id="${x.id}" id="r-${x.id}"><div><div class="nm">${esc(x.name)}</div><div class="mt">${esc(x.take)}</div></div><div class="date">${fmtDate(x.date)}${x.end?"–"+fmtDate(x.end).split(" ")[1]:""}</div><div>${badge(x.verdict)}</div><div class="viz">${viz(x)}</div></div>`;if(o)h+=detail(x)}}
+ document.getElementById("result-count").textContent=`Showing ${X.filter(match).length} of ${X.length} experiments`;
  document.getElementById("matrix").innerHTML=h||`<p class="empty">No experiment matches.</p>`;
- document.querySelectorAll(".row").forEach(r=>{const t=()=>{const id=r.dataset.id;open.has(id)?open.delete(id):open.add(id);renderMatrix()};r.onclick=t;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}}});
+ document.querySelectorAll(".row").forEach(r=>{const t=()=>{const id=r.dataset.id;if(open.has(id)){open.delete(id);if(location.hash==="#"+id)history.replaceState(null,"",location.pathname+location.search)}else{open.add(id);history.replaceState(null,"","#"+id)}renderMatrix();document.getElementById("r-"+id).focus({preventScroll:true})};r.onclick=t;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}}});
  document.querySelectorAll("#matrix [data-go]").forEach(b=>b.onclick=e=>{e.stopPropagation();go(b.dataset.go)})}
-function go(id,jump){fam="all";ver="all";q="";document.querySelector(".filters input").value="";open.add(id);renderFilters();renderMatrix();const el=document.getElementById("r-"+id);el.style.scrollMarginTop="16px";el.scrollIntoView(jump?{block:"start"}:{behavior:"smooth",block:"center"});el.focus({preventScroll:true})}
+function go(id,jump){if(!X.some(x=>x.id===id))return;fam="all";ver="all";q="";history.replaceState(null,"","#"+id);document.querySelector(".filters input").value="";open.add(id);renderFilters();renderMatrix();const el=document.getElementById("r-"+id);el.scrollIntoView(jump?{block:"start"}:{behavior:"smooth",block:"center"});el.focus({preventScroll:true})}
 function renderFilters(){const f=document.getElementById("filters");const keepQ=f.querySelector("input")?.value||"";
- f.innerHTML=[["all","All questions"],...D.fam.map(([k,n])=>[k,n])].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${fam===k}">${esc(n)}</button>`).join("")+
-  `<span style="width:8px"></span>`+[["all","Any result"],...VK.map(k=>[k,D.verdicts[k][0]+" "+({held:"held",mixed:"mixed",notmet:"not met",reported:"reported",running:"running",proposed:"proposed"})[k]])].map(([k,n])=>`<button class="chip" data-v="${k}" aria-pressed="${ver===k}">${esc(n)}</button>`).join("")+
-  `<input type="search" placeholder="Search experiments" aria-label="Search experiments" value="${esc(keepQ)}">`;
+ f.innerHTML='<div class="filterline"><span class="filterlabel">Question</span>'+[["all","All questions"],...D.fam.map(([k,n])=>[k,n])].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${fam===k}">${esc(n)}</button>`).join("")+
+  `</div><div class="filterline"><span class="filterlabel">Result</span>`+[["all","Any result"],...VK.map(k=>[k,D.verdicts[k][0]+" "+({held:"held",mixed:"mixed",notmet:"not met",reported:"reported",running:"running",proposed:"proposed"})[k]])].map(([k,n])=>`<button class="chip" data-v="${k}" aria-pressed="${ver===k}">${esc(n)}</button>`).join("")+
+  `</div><div class="filterline"><input type="search" placeholder="Search experiments" aria-label="Search experiments" value="${esc(keepQ)}"><button class="chip" id="reset-filters">Reset filters</button></div>`;
+ f.querySelector("#reset-filters").onclick=()=>{fam="all";ver="all";q="";f.querySelector("input").value="";renderFilters();renderMatrix();f.querySelector("input").focus()};
  f.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{fam=b.dataset.f;renderFilters();renderMatrix()});
  f.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ver=b.dataset.v;renderFilters();renderMatrix()});
- const inp=f.querySelector("input");inp.oninput=()=>{q=inp.value.toLowerCase();renderMatrix()}}
-function renderKpis(){const c=k=>X.filter(x=>x.verdict===k).length;const npred=X.reduce((s,x)=>s+(x.preds||[]).length,0);
- document.getElementById("kpis").innerHTML=[[X.length,"experiments"],[npred,"predictions scored here"],[c("held")+c("mixed"),"with predictions that held, fully or partly"],[c("notmet"),"with predictions not met"],[c("running"),"running now"]].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("")}
+ const inp=f.querySelector("input");inp.oninput=()=>{q=inp.value.toLowerCase().trim();renderMatrix()}}
+function renderKpis(){const predictions=X.flatMap(x=>x.preds||[]);const count=k=>predictions.filter(p=>p[1]===k).length;
+ const held=count("held"),mixed=count("mixed"),missed=count("notmet"),scored=held+mixed+missed;
+ document.getElementById("kpis").innerHTML=[[X.length,"experiments"],[`${scored} / ${predictions.length}`,"predictions scored / recorded"],[held,"held"],[missed,"not met"],[mixed,"mixed"]].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("")}
 let tlMode="time";
 const depth=(id,seen=new Set())=>{if(seen.has(id))return 0;seen.add(id);const x=X.find(z=>z.id===id);return x&&x.parents.length?1+Math.max(...x.parents.map(p=>depth(p[0],seen))):0};
 const ECOL={motivated:"var(--acc)",data:"var(--run)",method:"var(--mixed)",replaced:"var(--notmet)"},ENAME={motivated:"motivated",data:"reused its data",method:"reused its method",replaced:"replaced or refuted it"};
-function renderTimeline(){const W=1200,H=270,L=150,R=16,T=18,B=28,d0=Date.parse("2026-11-29"),d1=Date.parse("2026-12-20"),sx=d=>L+(W-L-R)*(Date.parse(d)-d0)/(d1-d0),lane=(H-T-B)/D.fam.length;
+function renderTimeline(){const W=1200,H=270,L=150,R=16,T=18,B=28,d0=Math.min(...X.map(x=>Date.parse(x.date)))-86400000,d1=Math.max(...X.map(x=>Date.parse(x.end||x.date)))+86400000,sx=d=>L+(W-L-R)*(Date.parse(d)-d0)/(d1-d0),lane=(H-T-B)/D.fam.length;
  const col={held:"var(--held)",mixed:"var(--mixed)",notmet:"var(--notmet)",running:"var(--run)",reported:"var(--mute)",proposed:"var(--mute)"};
  let g="",mk="";const pos={};for(let t=d0;t<=d1;t+=86400000*2){const d=new Date(t).toISOString().slice(0,10),x=sx(d);g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${x}" y="${H-8}" text-anchor="middle">${fmtDate(d)}</text>`}
  D.fam.forEach(([k,n],i)=>{const y=T+lane*i+lane/2;g+=`<text class="lane" x="0" y="${y+4}">${esc(n)}</text><line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
@@ -621,13 +649,13 @@ function renderTimeline(){const W=1200,H=270,L=150,R=16,T=18,B=28,d0=Date.parse(
    ed+=`<path class="edge" d="${d}" stroke="${ECOL[type]}" ${type==="replaced"?'stroke-dasharray="6 4"':""}><title>${esc(X.find(z=>z.id===pid).name)} → ${esc(x.name)} (${ENAME[type]}): ${esc(why)}</title></path>`}}
  const s=document.getElementById("tl");s.innerHTML=g+ed+mk;s.querySelectorAll(".mk").forEach(m=>{m.onclick=()=>go(m.dataset.id);m.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(m.dataset.id)}}});
  document.getElementById("legend").innerHTML=tlMode==="lineage"?Object.keys(ECOL).map(k=>`<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mute);white-space:nowrap"><svg width="26" height="8"><line x1="1" y1="4" x2="25" y2="4" stroke="${ECOL[k]}" stroke-width="2.5" ${k==="replaced"?'stroke-dasharray="6 4"':""}/></svg>${ENAME[k]}</span>`).join("")+`<span style="font-size:12px;color:var(--mute)">· hover a curve for why</span>`:VK.map(k=>badge(k)).join("");
- document.getElementById("tlsub").textContent=tlMode==="lineage"?"How the experiments led to each other: each curve runs from an experiment to one it gave rise to. Hover a curve for the reason; click a mark to open that experiment below.":"When each experiment ran, by question, and how its predictions fared. Click a mark to open that experiment below.";
+ document.getElementById("tlsub").textContent=tlMode==="lineage"?"How the experiments led to each other: each curve runs from an experiment to one it gave rise to. Hover a curve for the reason; click a mark to open that experiment below.":"All experiments, grouped by question and date. Select a mark to open its entry below.";
  document.querySelectorAll("#tlmode button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.m===tlMode);b.onclick=()=>{tlMode=b.dataset.m;renderTimeline()}})}
 function renderFindings(){document.getElementById("findings").innerHTML=D.findings.map(([t,p,ids])=>`<li><b>${esc(t)}</b><p>${esc(p)}</p><div class="ev">${ids.map(id=>`<button data-go="${id}">${esc(X.find(x=>x.id===id).name)}</button>`).join("")}</div></li>`).join("");
  document.getElementById("retired").innerHTML=X.filter(x=>x.neg).map(x=>`<li>${esc(x.neg)} <button data-go="${x.id}">${esc(x.name)}</button></li>`).join("");
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))}
 renderKpis();renderFilters();renderMatrix();renderTimeline();renderFindings();
-const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(X.some(x=>x.id===h))go(h,true)};fromHash();addEventListener("load",fromHash,{once:true});addEventListener("hashchange",fromHash);
+const fromHash=()=>{const h=location.hash.slice(1);if(X.some(x=>x.id===h))go(h,true)};fromHash();addEventListener("hashchange",fromHash);
 </script></body></html>"""
 
 if __name__ == "__main__":

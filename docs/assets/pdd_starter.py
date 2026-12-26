@@ -1,4 +1,4 @@
-"""PDD on a laptop: a starter for the student project (thenthfool.github.io/diffuse-dream/pdd-project.html)
+"""PDD on a laptop: a starter for the byte-scale PDD research proposal (thenthfool.github.io/diffuse-dream/pdd-project.html)
 
 A tiny byte model learned to name things. Asked for a style ("Use CONSTANTS."), it obeys only some of the time. We teach it
 to obey in two ways, from the same drafts:

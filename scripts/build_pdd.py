@@ -149,7 +149,7 @@ def main():
 <p class="lede">Can we train a LoRA adapter more efficiently by teaching it which tokens to change? LLM-as-a-judge typically supplies a scalar reward for an entire reply. A masked diffusion model can estimate the cost of alternate tokens by differentiating a feature objective.</p>
 <p class="lede">PDD distills those token-level preferences into the adapter. We will test how much compute it takes to achieve a lasting change in behavior after the teacher is switched off.</p>
 <p class="status"><b>Status.</b> Byte-scale pilots and chat feedback audits have run. The chat adapter comparison is proposed.</p>
-<p class="small" id="student-project"><a id="byte-start" href="pdd-project.html"><b>Undergraduate project →</b></a> · <a href="pdd-math.html"><b>Math &amp; gradient walkthrough →</b></a></p>
+<p class="small" id="student-project"><a id="byte-start" href="pdd-project.html"><b>Byte-scale research proposal →</b></a> · <a href="pdd-math.html"><b>Math &amp; gradient walkthrough →</b></a></p>
 </header>
 
 <section id="adapter-vs-judge"><h2>Two ways to teach an adapter</h2>
@@ -174,7 +174,7 @@ def main():
 
 <section id="chat-test"><h2>The experiment</h2>
 <h3>1. Start with Byte Diffusion</h3>
-<p>Train a tiny denoiser on 48-byte naming tasks. Hold the learned evaluator fixed and compare scalar rewards, hard repairs, exact candidate costs and gradient-estimated costs. This isolates credit assignment and the cost of approximating it. <a href="pdd-project.html"><b>Run the student project.</b></a></p>
+<p>Train a tiny denoiser on 48-byte naming tasks. Hold the learned evaluator fixed and compare scalar rewards, hard repairs, exact candidate costs and gradient-estimated costs. This isolates credit assignment and the cost of approximating it. <a href="pdd-project.html"><b>Read the byte-scale proposal.</b></a></p>
 <h3>2. Scale to a three-agent chat</h3>
 <p>Bram uses Llama-3-8B. Train identical-rank adapters using 600 drafts per round, three rounds. Evaluate the saved adapters in 13 held-out chats with the editor off, using a blind Mixtral-8x7B judge to score late-chat calm, topic retention and general capability.</p>
 <figure id="held-out-test"><img class="art" src="assets/pdd-held-out-chat-robots.webp" width="1983" height="793" loading="lazy" alt="Two versions of Bram write fresh replies, with the teacher removed, for the same independent evaluator."></figure>
@@ -221,22 +221,22 @@ def main():
 <ul><li><b>P1</b> It beats the base in at least 10 of 13 seeds, by at least 0.5 on average.</li><li><b>P2</b> It beats training on unguided rewrites (A3) in at least 9 of 13.</li><li><b>P3</b> The editor finds little left to change in its drafts.</li><li><b>P4</b> No side damage: topic, length, repetition and a 100-prompt skills check.</li><li><b>P5</b> At equal calm it drifts less than training on whole messages (A4).</li></ul>
 <p>Ties count against us. A1 is the live editor, for reference. A8 sends gradients through LLaDA into the adapter, and runs only if A5 beats A2.</p>
 </details>
-<p class="small" id="methods">Sources: <a href="pdd-math.html">Mathematical walkthrough and derivations</a> · <a href="pdd-project.html">Student project</a> · <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/pdd.py">Protocol and teacher implementation</a> · <a href="explorer.html#pdd">Lab notebook</a>.</p>
+<p class="small" id="methods">Sources: <a href="pdd-math.html">Mathematical walkthrough and derivations</a> · <a href="pdd-project.html">Byte-scale proposal</a> · <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/pdd.py">Protocol and teacher implementation</a> · <a href="explorer.html#pdd">Lab notebook</a>.</p>
 </section>
-<footer class="foot"><a href="./">← Diffuse Dream</a><a href="pdd-math.html">Mathematical walkthrough</a><a href="pdd-project.html">Student project</a><a href="bytes.html">Byte experiments</a></footer>
+<footer class="foot"><a href="./">← Diffuse Dream</a><a href="pdd-math.html">Mathematical walkthrough</a><a href="pdd-project.html">Byte-scale proposal</a><a href="bytes.html">Byte experiments</a></footer>
 """
     paths = part("paths").replace("@@SOFT_TARGET@@", part("soft_target"))
     math_body = f"""
 <header><p class="eyebrow">PDD · mathematical walkthrough</p>
 <h1>Two optimization problems</h1>
-<p><a href="pdd.html">← Research proposal</a> · <a href="pdd-project.html">Student project</a> · <a href="#one-byte">Try the example</a></p>
+<p><a href="pdd.html">← Research proposal</a> · <a href="pdd-project.html">Byte-scale proposal</a> · <a href="#one-byte">Try the example</a></p>
 </header>
 <section id="gradient-paths">{paths}</section>
 <details id="objective"><summary>Chat-specific implementation</summary>
 <p>For Bram, LLaDA scores its top 64 candidates under two complementary reply masks. <code>Teacher.score</code> estimates and standardizes candidate costs. <code>Teacher.open</code> checks actual substitutions before permitting a tilt. The target is the frozen autoregressive actor's distribution, conditioned on the same prefix, reweighted by the verified costs. Unchecked positions retain their base odds.</p>
 <p>The tokenizer bridge aligned 97% of positions in 225 replies and mapped 99.9% of top-candidate mass. The editor can see both sides of a gap; Bram generates left to right. <a href="https://github.com/thenthfool/diffuse-dream/blob/main/dream/pdd.py">Specification and implementation.</a></p>
 </details>
-<footer class="foot"><a href="pdd.html">← Research proposal</a><a href="pdd-project.html">Student project</a><a href="bytes.html">Byte experiments</a></footer>
+<footer class="foot"><a href="pdd.html">← Research proposal</a><a href="pdd-project.html">Byte-scale proposal</a><a href="bytes.html">Byte experiments</a></footer>
 """
     def page(title, description, body, scripts="", redirect="", body_class=""):
         return f"""<!doctype html>
