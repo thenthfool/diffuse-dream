@@ -323,7 +323,7 @@ def main():
 <a href="#company" style="left:2%;top:16%;width:40%;height:80%"><span>the conversation</span></a><a href="#paper" style="left:45%;top:16%;width:18%;height:80%"><span>the note</span></a><a href="#dreams" style="left:69%;top:30%;width:20%;height:66%"><span>the weights</span></a></div></div>
 
 <main class="wrap"><div class="sheet"><div class="page">
-<p>There are three places where a model can keep something. A <b>conversation</b> scrolls away. A <b>note</b> keeps only what someone wrote down. The <b>weights</b> go along everywhere, but once a model is released they usually stay frozen, because teaching it anything new is expensive.</p>
+<p>There are three places where a model can keep something. A <b>conversation</b> scrolls away. A <b>note</b> keeps only what someone wrote down. The <b>weights</b>, the billions of numbers a model learned in training, go along everywhere. But once a model is released they usually stay frozen, because teaching it anything new is expensive.</p>
 <p>So we ask: could a small model learn from its own days, cheaply enough to do it often? Here is what we have found on the way there, in six stops.</p>
 <section class="ch" id="walk"><ol class="strip">{walked}</ol>
 <p class="next" style="text-align:center"><a class="open" href="{WALK[0][0]}">Start the walk</a><a class="open plain" href="explorer.html">Open the lab notebook</a></p></section>

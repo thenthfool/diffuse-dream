@@ -516,7 +516,7 @@ def main():
   <header>
     <div class="eyebrow">Diffuse Dream · Experiment 1 · Three nights of unattended rewriting</div>
     <h1>The Long Sit &amp; The Labyrinth</h1>
-    <p class="subtitle">A diffusion language model rewrites a short passage hundreds of times, with no prompt and no judge. Where does the text end up? How much depends on which words get erased? And when the loop freezes, what frees it without destroying the passage?</p>
+    <p class="subtitle">What happens to a piece of writing if a model keeps rewriting it and nobody tells it what to aim for? Our model is a diffusion language model: instead of writing left to right, it fills in blanks, using the words on both sides of each one. We gave it a short passage, let it blank out a quarter of the words and fill them in again, and did that hundreds of times. Where does the text end up? Does it matter which words get blanked? And when the text gets stuck repeating itself, what frees it without wiping it out?</p>
     <nav class="page-links" aria-label="On this page">
       <a href="#watch">▶ Watch the nights</a>
       <a href="#setup">1 · Setup</a>
@@ -527,17 +527,17 @@ def main():
       <a href="#labyrinth">6 · Breaking a loop</a>
     </nav>
     <div class="kpis">
-      <div class="kpi"><span class="kn">10 passages, none merged</span><span class="kl">Nights 1 and 2 rewrote 10 passages for up to 1,000 rounds each (one froze at round 62). Each kept to its own topic; none drifted into a shared attractor.</span></div>
-      <div class="kpi"><span class="kn">Perplexity 5 to 10</span><span class="kl">Measured by a second model (Qwen2.5-7B), passages that started high fell (17.8 → 9.9, 14.7 → 8.7) and one that started low rose (4.1 → 8.1). Night 3 found the same directions in 12 of 12 repeats.</span></div>
-      <div class="kpi"><span class="kn">3 of 3 loops freed</span><span class="kl">In the Labyrinth, blanking only the phrases that repeat broke the frozen “falling” loop in all three seeds and kept the dream about falling.</span></div>
+      <div class="kpi"><span class="kn">10 passages, none merged</span><span class="kl">Nights 1 and 2 rewrote 10 passages up to 1,000 times each (one got stuck at round 62). Each stayed on its own topic. They did not all drift toward one common text.</span></div>
+      <div class="kpi"><span class="kn">Perplexity 5 to 10</span><span class="kl">Perplexity is how surprised a second model (Qwen2.5-7B) is by a text: lower means more predictable. Passages that started high fell (17.8 → 9.9, 14.7 → 8.7) and one that started low rose (4.1 → 8.1). Night 3 found the same directions in 12 of 12 repeats.</span></div>
+      <div class="kpi"><span class="kn">3 of 3 loops freed</span><span class="kl">In the Labyrinth, blanking only the phrases that repeat broke the stuck “falling” loop in all three runs and kept the dream about falling.</span></div>
     </div>
   </header>
 {LONGSIT_PLAYER}
 
   <section id="setup">
     <h2>1 · Experimental setup</h2>
-    <p>Start from a 64-token passage, or from 64 blanks for the <code>empty</code> start. Every round, erase <strong>a quarter</strong> of it (16 tokens) in place and let <strong>LLaDA-8B-Instruct</strong>, a masked diffusion model, fill the blanks from the text on both sides, at temperature 1.0. There is no system prompt, no instruction and no judge. On Nights 1 and 2, and in Night 3’s <code>settled</code> arm, each round erases the quarter LLaDA finds least likely. Night 3 adds a <code>random</code> arm that erases a random quarter instead.</p>
-    <p>Every round logs the text, how many tokens changed, and its variety (<code>distinct-2</code>: different word pairs divided by all word pairs). Perplexity, a measure of how predictable the text is, comes from a <strong>separate model, Qwen2.5-7B-Instruct</strong>, not from LLaDA. Every 5 rounds, Night 3 also records how surprised LLaDA is by its own tokens and its internal representation of the passage (layer-24 embeddings). When the night ends, <strong>Mixtral-8x7B</strong> scores mood, topic and coherence without knowing which arm a passage came from.</p>
+    <p>Start from a passage of 64 tokens (a token is a word or a piece of one), or from 64 blanks for the <code>empty</code> start. Every round, blank out <strong>a quarter</strong> of it (16 tokens) and let <strong>LLaDA-8B-Instruct</strong>, a masked diffusion model with 8 billion weights, fill the blanks from the text on both sides. It samples at temperature 1.0: it picks each word in proportion to how likely it thinks it is, rather than always taking the likeliest. There is no instruction and no judge. On Nights 1 and 2, and in Night 3’s <code>settled</code> arm, each round blanks the quarter LLaDA finds least likely. Night 3 adds a <code>random</code> arm that blanks a random quarter instead. It is the control: it shows how much of what happens comes from that choice.</p>
+    <p>Every round logs the text, how many tokens changed, and its variety (<code>distinct-2</code>: the share of word pairs that are different). Perplexity comes from a <strong>separate model, Qwen2.5-7B-Instruct</strong>, not from LLaDA. It measures how surprised that model is by the text, so lower means more predictable. Every 5 rounds, Night 3 also records how surprised LLaDA itself is, and LLaDA’s internal summary of the passage (the vectors at its 24th layer). When the night ends, a third model, <strong>Mixtral-8x7B</strong>, scores mood, topic and coherence without knowing which arm a passage came from.</p>
     <div class="setup-wrap"><div class="setup-lbl">The loop</div>{svg_setup_sit}</div>
   </section>
 

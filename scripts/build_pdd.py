@@ -146,13 +146,14 @@ def main():
     body = f"""
 <header><p class="eyebrow">Research proposal · PDD</p>
 <h1>Progressive Denoising Distillation</h1>
-<p class="lede">Can we train a LoRA adapter more efficiently by teaching it which tokens to change? LLM-as-a-judge typically supplies a scalar reward for an entire reply. A masked diffusion model can estimate the cost of alternate tokens by differentiating a feature objective.</p>
-<p class="lede">PDD distills those token-level preferences into the adapter. We will test how much compute it takes to achieve a lasting change in behavior after the teacher is switched off.</p>
+<p class="lede">Teaching a language model a new habit usually goes like this. The model writes many replies, another model, the judge, gives each reply one grade, and the model is nudged toward the replies that got better grades. It works, but one grade for a whole reply says little about which words were the problem, so it takes a lot of replies, and a lot of computing.</p>
+<p class="lede">Our dreamer, a masked diffusion model, can say more. It can blank out a word and score every possible replacement, so it can point at the word to change and say what to put there. Progressive Denoising Distillation (PDD) trains a small add-on to the model, a LoRA adapter, on those word-by-word suggestions while the model’s own weights stay frozen. Then the teacher leaves, and we measure what stayed. The question is cost: can it get the same result with much less computing?</p>
 <p class="status"><b>Status.</b> Byte-scale pilots and chat feedback audits have run. The chat adapter comparison is proposed.</p>
 <p class="small" id="student-project"><a id="byte-start" href="pdd-project.html"><b>Byte-scale research proposal →</b></a> · <a href="pdd-math.html"><b>Math &amp; gradient walkthrough →</b></a></p>
 </header>
 
 <section id="adapter-vs-judge"><h2>Two ways to teach an adapter</h2>
+<p>Both ways train the same adapter on the same model. What differs is what it learns from: one grade per reply, or a score for each word that could fill a blank.</p>
 <figure class="pdd-fig">
 <img class="art" src="assets/pdd-repeated-drafts-coarse.webp" width="1983" height="793" alt="An autoregressive judge scores many drafts, while a diffusion editor supplies weighted alternatives at a masked position. Both approaches train small adapter cartridges.">
 <div class="art-labels"><div><strong>LLM-as-a-judge</strong><span>Score each completed draft</span></div><div><strong>Diffusion guidance</strong><span>Score candidate tokens at editable positions</span></div></div>
@@ -162,7 +163,7 @@ def main():
 </ul>
 </figure>
 <div id="objective">{part("soft_target")}</div>
-<p>Here <var>Ĉ<sub>j</sub>(v)</var> estimates the cost change from substituting token <var>v</var> at position <var>j</var>. Soft PDD solves a local KL-regularized distribution problem and fits it. A follow-up experiment differentiates the feature loss directly into the LoRA using a straight-through embedding approximation. <a href="pdd-math.html">Compare the two optimization problems.</a></p>
+<p>In words: for each blank, the dreamer estimates how much each candidate word would move the reply toward calm. Those estimates tilt the model’s own odds for that blank, and the adapter is trained to match the tilted odds. KL divergence is the usual measure of how far apart two sets of odds are. In symbols, <var>Ĉ<sub>j</sub>(v)</var> estimates the cost change from substituting token <var>v</var> at position <var>j</var>. Soft PDD solves a local KL-regularized distribution problem and fits it. A follow-up experiment differentiates the feature loss directly into the LoRA using a straight-through embedding approximation. <a href="pdd-math.html">Compare the two optimization problems.</a></p>
 
 <details id="apparatus"><summary>Inspect a real diffusion training signal</summary>
 <p>Bram (Llama-3-8B) wrote this reply in a group chat. LLaDA-8B estimates a cost for its top 64 candidates at each masked token. Select a token to see the proposed target.</p>

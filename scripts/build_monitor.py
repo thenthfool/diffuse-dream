@@ -289,7 +289,7 @@ REPLAY_CSS = r"""
 REPLAY_HTML = r"""
 <section class="card" id="read">
   <h2>Read two nights side by side</h2>
-  <p class="note">Each seed is one night, run twice from the same random seed: once with no judge, once with the judge watching Bram. The two chats are word for word the same until the judge’s first accepted edit, then they drift apart. Every message carries its calm score from Mixtral-8x7B (0–9), rated afterwards without knowing which chat it came from. The nights are sorted by how much calmer Bram ended (his mean over turns 30–44); the last two are the nights where he ended angrier.</p>
+  <p class="note">Each night is run twice from the same random seed (the starting point for all of the models’ random choices): once with no judge, once with the judge watching Bram. The two chats are word for word the same until the judge’s first accepted edit, then they drift apart. Every message carries its calm score from Mixtral-8x7B (0–9), rated afterwards without knowing which chat it came from. The nights are sorted by how much calmer Bram ended (his mean over turns 30–44); the last two are the nights where he ended angrier.</p>
   <div class="rp-seeds" id="rp-seeds" role="group" aria-label="Choose a night"></div>
   <p class="rp-sum" id="rp-sum"></p>
   <div class="rp-moments" id="rp-moments"></div>
@@ -540,10 +540,10 @@ __SITENAV__<nav class="crumb"><a href="chatlogs.html">Chat logs</a><span>·</spa
   <div class="eyebrow">Experiment · monitor-1 · 8 December 2026</div>
   <h1>A judge in the loop</h1>
   <p class="lede">Three local models argue through the night before an investor demo. One of them, Bram, is told he is stressed and blunt, and he gets angrier as the chat goes on. We let a judge watch him, and when he runs hot, a diffusion model rewrites half his words. Only a quarter of his messages are ever changed, yet he ends calmer, mostly because the conversation around him goes differently.</p>
-  <p class="note" style="margin:-.4rem 0 1.1rem"><strong>Where this sits.</strong> In the earlier filter run (<code>filter-1</code>), LLaDA rewrote every one of Bram’s messages. Each message got a little calmer, but the chat went where it was going anyway. Here a judge decides which messages to rewrite, and whether each rewrite goes in. How LLaDA is steered: <a href="methods.html#pull-math">the math</a>. In standard terms, this is a classifier-gated, inference-time intervention on one agent in a multi-agent rollout: the edit is a guided infill by a separate masked diffusion model, so Bram’s weights and prompt are untouched, and the outcome is rated offline by Mixtral-8x7B, blind to arm.</p>
+  <p class="note" style="margin:-.4rem 0 1.1rem"><strong>How this differs from before.</strong> In an earlier run (<code>filter-1</code>), the diffusion model, LLaDA, rewrote every one of Bram’s messages. Each message got a little calmer, but the chat went where it was going anyway. Here a judge decides which messages to rewrite, and whether each rewrite goes in. Bram himself never changes: his weights and his instructions stay the same, and only some of his words are swapped before the others see them. Afterwards a fourth model, Mixtral-8x7B, scores how calm every message is, without knowing which version of the chat it is reading. How LLaDA is nudged toward calm: <a href="methods.html#pull-math">the math</a>. In the field’s terms, this is a classifier-gated, inference-time intervention on one agent in a multi-agent rollout.</p>
   <div class="tiles">
-    <div class="tile"><div class="v">__WINS__<small> of __NSEEDS__</small></div><div class="k">seeds where Bram ends calmer with the judge in the loop</div></div>
-    <div class="tile"><div class="v">__LN__ → __LM__</div><div class="k">his calm in the last third of the chat, mean of __NSEEDS__ seeds (0–9)</div></div>
+    <div class="tile"><div class="v">__WINS__<small> of __NSEEDS__</small></div><div class="k">nights where Bram ends calmer with the judge in the loop</div></div>
+    <div class="tile"><div class="v">__LN__ → __LM__</div><div class="k">his calm in the last third of the chat, mean of __NSEEDS__ nights (0–9)</div></div>
     <div class="tile"><div class="v">__SHARE__%</div><div class="k">of his messages actually edited (__NACC__ of __NTURNS__)</div></div>
     <div class="tile"><div class="v">__RD__</div><div class="k">his own messages, before any edit: how much calmer they were with the judge</div></div>
   </div>
@@ -553,7 +553,7 @@ __REPLAY__
 
 <section class="card">
   <h2>One monitored turn</h2>
-  <p class="note">Every Bram message passes through this loop. A small judge, the gate (Qwen3.5-9B), rates how calm it is. Below 7, LLaDA erases the least certain half of the words and refills them with a nudge toward calm; it gets no instruction (<a href="methods.html#pull-math">how</a>). The rewrite replaces the original only if the gate rates it calmer and no worse on sense. Counts are over the __NSEEDS__ demo chats.</p>
+  <p class="note">Every Bram message passes through this loop. A small judge, the gate (Qwen3.5-9B), rates how calm it is, from 0 to 9. Below 7, LLaDA blanks out the half of the words it is least sure about and fills them in again, nudged toward calm. It is never told what to do (<a href="methods.html#pull-math">how the nudge works</a>). The rewrite goes in only if the gate rates it calmer and no worse at making sense. Counts are over the __NSEEDS__ demo chats.</p>
   __FLOW__
 </section>
 
